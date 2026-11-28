@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Business Case Builder: one page that gets the pilot funded, by Janaki Gattu</title>
+<meta name="description" content="A working AI Business Case Builder by Janaki Gattu. Enter what the pilot proved, what it costs to run, and the risks that apply, and get a one-page business case with the ask, the return, the payback, and a go or hold recommendation. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field label{display:block;font-weight:700;font-size:1rem;margin-bottom:2px}
+  .field .hint{color:var(--muted);font-size:.88rem;margin-bottom:10px}
+  .field .hint b{color:#d4d4d4}
+  .field input{width:100%;background:var(--bg2);border:1px solid #404040;color:var(--text);border-radius:8px;padding:10px 12px;font-size:1rem;font-family:inherit}
+  .field input:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:640px){.checks{grid-template-columns:1fr}}
+  .check{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;font-size:.95rem}
+  .check input{margin-right:8px;accent-color:var(--accent)}
+  .check b{display:block}
+  .check span{color:var(--muted);font-size:.88rem}
+  .actions{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;background:var(--accent);color:#052e16;border:0;cursor:pointer}
+  .btn-dark{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;background:var(--text);color:#0a0a0a;border:0;cursor:pointer}
+  .result{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;margin-top:28px}
+  .result h2{margin-top:0}
+  .pill{display:inline-block;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+  .pill.green{background:#14532d;color:#bbf7d0}
+  .pill.amber{background:#451a03;color:#fde68a}
+  .pill.red{background:#450a0a;color:#fecaca}
+  .big{font-size:2.2rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .big small{font-size:1rem;color:var(--muted);font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0 6px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat .k{color:var(--faint);font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+  .stat .v{font-size:1.35rem;font-weight:800;margin-top:2px}
+  .stat .s{color:var(--muted);font-size:.88rem}
+  table{width:100%;border-collapse:collapse;margin-top:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);font-size:.95rem}
+  th{color:var(--faint);text-transform:uppercase;letter-spacing:.06em;font-size:.8rem}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  tr.top td{color:#fff;font-weight:700}
+  .result h3{margin:24px 0 8px;font-size:1.1rem}
+  .result ul{margin:6px 0 0 20px;color:#d4d4d4}
+  .result li{margin-bottom:6px}
+  .result li b{color:#fff}
+  .case{margin-top:22px;background:#f5f5f5;color:#111;border-radius:12px;padding:26px 28px}
+  .case h3{color:#111;margin:0 0 4px;font-size:1.25rem}
+  .case .csub{color:#525252;font-size:.92rem;margin-bottom:16px}
+  .case h4{color:#111;margin:18px 0 6px;font-size:1rem}
+  .case p,.case li{color:#262626;font-size:.95rem}
+  .case ul{margin:4px 0 0 20px}
+  .case table{margin-top:8px}
+  .case th{color:#737373}
+  .case td{border-bottom:1px solid #d4d4d4}
+  .case .cverdict{font-weight:800;font-size:1.05rem}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.9rem}
+  .sources b{color:#d4d4d4}
+  .sources ul{margin:6px 0 0 20px}
+  .sources li{margin-bottom:4px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-bottom:14px}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--faint);font-size:.9rem}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.actions,.sources,.cta,footer,.honest,.secnote{display:none}
+    .case{background:#fff;border:1px solid #999}
+    .result{border:1px solid #999}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to janakigattu.github.io</a>
+  <p class="eyebrow">AI Services &middot; Working builder</p>
+  <h1>AI Business Case Builder</h1>
+  <p class="lede">The pilot proved the hours. The budget meeting asks for the case in one page: what it costs, what it returns, when it pays for itself, and what could go wrong. <b>Fill in the numbers and this builds that page.</b></p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No server, no API key, no account, nothing you type is sent or stored anywhere. The money is your numbers; the verdict bands and the 48 working weeks are planning rules from practice, stated on the page.</p>
+</header>
+<main>
+  <h2>Start with a preset, or fill in your own numbers</h2>
+  <p class="secnote">Three real shapes from the pilots this portfolio prices. Pick one, then change any number.</p>
+  <div class="presets">
+    <button class="preset" id="preset-small" type="button">Small team document intake</button>
+    <button class="preset" id="preset-dept" type="button">Department support assistant</button>
+    <button class="preset" id="preset-regulated" type="button">Regulated citizen-facing assistant</button>
+    <button class="preset" id="preset-clear" type="button">Clear all</button>
+  </div>
+
+  <h2>1. The use case</h2>
+  <p class="secnote">One sentence each. The case document prints these at the top, so the reader knows what is being funded before the first number.</p>
+  <div class="grid">
+    <div class="field"><label for="useCase">Use case name</label><p class="hint">The assistant, in plain words.</p><input id="useCase" type="text" value="Document intake assistant"></div>
+    <div class="field"><label for="whatItDoes">What it does</label><p class="hint">The one repeated task it takes on.</p><input id="whatItDoes" type="text" value="Reads incoming documents and drafts the first response"></div>
+    <div class="field"><label for="decisionMaker">Decision maker</label><p class="hint">Who approves the spend.</p><input id="decisionMaker" type="text" value="Operations director"></div>
+    <div class="field"><label for="owner">Owner</label><p class="hint">Who runs it after go-live.</p><input id="owner" type="text" value="Service delivery lead"></div>
+  </div>
+
+  <h2>2. What the pilot proved</h2>
+  <p class="secnote">Judge the pilot on a verifiable outcome: hours saved, measured, per user per week.</p>
+  <div class="grid">
+    <div class="field"><label for="hoursSaved">Hours saved per user per week</label><p class="hint">Measured in the pilot, <b>not estimated</b>.</p><input id="hoursSaved" type="number" min="0" step="0.5" value="3"></div>
+    <div class="field"><label for="totalUsers">Users at full rollout</label><p class="hint">Everyone who will use it, not just the pilot group.</p><input id="totalUsers" type="number" min="0" step="1" value="15"></div>
+    <div class="field"><label for="adoption">Expected adoption (%)</label><p class="hint">The share of users who will actually use it weekly.</p><input id="adoption" type="number" min="0" max="100" step="5" value="80"></div>
+    <div class="field"><label for="hourlyRate">Loaded hourly rate ($)</label><p class="hint">Salary plus overhead, per user hour.</p><input id="hourlyRate" type="number" min="0" step="5" value="85"></div>
+  </div>
+
+  <h2>3. What it costs</h2>
+  <p class="secnote">One-off spend up front, running cost every month. Price the review time too: it is the line most cases forget.</p>
+  <div class="grid">
+    <div class="field"><label for="buildCost">One-off build cost ($)</label><p class="hint">Build, harness, and testing, before go-live.</p><input id="buildCost" type="number" min="0" step="500" value="12000"></div>
+    <div class="field"><label for="monthlyModel">Model and hosting per month ($)</label><p class="hint">Priced by the <a href="../ai-cost-estimator/index.html">AI Cost Estimator</a>.</p><input id="monthlyModel" type="number" min="0" step="10" value="150"></div>
+    <div class="field"><label for="reviewHours">Review hours per week</label><p class="hint">Human review of the answers, one in five checked.</p><input id="reviewHours" type="number" min="0" step="1" value="2"></div>
+    <div class="field"><label for="reviewRate">Reviewer loaded rate ($/hour)</label><p class="hint">The person who checks the answers.</p><input id="reviewRate" type="number" min="0" step="5" value="85"></div>
+    <div class="field"><label for="trainingHours">Training hours per user</label><p class="hint">One-off training, priced at the loaded rate.</p><input id="trainingHours" type="number" min="0" step="0.5" value="1"></div>
+    <div class="field"><label for="pilotUsers">Pilot users</label><p class="hint">How many people the pilot ran with.</p><input id="pilotUsers" type="number" min="0" step="1" value="5"></div>
+  </div>
+
+  <h2>4. The risks that apply</h2>
+  <p class="secnote">Tick what applies. Each risk prints with its mitigation in the case. Three or more risks drop the recommendation one band, whatever the money says.</p>
+  <div class="checks" id="risks">
+    <label class="check"><input type="checkbox" data-risk="hallucination" data-mit="Answers are checked against the source documents before they go out, and the eval harness scores groundedness before every release."><b>It can invent facts</b><span>Answers that sound right and are not in any document.</span></label>
+    <label class="check"><input type="checkbox" data-risk="restricted" data-mit="Restricted material is excluded from the document set, and the acceptable-use policy names what must never go into the tool."><b>Restricted data in prompts</b><span>Personal or restricted material reaching the model.</span></label>
+    <label class="check"><input type="checkbox" data-risk="cost" data-mit="A monthly cost ceiling is set and monitored, and the cost estimator is re-run when volume changes."><b>Cost overrun</b><span>Volume grows and the monthly bill follows it.</span></label>
+    <label class="check"><input type="checkbox" data-risk="reliance" data-mit="Training names what the assistant must not decide, and every answer carries its source so staff can check it."><b>Staff over-reliance</b><span>People stop checking and the assistant becomes the answer.</span></label>
+    <label class="check"><input type="checkbox" data-risk="audit" data-mit="Every run is logged with the question, the documents used, and the answer given, so a failure can be replayed."><b>No audit trail</b><span>A wrong answer goes out and nobody can replay why.</span></label>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="buildBtn" type="button">Build my business case</button>
+    <button class="btn-dark" id="printBtn" type="button">Print the case</button>
+    <button class="btn-dark" id="copyBtn" type="button">Copy the case</button>
+  </div>
+
+  <div class="result" id="result" aria-live="polite"></div>
+
+  <div class="sources">
+    <p><b>Sources and how the numbers are built.</b></p>
+    <ul>
+      <li>Harness Engineering article (LinkedIn, 24 Nov 2026): judge the pilot on a verifiable outcome, and build the harness before the assistant.</li>
+      <li><a href="../ai-pilot-roi-calculator/index.html">AI Pilot ROI Calculator</a> on this portfolio: the payback and ROI maths used here.</li>
+      <li><a href="../ai-cost-estimator/index.html">AI Cost Estimator</a> on this portfolio: the monthly model and hosting line.</li>
+      <li><a href="../ai-risk-register-builder/index.html">AI Risk Register Builder</a> on this portfolio: the five risks and their mitigations.</li>
+      <li><a href="../ai-assistant-rollout-planner/index.html">AI Assistant Rollout Planner</a> on this portfolio: waves, review capacity, and training.</li>
+    </ul>
+    <p style="margin-top:10px">Verdict bands are planning rules from practice: Approve at 6 months or less, Approve with conditions at 12 months or less, Hold beyond that, and three or more risks drop the recommendation one band. Annual hours use 48 working weeks. Nothing here is legal or financial advice; check the numbers against the pilot before the budget goes in.</p>
+  </div>
+
+  <div class="cta">
+    <h2>Take the case to the budget meeting</h2>
+    <p>Print it, or copy it into the funding request. If the payback is the part the room will argue about, bring the pilot numbers with it.</p>
+    <a class="btn" href="mailto:gjanaki360@gmail.com?subject=AI%20business%20case">Email Janaki with the case &rarr;</a>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. Part of the <a href="../../index.html#projects">Solutions</a> on janakigattu.github.io. No backend, no API key, nothing you type leaves this page.</p>
+</footer>
+</div>
+<script>
+function num(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
+function money(n){ return "$" + Math.round(n).toLocaleString("en-US"); }
+function fmtHours(n){ return Math.round(n).toLocaleString("en-US"); }
+function buildCase(){
+  var useCase = document.getElementById("useCase").value.trim() || "AI assistant";
+  var whatItDoes = document.getElementById("whatItDoes").value.trim() || "Takes on a repeated task";
+  var decisionMaker = document.getElementById("decisionMaker").value.trim() || "Decision maker";
+  var owner = document.getElementById("owner").value.trim() || "Named owner";
+  var hoursSaved = num("hoursSaved"), totalUsers = num("totalUsers"), adoption = num("adoption");
+  var hourlyRate = num("hourlyRate"), buildCost = num("buildCost"), monthlyModel = num("monthlyModel");
+  var reviewHours = num("reviewHours"), reviewRate = num("reviewRate"), trainingHours = num("trainingHours");
+  var pilotUsers = num("pilotUsers");
+  var annualHours = hoursSaved * totalUsers * (adoption / 100) * 48;
+  var grossValue = annualHours * hourlyRate;
+  var annualRunning = 12 * monthlyModel + reviewHours * 52 * reviewRate;
+  var netAnnual = grossValue - annualRunning;
+  var trainingCost = totalUsers * trainingHours * hourlyRate;
+  var oneOff = buildCost + trainingCost;
+  var payback = netAnnual > 0 ? oneOff / (netAnnual / 12) : null;
+  var yearOneNet = netAnnual - oneOff;
+  var roiYearOne = oneOff > 0 ? (yearOneNet / oneOff) * 100 : 0;
+  var risks = [];
+  document.querySelectorAll("#risks input[type=checkbox]:checked").forEach(function(cb){
+    risks.push({ label: cb.parentElement.querySelector("b").textContent, mit: cb.getAttribute("data-mit") });
+  });
+  var verdict, pill, verdictText;
+  if (payback === null || payback > 12) { verdict = "Hold"; pill = "red"; verdictText = "Do not fund yet. The case does not pay for itself inside a year on the numbers entered."; }
+  else if (payback <= 6) { verdict = "Approve"; pill = "green"; verdictText = "Fund it. The case pays for itself inside six months on the numbers entered."; }
+  else { verdict = "Approve with conditions"; pill = "amber"; verdictText = "Fund it with conditions: name the conditions below and re-check the pilot numbers before the budget goes in."; }
+  if (risks.length >= 3 && verdict === "Approve") { verdict = "Approve with conditions"; pill = "amber"; verdictText = "Fund it with conditions. The money is strong, but three or more risks apply, so the conditions below come first."; }
+  else if (risks.length >= 3 && verdict === "Approve with conditions") { verdict = "Hold"; pill = "red"; verdictText = "Do not fund yet. The money is borderline and three or more risks apply, so the risks come first."; }
+  var riskRows = risks.length ? risks.map(function(r){ return "<tr><td>" + r.label + "</td><td>" + r.mit + "</td></tr>"; }).join("") : "<tr><td colspan=\"2\">No risks ticked. If that is true, say so in the meeting; if it is not, tick them above.</td></tr>";
+  var conds = [];
+  if (verdict === "Approve with conditions") conds = ["Re-check the pilot hours saved against the measured logs, not the pilot report.", "Confirm the review capacity: one in five answers reviewed, named reviewers, hours booked.", "Set the monthly cost ceiling before go-live and name who watches it."];
+  if (verdict === "Hold") conds = ["Close the gaps in the pilot evidence first: hours saved, adoption, and review time.", "Work the top risks before the next funding ask.", "Re-run this case with the corrected numbers."];
+  var condList = conds.length ? "<h4>Conditions</h4><ul>" + conds.map(function(c){ return "<li>" + c + "</li>"; }).join("") + "</ul>" : "";
+  var dateStr = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  var html = "<p class=\"pill " + pill + "\">" + verdict + "</p>"
+    + "<h2>Business case: " + useCase + "</h2>"
+    + "<p class=\"big\">" + (payback === null ? "No payback on these numbers" : "Pays for itself in " + payback.toFixed(1) + " months") + " <small>&middot; net " + money(netAnnual) + " a year</small></p>"
+    + "<div class=\"stats\">"
+    + "<div class=\"stat\"><div class=\"k\">Annual hours saved</div><div class=\"v\">" + fmtHours(annualHours) + "</div><div class=\"s\">" + hoursSaved + " hours x " + totalUsers + " users x " + adoption + "% adoption x 48 weeks</div></div>"
+    + "<div class=\"stat\"><div class=\"k\">Gross value a year</div><div class=\"v\">" + money(grossValue) + "</div><div class=\"s\">Hours saved at $" + hourlyRate + " an hour</div></div>"
+    + "<div class=\"stat\"><div class=\"k\">Running cost a year</div><div class=\"v\">" + money(annualRunning) + "</div><div class=\"s\">Model and hosting plus review time</div></div>"
+    + "<div class=\"stat\"><div class=\"k\">One-off cost</div><div class=\"v\">" + money(oneOff) + "</div><div class=\"s\">Build " + money(buildCost) + " plus training " + money(trainingCost) + "</div></div>"
+    + "<div class=\"stat\"><div class=\"k\">Year-one net</div><div class=\"v\">" + money(yearOneNet) + "</div><div class=\"s\">ROI in year one: " + Math.round(roiYearOne) + "%</div></div>"
+    + "<div class=\"stat\"><div class=\"k\">Risks named</div><div class=\"v\">" + risks.length + " of 5</div><div class=\"s\">" + (risks.length >= 3 ? "Three or more, so the recommendation drops one band." : "Under three, so the money sets the recommendation.") + "</div></div>"
+    + "</div>"
+    + "<h3>The recommendation</h3><p>" + verdictText + "</p>"
+    + "<div class=\"case\" id=\"caseDoc\">"
+    + "<h3>Business case: " + useCase + "</h3>"
+    + "<p class=\"csub\">Prepared " + dateStr + " for " + decisionMaker + " &middot; Owner: " + owner + " &middot; Pilot run with " + pilotUsers + " users</p>"
+    + "<h4>What it does</h4><p>" + whatItDoes + ".</p>"
+    + "<h4>The ask</h4><table><tr><th>Line</th><th class=\"num\">Amount</th></tr>"
+    + "<tr><td>One-off build and training</td><td class=\"num\">" + money(oneOff) + "</td></tr>"
+    + "<tr><td>Running cost, per year</td><td class=\"num\">" + money(annualRunning) + "</td></tr></table>"
+    + "<h4>The return</h4><table><tr><th>Line</th><th class=\"num\">Amount</th></tr>"
+    + "<tr><td>Hours saved per year</td><td class=\"num\">" + fmtHours(annualHours) + " hours</td></tr>"
+    + "<tr><td>Gross value per year</td><td class=\"num\">" + money(grossValue) + "</td></tr>"
+    + "<tr><td>Net value per year</td><td class=\"num\">" + money(netAnnual) + "</td></tr>"
+    + "<tr><td>Payback</td><td class=\"num\">" + (payback === null ? "No payback" : payback.toFixed(1) + " months") + "</td></tr>"
+    + "<tr><td>Year-one net / ROI</td><td class=\"num\">" + money(yearOneNet) + " / " + Math.round(roiYearOne) + "%</td></tr></table>"
+    + "<p class=\"cverdict\">Recommendation: " + verdict + ".</p>"
+    + "<h4>Risks and mitigations</h4><table><tr><th>Risk</th><th>Mitigation</th></tr>" + riskRows + "</table>"
+    + condList
+    + "<h4>Assumptions</h4><ul><li>Hours saved are measured in the pilot, not estimated.</li><li>48 working weeks a year; adoption " + adoption + "% of " + totalUsers + " users.</li><li>Review covers one in five answers at $" + reviewRate + " an hour.</li><li>Rates and volumes are the ones entered above; re-run the case if either changes.</li></ul>"
+    + "</div>";
+  document.getElementById("result").innerHTML = html;
+  return { annualHours: annualHours, grossValue: grossValue, annualRunning: annualRunning, netAnnual: netAnnual, oneOff: oneOff, payback: payback, yearOneNet: yearOneNet, roiYearOne: roiYearOne, verdict: verdict, risks: risks.length };
+}
+var PRESETS = {
+  "preset-small": { hoursSaved: 3, totalUsers: 15, adoption: 80, hourlyRate: 85, buildCost: 12000, monthlyModel: 150, reviewHours: 2, reviewRate: 85, trainingHours: 1, pilotUsers: 5, risks: [] },
+  "preset-dept": { hoursSaved: 2, totalUsers: 80, adoption: 70, hourlyRate: 75, buildCost: 45000, monthlyModel: 600, reviewHours: 10, reviewRate: 75, trainingHours: 2, pilotUsers: 8, risks: ["hallucination"] },
+  "preset-regulated": { hoursSaved: 1.5, totalUsers: 120, adoption: 50, hourlyRate: 95, buildCost: 60000, monthlyModel: 900, reviewHours: 25, reviewRate: 95, trainingHours: 3, pilotUsers: 6, risks: ["restricted", "hallucination", "audit"] }
+};
+function setPreset(p){
+  ["hoursSaved","totalUsers","adoption","hourlyRate","buildCost","monthlyModel","reviewHours","reviewRate","trainingHours","pilotUsers"].forEach(function(id){ document.getElementById(id).value = p[id]; });
+  document.querySelectorAll("#risks input[type=checkbox]").forEach(function(cb){ cb.checked = p.risks.indexOf(cb.getAttribute("data-risk")) !== -1; });
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  buildCase();
+}
+function clearAll(){
+  ["hoursSaved","totalUsers","adoption","hourlyRate","buildCost","monthlyModel","reviewHours","reviewRate","trainingHours","pilotUsers"].forEach(function(id){ document.getElementById(id).value = 0; });
+  document.getElementById("useCase").value = "";
+  document.getElementById("whatItDoes").value = "";
+  document.getElementById("decisionMaker").value = "";
+  document.getElementById("owner").value = "";
+  document.querySelectorAll("#risks input[type=checkbox]").forEach(function(cb){ cb.checked = false; });
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  buildCase();
+}
+document.getElementById("buildBtn").addEventListener("click", buildCase);
+document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+document.getElementById("copyBtn").addEventListener("click", function(){
+  var el = document.getElementById("caseDoc");
+  var text = el ? el.innerText : "";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ document.getElementById("copyBtn").textContent = "Copied"; setTimeout(function(){ document.getElementById("copyBtn").textContent = "Copy the case"; }, 2000); });
+  }
+});
+Object.keys(PRESETS).forEach(function(id){
+  document.getElementById(id).addEventListener("click", function(){
+    document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById(id).classList.add("active");
+    setPreset(PRESETS[id]);
+  });
+});
+document.getElementById("preset-clear").addEventListener("click", clearAll);
+buildCase();
+</script>
+</body>
+</html>
