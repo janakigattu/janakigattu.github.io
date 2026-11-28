@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web AppBuilder to Experience Builder Migration Planner, by Janaki Gattu</title>
+<meta name="description" content="A working Web AppBuilder to Experience Builder Migration Planner by Janaki Gattu. Count your apps, tick the widgets they use, and get what each widget becomes, a person-day estimate, and a phased plan. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q input,.q select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q input:focus,.q select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  @media(max-width:640px){.checks{grid-template-columns:1fr}}
+  .check{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--muted);font-size:.95rem}
+  .check input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .check:has(input:checked){color:var(--text);border-color:var(--accent)}
+  .wgroup{margin-top:18px}
+  .wgroup h3{font-size:1rem;margin-bottom:4px}
+  .wgroup p{color:var(--muted);font-size:.92rem;margin-bottom:8px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.checks,.runbtn,.printbtn,.howto,.sources,footer,.back,.wgroup{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>Web AppBuilder to Experience Builder Migration Planner</h1>
+  <p class="lede">Web AppBuilder is removed in ArcGIS Enterprise 12.0 and stops working in ArcGIS Online in Q2 2027, and no tool converts your apps for you. Count what you have, tick the widgets each app uses, and this planner tells you <b>what each widget becomes, how many days the move takes, and what to do first</b>. Every app is rebuilt in Experience Builder, one widget at a time.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The retirement dates and widget mappings come from Esri documentation, and the day estimates and readiness scores are planning rules from practice, not vendor numbers. Nothing you type is sent or stored anywhere.</p>
+</header>
+<main>
+  <h2>Start with a preset, or answer your own estate</h2>
+  <p class="secnote">A preset fills in every answer so you can see how the planner works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="small">Small team<small>6 simple apps on Enterprise 11.5, standard widgets only, no custom widgets. 9 person-days, Ready to migrate.</small></button>
+    <button class="pick" type="button" data-preset="dept">Department<small>22 apps on Enterprise 11.1, two custom widgets with no list yet, one widget with no equivalent. 75.5 person-days, Scope first.</small></button>
+    <button class="pick" type="button" data-preset="large">Large enterprise<small>100 apps on Enterprise 10.9.1, eight custom widgets, three widgets with no equivalent, a custom theme. 310.5 person-days, Scope first.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>Where your apps live</h2>
+  <div class="qgrid">
+    <div class="q"><label for="platform">Platform</label>
+      <select id="platform">
+        <option value="enterprise">ArcGIS Enterprise</option>
+        <option value="online">ArcGIS Online</option>
+      </select>
+    </div>
+    <div class="q"><label for="version">ArcGIS Enterprise version <span>(Enterprise only)</span></label>
+      <select id="version">
+        <option value="10.9.1">10.9.1</option>
+        <option value="10.9">10.9</option>
+        <option value="11.0">11.0</option>
+        <option value="11.1">11.1</option>
+        <option value="11.2">11.2</option>
+        <option value="11.3">11.3</option>
+        <option value="11.4">11.4</option>
+        <option value="11.5" selected>11.5</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>How many apps</h2>
+  <p class="secnote">Count by size. A simple app has 1 to 3 widgets, a standard app 4 to 8, a complex app 9 or more. Configurable Apps retire with Web AppBuilder and move to Instant Apps.</p>
+  <div class="qgrid">
+    <div class="q"><label for="nSimple">Simple apps <span>(1 to 3 widgets)</span></label><input id="nSimple" type="number" min="0" value="0"></div>
+    <div class="q"><label for="nStandard">Standard apps <span>(4 to 8 widgets)</span></label><input id="nStandard" type="number" min="0" value="0"></div>
+    <div class="q"><label for="nComplex">Complex apps <span>(9 or more widgets)</span></label><input id="nComplex" type="number" min="0" value="0"></div>
+    <div class="q"><label for="nConfig">Configurable Apps <span>(move to Instant Apps)</span></label><input id="nConfig" type="number" min="0" value="0"></div>
+  </div>
+
+  <h2>What makes the move harder</h2>
+  <div class="qgrid">
+    <div class="q"><label for="nCustom">Custom widgets <span>(rewritten, not converted)</span></label><input id="nCustom" type="number" min="0" value="0"></div>
+    <div class="q"><label for="n3d">3D scenes <span>(Web AppBuilder 3D apps)</span></label><input id="n3d" type="number" min="0" value="0"></div>
+    <div class="q"><label for="nOtherNoEq">Other widgets with no equivalent <span>(count the types, see Esri's matrix)</span></label><input id="nOtherNoEq" type="number" min="0" value="0"></div>
+    <div class="q"><label for="nUrl">Apps using URL parameters <span>(deep links and bookmarks)</span></label><input id="nUrl" type="number" min="0" value="0"></div>
+    <div class="q"><label for="nPrint">Print templates to rebuild</label><input id="nPrint" type="number" min="0" value="0"></div>
+    <div class="q"><label for="themeCustom">Custom theme</label>
+      <select id="themeCustom">
+        <option value="no">No, a standard theme</option>
+        <option value="yes">Yes, a custom theme</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>Which widgets your apps use</h2>
+  <p class="secnote">Tick every widget type that appears in your apps. The cost is counted once per widget type, because the rebuild pattern is learned once and reused. The table in your plan shows what each one becomes.</p>
+  <div id="widgetGroups"></div>
+
+  <h2>Ready checks</h2>
+  <p class="secnote">Five checks that decide whether the plan is a schedule or a wish list.</p>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ckInv"> Inventory run with Esri's script, so the count is real</label>
+    <label class="check"><input type="checkbox" id="ckOwners"> An owner named for every app</label>
+    <label class="check"><input type="checkbox" id="ckV115"> On 11.5 (Enterprise) or ArcGIS Online, so Express Mode is available</label>
+    <label class="check"><input type="checkbox" id="ckTesters"> Test users lined up for the rebuilt apps</label>
+    <label class="check"><input type="checkbox" id="ckCustomList"> Every custom widget listed, with what it does</label>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my migration</button>
+  <button class="printbtn" id="printBtn" type="button">Print my plan</button>
+  <p class="msg" id="msg"></p>
+  <div id="result"></div>
+
+  <div class="howto">
+    <h3>How a Web AppBuilder app moves to Experience Builder</h3>
+    <ol>
+      <li><b>Assess the current app.</b> Open it, note the layout, and list every widget and how it is configured. Esri's inventory script lists every Web AppBuilder and Configurable App in the organisation first.</li>
+      <li><b>Create the new app in Experience Builder.</b> Start from an Express Mode template on 11.5, or a Web AppBuilder classic template, which is built for this move.</li>
+      <li><b>Add the data.</b> Bring over the web maps, feature layers, pop-ups, and settings from the old app.</li>
+      <li><b>Reconfigure the widgets.</b> Most widgets have the same name or a renamed equivalent. Custom widgets are rewritten in Developer Edition on the ArcGIS Maps SDK for JavaScript 4.x.</li>
+      <li><b>Test and publish.</b> Preview the app, let the real users test it, then publish it and retire the Web AppBuilder version.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: Esri, <a href="https://www.esri.com/arcgis-blog/products/arcgis-enterprise/administration/arcgis-enterprise-12-are-your-web-apps-ready" target="_blank" rel="noopener">ArcGIS Enterprise 12: are your web apps ready?</a> &middot; Esri, <a href="https://www.esri.com/arcgis-blog/products/arcgis-enterprise/administration/dive-into-arcgis-enterprise-11-5-before-you-delve-into-12" target="_blank" rel="noopener">Dive into ArcGIS Enterprise 11.5 before you delve into 12</a> &middot; Esri, <a href="https://doc.arcgis.com/en/web-appbuilder/latest/create-apps/migration-faq.htm?lg=en" target="_blank" rel="noopener">Migration FAQ, ArcGIS Web AppBuilder</a> &middot; Esri Learn, <a href="https://learn.arcgis.com/en/projects/migrate-to-arcgis-experience-builder/" target="_blank" rel="noopener">Migrate to ArcGIS Experience Builder</a> &middot; Esri Developer, <a href="https://developers.arcgis.com/documentation/app-builders/low-code/arcgis-experience-builder/migrate-a-web-appbuilder-to-experience-builder/" target="_blank" rel="noopener">Migrate a Web AppBuilder app to Experience Builder</a> &middot; Esri Developer, <a href="https://developers.arcgis.com/documentation/app-builders/low-code/arcgis-experience-builder/migrate-web-appbuilder-widget-to-experience-builder/" target="_blank" rel="noopener">Migrate Web AppBuilder widget to Experience Builder</a>. Widget mappings follow Esri's Web AppBuilder and Experience Builder functionality matrix. Day rates, readiness weights, and verdict bands are planning rules from practice, not Esri numbers. Also on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a>, the <a href="https://janakigattu.github.io/projects/arcgis-migration-effort-estimator/">ArcGIS Migration Effort Estimator</a>, and the <a href="https://janakigattu.github.io/projects/esri-cots-app-showcase/">Esri COTS App Showcase</a>.</p>
+  </div>
+</main>
+<footer>
+  <h2>Move the apps before the deadline moves them for you</h2>
+  <p>Email Janaki with your app count, your Enterprise version, and how many custom widgets you have, and she will scope the migration with you. Or book a session and bring the inventory.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Web%20AppBuilder%20migration%20plan">Email Janaki about the migration &rarr;</a>
+</footer>
+</div>
+<script>
+const WIDGETS=[
+ {id:'search',name:'Search',group:'same',exb:'Search',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'filter',name:'Filter',group:'same',exb:'Filter',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'legend',name:'Legend',group:'same',exb:'Legend',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'print',name:'Print',group:'same',exb:'Print',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'query',name:'Query',group:'same',exb:'Query',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'draw',name:'Draw',group:'same',exb:'Draw',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'bookmark',name:'Bookmark',group:'same',exb:'Bookmark',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'chart',name:'Chart',group:'same',exb:'Chart',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'edit',name:'Edit',group:'same',exb:'Edit',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'basemap',name:'Basemap Gallery',group:'same',exb:'Basemap Gallery',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'coords',name:'Coordinates',group:'same',exb:'Coordinates',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'measure',name:'Measure',group:'same',exb:'Measure',note:'Same widget in Experience Builder. Reconfigure it.'},
+ {id:'attr',name:'Attribute Table',group:'renamed',exb:'Table',note:'Becomes the Table widget in Experience Builder.'},
+ {id:'layerlist',name:'Layer List',group:'renamed',exb:'Map Layers',note:'Becomes the Map Layers widget in Experience Builder.'},
+ {id:'smartedit',name:'Smart Editor',group:'renamed',exb:'Edit',note:'Becomes the Edit widget in Experience Builder.'},
+ {id:'timeslider',name:'Time Slider',group:'renamed',exb:'Timeline',note:'Becomes the Timeline widget in Experience Builder.'},
+ {id:'splash',name:'Splash',group:'renamed',exb:'Window',note:'Becomes a Window in Experience Builder.'},
+ {id:'about',name:'About',group:'renamed',exb:'Window',note:'Becomes a Window in Experience Builder.'},
+ {id:'controller',name:'Controller',group:'renamed',exb:'Widget Controller',note:'Becomes the Widget Controller in Experience Builder.'},
+ {id:'home',name:'Home',group:'maptool',exb:'Map widget tool',note:'A tool you switch on in the Map widget.'},
+ {id:'zoomslider',name:'Zoom Slider',group:'maptool',exb:'Map widget tool',note:'A tool you switch on in the Map widget.'},
+ {id:'scalebar',name:'Scalebar',group:'maptool',exb:'Map widget tool',note:'A tool you switch on in the Map widget.'},
+ {id:'fullscreen',name:'Full Screen',group:'maptool',exb:'Map widget tool',note:'A tool you switch on in the Map widget.'},
+ {id:'extent',name:'Extent Navigate',group:'maptool',exb:'Map widget tool',note:'A tool you switch on in the Map widget.'},
+ {id:'publicnotif',name:'Public Notification',group:'none',exb:'No equivalent',note:'No Experience Builder widget. Use an Instant App, a Map Viewer setting, or custom development.'}
+];
+const GROUPS=[
+ {id:'same',title:'Same name in Experience Builder',desc:'Reconfigure the widget. No layout change.'},
+ {id:'renamed',title:'Renamed in Experience Builder',desc:'The job moves to a widget with a new name. The layout changes.'},
+ {id:'maptool',title:'Inside the Map widget',desc:'Not a widget any more. Switch the tool on in the Map widget.'},
+ {id:'none',title:'No equivalent',desc:'No Experience Builder widget. Needs an Instant App, a Map Viewer setting, or custom development.'}
+];
+const CHECKLIST=[
+ 'Run Esri\'s inventory script and get the full list of Web AppBuilder and Configurable Apps',
+ 'Name an owner for every app, and confirm which apps are still used',
+ 'Check every widget in Esri\'s Web AppBuilder and Experience Builder functionality matrix',
+ 'List every custom widget and what it does before pricing the rewrite',
+ 'Decide the replacement for every widget with no equivalent',
+ 'Upgrade to ArcGIS Enterprise 11.5 first (Enterprise), so Express Mode is available',
+ 'Rebuild one simple app first and use it as the pattern for the rest',
+ 'Test each rebuilt app with the people who use the old one every day',
+ 'Update bookmarks, shared links, and any URL parameters the old apps relied on',
+ 'Retire the Web AppBuilder app only after the new one is live, and back up with WebGISDR first'
+];
+function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function r1(x){return Math.round(x*10)/10;}
+function computePlan(inp){
+ var renamed=0,noneCount=0,maptools=0,same=0;
+ var rows=[];
+ WIDGETS.forEach(function(w){
+   if(inp.widgets.indexOf(w.id)===-1)return;
+   var days=0,pill='green',pillText='Same name';
+   if(w.group==='renamed'){days=0.5;pill='amber';pillText='Renamed';renamed++;}
+   if(w.group==='maptool'){days=0;pill='green';pillText='Map tool';maptools++;}
+   if(w.group==='none'){days=2;pill='red';pillText='No equivalent';noneCount++;}
+   if(w.group==='same'){same++;}
+   rows.push({wab:w.name,exb:w.exb,note:w.note,days:days,pill:pill,pillText:pillText});
+ });
+ noneCount+=inp.nOtherNoEq;
+ var base=inp.nSimple*1.5+inp.nStandard*3+inp.nComplex*6+inp.nConfig*1;
+ var adders=renamed*0.5+noneCount*2+inp.nCustom*5+inp.n3d*1+(inp.themeCustom?2:0)+inp.nUrl*0.5+inp.nPrint*0.5;
+ var total=r1(base+adders);
+ var low=r1(total*0.8),high=r1(total*1.25);
+ var score=(inp.ckInv?25:0)+(inp.ckOwners?20:0)+(inp.ckV115?20:0)+(inp.ckTesters?15:0)+(inp.ckCustomList?20:0);
+ var band=score>=75?0:(score>=50?1:2);
+ if(inp.nCustom>0&&!inp.ckCustomList&&band<2)band++;
+ var verdicts=['Ready to migrate','Migrate in phases','Scope first'];
+ var verdict=verdicts[band];
+ var bandClass=band===0?'green':(band===1?'amber':'red');
+ var apps=inp.nSimple+inp.nStandard+inp.nComplex+inp.nConfig;
+ var flags=[];
+ if(inp.platform==='enterprise'&&inp.version!=='11.5')flags.push({cls:'crit',title:'Upgrade to 11.5 first',text:'You are on '+inp.version+'. 11.5 is the last version that includes Web AppBuilder, and its Experience Builder has Express Mode templates that speed up the rebuild.'});
+ if(inp.platform==='enterprise')flags.push({cls:'crit',title:'The deadline is 12.0',text:'Web AppBuilder is removed in ArcGIS Enterprise 12.0. After that, Web AppBuilder apps will not open. 11.5 is the last version that includes it.'});
+ if(inp.platform==='online')flags.push({cls:'crit',title:'The deadline is Q2 2027',text:'Web AppBuilder retires in ArcGIS Online in Q2 2027. After that, existing apps stop working, and no new apps can be created.'});
+ if(inp.nCustom>0)flags.push({cls:'crit',title:inp.nCustom+' custom widget'+(inp.nCustom>1?'s':'')+' to rewrite',text:'Custom widgets cannot be converted. Each one has to be rewritten on the ArcGIS Maps SDK for JavaScript 4.x, at 5 person-days each. They set the timeline.'});
+ if(noneCount>0)flags.push({cls:'cause',title:noneCount+' widget'+(noneCount>1?'s':'')+' with no equivalent',text:'Each one needs a different answer: an Instant App, a Map Viewer setting, or custom development. Decide these before the rebuild starts.'});
+ if(inp.n3d>0)flags.push({cls:'cause',title:inp.n3d+' 3D scene'+(inp.n3d>1?'s':''),text:'3D apps rebuild in Experience Builder with a 3D map. Test the scenes early, because 3D is where the layout changes most.'});
+ if(inp.nConfig>0)flags.push({cls:'cause',title:inp.nConfig+' Configurable App'+(inp.nConfig>1?'s':''),text:'Configurable Apps retire with Web AppBuilder in 12.0. Instant Apps is Esri\'s replacement for them, at 1 person-day each.'});
+ if(!inp.ckInv)flags.push({cls:'cause',title:'No inventory yet',text:'Run Esri\'s inventory script first. It lists every Web AppBuilder and Configurable App in the organisation, so the plan starts from a count, not a guess.'});
+ var fixCands=[];
+ if(inp.nCustom>0)fixCands.push({text:'Decide each custom widget first. Every custom widget retired instead of rewritten saves 5 person-days.',save:inp.nCustom*5});
+ if(noneCount>0)fixCands.push({text:'Replace the widgets with no equivalent, or drop the feature. Each one replaced with an Instant App or a Map Viewer setting saves 2 person-days.',save:noneCount*2});
+ if(inp.nComplex>0)fixCands.push({text:'Split the complex apps. Rebuild the map, search, and list first and add the rest in a second pass.',save:inp.nComplex*2});
+ if(inp.nConfig>0)fixCands.push({text:'Move the Configurable Apps to Instant Apps first. They are template apps and the quickest wins on the list.',save:inp.nConfig*1});
+ if(inp.themeCustom)fixCands.push({text:'Use a standard Experience Builder theme instead of rebuilding the custom theme. That saves 2 person-days.',save:2});
+ fixCands.sort(function(a,b){return b.save-a.save;});
+ var fixes=fixCands.slice(0,2);
+ if(fixes.length===0)fixes.push({text:'Run the inventory first. Every app the inventory shows nobody opens is a rebuild you do not have to do.',save:0});
+ var phases=[
+  {name:'Phase 1: Inventory',days:r1(total*0.10),text:'Run Esri\'s script, list every app, name every owner.'},
+  {name:'Phase 2: Map the widgets',days:r1(total*0.10),text:'Check every widget in Esri\'s matrix and decide the no-equivalent ones.'},
+  {name:'Phase 3: Rebuild the simple apps',days:r1(total*0.30),text:'Simple apps and Configurable Apps first, using Express Mode templates.'},
+  {name:'Phase 4: Rebuild standard, complex, and custom',days:r1(total*0.35),text:'The long rebuilds and the custom widget rewrites.'},
+  {name:'Phase 5: Test and cut over',days:r1(total*0.15),text:'Real users test each app, links are updated, the old app is retired.'}
+ ];
+ return {total:total,low:low,high:high,weeks1low:r1(low/5),weeks1high:r1(high/5),weeks2low:r1(low/10),weeks2high:r1(high/10),score:score,verdict:verdict,bandClass:bandClass,apps:apps,rows:rows,flags:flags,fixes:fixes,phases:phases,renamed:renamed,noneCount:noneCount,maptools:maptools,same:same};
+}
+function readInputs(){
+ return {platform:document.getElementById('platform').value,version:document.getElementById('version').value,
+  nSimple:num('nSimple'),nStandard:num('nStandard'),nComplex:num('nComplex'),nConfig:num('nConfig'),
+  nCustom:num('nCustom'),n3d:num('n3d'),nOtherNoEq:num('nOtherNoEq'),nUrl:num('nUrl'),nPrint:num('nPrint'),
+  themeCustom:document.getElementById('themeCustom').value==='yes',
+  widgets:WIDGETS.filter(function(w){var el=document.getElementById('w_'+w.id);return el&&el.checked;}).map(function(w){return w.id;}),
+  ckInv:document.getElementById('ckInv').checked,ckOwners:document.getElementById('ckOwners').checked,
+  ckV115:document.getElementById('ckV115').checked,ckTesters:document.getElementById('ckTesters').checked,
+  ckCustomList:document.getElementById('ckCustomList').checked};
+}
+function buildWidgetGroups(){
+ var host=document.getElementById('widgetGroups');
+ GROUPS.forEach(function(g){
+   var div=document.createElement('div');div.className='wgroup';
+   var h=document.createElement('h3');h.textContent=g.title;div.appendChild(h);
+   var p=document.createElement('p');p.textContent=g.desc;div.appendChild(p);
+   var grid=document.createElement('div');grid.className='checks';
+   WIDGETS.filter(function(w){return w.group===g.id;}).forEach(function(w){
+     var lab=document.createElement('label');lab.className='check';
+     var cb=document.createElement('input');cb.type='checkbox';cb.id='w_'+w.id;
+     lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+w.name));
+     grid.appendChild(lab);
+   });
+   div.appendChild(grid);host.appendChild(div);
+ });
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function render(p){
+ var el=document.getElementById('result');
+ if(p.apps===0&&p.rows.length===0&&p.total===0){
+   document.getElementById('msg').textContent='Enter your app counts to see the plan.';
+   el.innerHTML='';return;
+ }
+ document.getElementById('msg').textContent='';
+ var h='';
+ h+='<div class="scorecard"><div class="score '+p.bandClass+'">'+p.total+' person-days</div>';
+ h+='<div class="verdict '+p.bandClass+'">'+esc(p.verdict)+'</div>';
+ h+='<p><b>'+p.low+' to '+p.high+' person-days</b> across '+p.apps+' apps, or <b>'+p.weeks1low+' to '+p.weeks1high+' weeks</b> for one person and <b>'+p.weeks2low+' to '+p.weeks2high+' weeks</b> for a team of two. Readiness <b>'+p.score+' out of 100</b>.</p></div>';
+ if(p.rows.length){
+   h+='<div class="card"><h3>What each widget becomes</h3><table><tr><th>Web AppBuilder widget</th><th>Experience Builder</th><th>What happens</th></tr>';
+   p.rows.forEach(function(r){
+     h+='<tr><td><b>'+esc(r.wab)+'</b></td><td>'+esc(r.exb)+' <span class="pill '+r.pill+'">'+r.pillText+'</span></td><td>'+esc(r.note)+(r.days?' <b>('+r.days+' day'+(r.days>1?'s':'')+')</b>':'')+'</td></tr>';
+   });
+   h+='</table><p style="margin-top:10px">Widget costs are counted once per widget type, because the rebuild pattern is learned once and reused. The per-app rebuild covers the rest.</p></div>';
+ }
+ if(p.flags.length){
+   h+='<div class="card"><h3>Flags that set the schedule</h3>';
+   p.flags.forEach(function(f){h+='<div class="card '+f.cls+'" style="margin-top:10px"><h3>'+esc(f.title)+'</h3><p>'+esc(f.text)+'</p></div>';});
+   h+='</div>';
+ }
+ h+='<div class="card"><h3>The two fixes that cut the effort fastest</h3>';
+ p.fixes.forEach(function(f){h+='<p style="margin-top:8px"><b>'+esc(f.text)+'</b>'+(f.save?' Saves about '+f.save+' person-days.':'')+'</p>';});
+ h+='</div>';
+ h+='<div class="card"><h3>Phased plan</h3><table><tr><th>Phase</th><th>Days</th><th>What happens</th></tr>';
+ p.phases.forEach(function(ph){h+='<tr><td><b>'+esc(ph.name)+'</b></td><td>'+ph.days+'</td><td>'+esc(ph.text)+'</td></tr>';});
+ h+='</table></div>';
+ h+='<div class="card"><h3>Checklist</h3><ul class="checklist">';
+ CHECKLIST.forEach(function(c){h+='<li><input type="checkbox"> <span>'+esc(c)+'</span></li>';});
+ h+='</ul></div>';
+ el.innerHTML=h;
+}
+var PRESETS={
+ small:{platform:'enterprise',version:'11.5',nSimple:6,nStandard:0,nComplex:0,nConfig:0,nCustom:0,n3d:0,nOtherNoEq:0,nUrl:0,nPrint:0,themeCustom:'no',widgets:['search','filter','legend','bookmark','home','scalebar'],ckInv:true,ckOwners:true,ckV115:true,ckTesters:true,ckCustomList:true},
+ dept:{platform:'enterprise',version:'11.1',nSimple:12,nStandard:8,nComplex:2,nConfig:4,nCustom:2,n3d:1,nOtherNoEq:0,nUrl:3,nPrint:2,themeCustom:'no',widgets:['search','filter','legend','print','query','draw','chart','attr','layerlist','smartedit','timeslider','home','scalebar','publicnotif'],ckInv:true,ckOwners:true,ckV115:false,ckTesters:true,ckCustomList:false},
+ large:{platform:'enterprise',version:'10.9.1',nSimple:40,nStandard:25,nComplex:15,nConfig:20,nCustom:8,n3d:4,nOtherNoEq:3,nUrl:10,nPrint:6,themeCustom:'yes',widgets:WIDGETS.map(function(w){return w.id;}),ckInv:true,ckOwners:false,ckV115:false,ckTesters:false,ckCustomList:false}
+};
+function applyPreset(name){
+ var p=PRESETS[name];if(!p)return;
+ document.getElementById('platform').value=p.platform;
+ document.getElementById('version').value=p.version;
+ document.getElementById('nSimple').value=p.nSimple;
+ document.getElementById('nStandard').value=p.nStandard;
+ document.getElementById('nComplex').value=p.nComplex;
+ document.getElementById('nConfig').value=p.nConfig;
+ document.getElementById('nCustom').value=p.nCustom;
+ document.getElementById('n3d').value=p.n3d;
+ document.getElementById('nOtherNoEq').value=p.nOtherNoEq;
+ document.getElementById('nUrl').value=p.nUrl;
+ document.getElementById('nPrint').value=p.nPrint;
+ document.getElementById('themeCustom').value=p.themeCustom;
+ WIDGETS.forEach(function(w){document.getElementById('w_'+w.id).checked=p.widgets.indexOf(w.id)!==-1;});
+ document.getElementById('ckInv').checked=p.ckInv;
+ document.getElementById('ckOwners').checked=p.ckOwners;
+ document.getElementById('ckV115').checked=p.ckV115;
+ document.getElementById('ckTesters').checked=p.ckTesters;
+ document.getElementById('ckCustomList').checked=p.ckCustomList;
+ document.querySelectorAll('#presetRow .pick').forEach(function(b){b.classList.toggle('active',b.dataset.preset===name);});
+ render(computePlan(readInputs()));
+}
+document.getElementById('presetRow').addEventListener('click',function(e){
+ var b=e.target.closest('.pick');if(b)applyPreset(b.dataset.preset);
+});
+document.getElementById('clearBtn').addEventListener('click',function(){
+ ['nSimple','nStandard','nComplex','nConfig','nCustom','n3d','nOtherNoEq','nUrl','nPrint'].forEach(function(id){document.getElementById(id).value=0;});
+ document.getElementById('themeCustom').value='no';
+ WIDGETS.forEach(function(w){document.getElementById('w_'+w.id).checked=false;});
+ ['ckInv','ckOwners','ckV115','ckTesters','ckCustomList'].forEach(function(id){document.getElementById(id).checked=false;});
+ document.querySelectorAll('#presetRow .pick').forEach(function(b){b.classList.remove('active');});
+ document.getElementById('result').innerHTML='';
+ document.getElementById('msg').textContent='Enter your app counts to see the plan.';
+});
+document.getElementById('runBtn').addEventListener('click',function(){render(computePlan(readInputs()));});
+document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+buildWidgetGroups();
+</script>
+</body>
+</html>
