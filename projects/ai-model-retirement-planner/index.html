@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Model Retirement Planner: swap before the provider retires your model, by Janaki Gattu</title>
+<meta name="description" content="A working AI Model Retirement Planner by Janaki Gattu. Pick the retiring model, price the replacement, and get the re-test plan and the swap date before the provider picks it for you. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .secnote b{color:#d4d4d4}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{margin-top:16px}
+  .field label{display:block;color:var(--muted);font-size:.88rem;font-weight:700;margin-bottom:5px}
+  .field input,.field select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);font-family:inherit;font-size:.95rem;line-height:1.6;padding:12px 14px}
+  .field input:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .field .hint{color:var(--faint);font-size:.85rem;font-weight:400;margin-top:4px}
+  .fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.fieldrow{grid-template-columns:1fr}}
+  .checks{list-style:none;margin-top:10px}
+  .checks li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checks li:last-child{border-bottom:none}
+  .checks input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checks b{color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .pill.grey{background:#262626;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .gates{list-style:none;margin-top:10px}
+  .gates li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .gates li:last-child{border-bottom:none}
+  .gates b{color:#d4d4d4}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--faint);font-size:.9rem}
+  .sources a{color:var(--muted)}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted)}
+  .cta p b{color:#d4d4d4}
+  footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--faint);font-size:.9rem}
+  @media print{
+    header .back,.pickrow,.clearbtn,.runbtn,.printbtn{display:none!important}
+    body{background:#fff;color:#111}
+    .tool,.scorecard,.card,.cta{border-color:#ccc;background:#fff}
+    .lede,.secnote,.scorecard p,.card p,.cta p{color:#333}
+    a{color:#065f46}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Model retirement plan</p>
+  <h1>AI Model Retirement Planner</h1>
+  <p class="lede"><b>Three of the most-used models retire between November 30 and December 11.</b> Your calls either fail on the date, or land on a different model without an error. Pick the retiring model, price the replacement, and get the re-test plan and the swap date before the provider picks it for you.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you enter is sent or stored anywhere. Model prices are the ones checked in late November 2026, and the replacement prices are editable, because prices move and providers rename replacements. Confirm the retirement date and the replacement price on the provider's own deprecations page before you budget. Points and verdict bands are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>The three retirements that land first</h2>
+  <p class="secnote">Checked against the providers' own deprecation pages in November 2026. The dates are the ones that break a deployment. Azure, Bedrock, and Vertex AI run on their own schedules, so check the page for the platform you actually call.</p>
+  <table>
+    <thead><tr><th>Model</th><th>Retires</th><th>What happens</th><th>Replacement</th></tr></thead>
+    <tbody>
+      <tr><td><b>Claude Sonnet 4.5</b><br>Anthropic API</td><td>Nov 30, 2026</td><td>Requests fail</td><td>Claude Sonnet 5.5</td></tr>
+      <tr><td><b>Gemini 2.5 Flash</b><br>Gemini API</td><td>Dec 1, 2026</td><td>Calls reroute silently to Gemini 3.5 Flash-Lite, billed at its rates</td><td>Gemini 3.5 Flash-Lite</td></tr>
+      <tr><td><b>GPT-5</b><br>OpenAI API</td><td>Dec 11, 2026</td><td>Requests fail</td><td>OpenAI's named replacement, confirm on the deprecations page</td></tr>
+    </tbody>
+  </table>
+  <p class="secnote" style="margin-top:12px">The silent one is the dangerous one. A Gemini 2.5 Flash call still returns 200 after December 1, with a different model answering and a different price on the bill. The GPT-5 and Sonnet 4.5 calls at least fail loudly.</p>
+
+  <h2>Your retirement</h2>
+  <p class="secnote">Start from a preset, or fill in your own numbers. Picking a named model fills in its retirement date and what happens on the day.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <div class="field">
+    <label for="modelSel">Which model retires</label>
+    <select id="modelSel">
+      <option value="sonnet45">Claude Sonnet 4.5, Anthropic API, retires Nov 30, 2026</option>
+      <option value="gemini25flash">Gemini 2.5 Flash, Gemini API, reroutes Dec 1, 2026</option>
+      <option value="gpt5">GPT-5, OpenAI API, retires Dec 11, 2026</option>
+      <option value="other">Another model, I will enter the date</option>
+    </select>
+  </div>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="retireDate">Retirement date</label>
+      <input type="date" id="retireDate" value="2026-11-30">
+      <div class="hint">The date the provider names, from its deprecations page.</div>
+    </div>
+    <div class="field">
+      <label for="behaviourSel">What happens on the day</label>
+      <select id="behaviourSel">
+        <option value="fail">Calls fail</option>
+        <option value="reroute">Calls reroute to another model</option>
+      </select>
+      <div class="hint">Failing loudly is kinder than rerouting silently.</div>
+    </div>
+  </div>
+
+  <h2>Your usage, so the cost change is real</h2>
+  <p class="secnote">The same usage, priced on the retiring model and on the replacement. The three tiers carry the prices checked in late November 2026: Lightweight $0.30 in, $2.50 out, $0.03 cached; Balanced $3.00 in, $15.00 out, $0.30 cached; Flagship $1.25 in, $10.00 out, $0.125 cached, per million tokens.</p>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="convDay">Conversations per day</label>
+      <input type="number" id="convDay" min="0" value="400">
+    </div>
+    <div class="field">
+      <label for="workDays">Working days per month</label>
+      <input type="number" id="workDays" min="0" value="22">
+    </div>
+  </div>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="inTok">Average input tokens per conversation</label>
+      <input type="number" id="inTok" min="0" value="3500">
+    </div>
+    <div class="field">
+      <label for="outTok">Average output tokens per conversation</label>
+      <input type="number" id="outTok" min="0" value="900">
+    </div>
+  </div>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="cachePct">Percent of input served from cache</label>
+      <input type="number" id="cachePct" min="0" max="100" value="40">
+    </div>
+    <div class="field">
+      <label for="places">Places the model is called from</label>
+      <input type="number" id="places" min="0" value="6">
+      <div class="hint">Code paths, prompts, and integrations that name the model. Count them, or the swap misses one.</div>
+    </div>
+  </div>
+  <div class="field">
+    <label for="nowTier">Tier the retiring model sits in</label>
+    <select id="nowTier">
+      <option value="lightweight">Lightweight, Gemini 2.5 Flash prices</option>
+      <option value="balanced" selected>Balanced, Claude Sonnet 4.5 prices</option>
+      <option value="flagship">Flagship, GPT-5 prices</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="newTier">Tier the replacement sits in</label>
+    <select id="newTier">
+      <option value="lightweight">Lightweight, Gemini 2.5 Flash prices</option>
+      <option value="balanced" selected>Balanced, Claude Sonnet 4.5 prices</option>
+      <option value="flagship">Flagship, GPT-5 prices</option>
+    </select>
+    <div class="hint">Same tier means the bill barely moves and the answers are the change. A different tier is a choice: check it against the eval set before you commit to it.</div>
+  </div>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="newIn">Replacement input price, $ per million tokens</label>
+      <input type="number" id="newIn" min="0" step="0.01" value="3.00">
+    </div>
+    <div class="field">
+      <label for="newOut">Replacement output price, $ per million tokens</label>
+      <input type="number" id="newOut" min="0" step="0.01" value="15.00">
+    </div>
+  </div>
+  <div class="field">
+    <label for="newCached">Replacement cached input price, $ per million tokens</label>
+    <input type="number" id="newCached" min="0" step="0.001" value="0.30">
+    <div class="hint">These three fields follow the replacement tier, and you can edit them to the replacement's real prices.</div>
+  </div>
+
+  <h2>How ready the swap is</h2>
+  <p class="secnote">Four checks. The eval set is the one that matters most: a swap you cannot test is a swap you cannot trust.</p>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="evalSize">Prompts in your eval set</label>
+      <input type="number" id="evalSize" min="0" value="40">
+      <div class="hint">Real prompts from your own use, with the right answer written down for each.</div>
+    </div>
+    <div class="field">
+      <label for="passKnown">Do you know the current pass rate?</label>
+      <select id="passKnown">
+        <option value="yes" selected>Yes, the current model passes at a known rate</option>
+        <option value="no">No, we have never scored the eval set</option>
+      </select>
+    </div>
+  </div>
+  <ul class="checks">
+    <li><input type="checkbox" id="shadowChk" checked> <span><b>Shadow run planned.</b> The replacement answers alongside the retiring model for a few days, and the answers are compared before anything switches.</span></li>
+    <li><input type="checkbox" id="canaryChk"> <span><b>Canary planned.</b> A small share of real traffic moves to the replacement first, and the rest follows only if the answers hold up.</span></li>
+    <li><input type="checkbox" id="rollbackChk" checked> <span><b>Rollback trigger written down.</b> The number that sends traffic back, named before the swap, not after it goes wrong.</span></li>
+  </ul>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+  <br>
+  <button class="runbtn" type="button" id="runBtn">Plan my model swap</button>
+  <button class="printbtn" type="button" id="printBtn">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>What a production version adds</h2>
+  <p class="secnote">This planner sizes the swap from the numbers you enter. A production version adds a live feed of the providers' deprecation pages, so the next retirement lands in your inbox the day it is announced; the eval set run on both models with the pass rates side by side; a cost model that reads your real token usage instead of averages; and an alert when a call hits a model that is about to retire, so the swap is planned and not discovered.</p>
+
+  <div class="sources">
+    <p>Sources: <a href="https://www.comet.com/site/blog/llm-model-deprecation-what-to-test/" target="_blank" rel="noopener">GPT-5, Gemini 2.5, Claude Sonnet 4.5 retirement: what to test (Comet, checked Nov 17, 2026)</a> &middot; <a href="https://help.openai.com/en/articles/20001051-retiring-gpt-4o-and-other-chatgpt-models" target="_blank" rel="noopener">Retiring GPT-4o and other ChatGPT models (OpenAI Help Center)</a> &middot; <a href="../ai-cost-estimator/index.html">AI Cost Estimator</a> (the three tier prices) &middot; <a href="../ai-model-picker-for-gis-teams/index.html">AI Model Picker for GIS Teams</a> &middot; <a href="../ai-agent-eval-harness/index.html">AI Agent Eval Harness</a> &middot; <a href="../ai-assistant-rollout-planner/index.html">AI Assistant Rollout Planner</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">Harness Engineering, the discipline that separates a demo from a production agent (LinkedIn, 24 Nov 2026)</a></p>
+  </div>
+
+  <div class="cta">
+    <h2>Your model has a retirement date. Your plan should have one too.</h2>
+    <p>Email Janaki with the model, its retirement date, and your score, or <a href="mailto:gjanaki360@gmail.com?subject=AI%20model%20retirement%20plan">book a session</a> and bring the eval set. She builds production AI agents for GIS teams and small businesses, and the model underneath is part of the build, not an afterthought.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant &amp; GIS Solutions Architect. <a href="../../index.html">janakigattu.github.io</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var TIERS={
+  lightweight:{label:'Lightweight',input:0.30,output:2.50,cached:0.03},
+  balanced:{label:'Balanced',input:3.00,output:15.00,cached:0.30},
+  flagship:{label:'Flagship',input:1.25,output:10.00,cached:0.125}
+};
+var RETIREMENTS=[
+  {id:'sonnet45',model:'Claude Sonnet 4.5',provider:'Anthropic API',date:'2026-11-30',behaviour:'fail',tier:'balanced'},
+  {id:'gemini25flash',model:'Gemini 2.5 Flash',provider:'Gemini API',date:'2026-12-01',behaviour:'reroute',tier:'lightweight'},
+  {id:'gpt5',model:'GPT-5',provider:'OpenAI API',date:'2026-12-11',behaviour:'fail',tier:'flagship'}
+];
+function fmtDate(d){ return MONTHS[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear(); }
+function parseDate(s){ return new Date(s+'T00:00:00'); }
+function addDays(dateStr,n){ var d=parseDate(dateStr); d.setDate(d.getDate()+n); return d; }
+function daysLeft(dateStr,todayStr){
+  var today=todayStr?parseDate(todayStr):new Date();
+  today.setHours(0,0,0,0);
+  var d=parseDate(dateStr);
+  return Math.round((d-today)/86400000);
+}
+function monthlyCost(convPerDay,workDays,inTok,outTok,cachePct,tier){
+  var conv=convPerDay*workDays;
+  var fresh=inTok*(1-cachePct/100), cached=inTok*(cachePct/100);
+  return conv*(fresh*tier.input+cached*tier.cached+outTok*tier.output)/1000000;
+}
+function scorePlan(o){
+  var time=o.days>=45?30:o.days>=22?22:o.days>=8?12:o.days>=1?5:0;
+  var evalScore=0;
+  if(o.evalSize>=50){ evalScore=15; } else if(o.evalSize>=20){ evalScore=10; } else if(o.evalSize>=5){ evalScore=5; }
+  if(o.passKnown){ evalScore+=10; }
+  var inv=o.places===0?0:o.places<=3?15:o.places<=10?10:5;
+  var ops=(o.shadow?10:0)+(o.canary?10:0)+(o.rollback?10:0);
+  return {total:time+evalScore+inv+ops,time:time,eval:evalScore,inv:inv,ops:ops};
+}
+function verdictOf(s){
+  if(s>=75){ return {v:'Ready to swap',cls:'green',line:'The date is covered, the eval set is real, and the rollback is written down. Run the re-test, then swap on the plan below.'}; }
+  if(s>=50){ return {v:'Swap with a re-test window',cls:'amber',line:'The swap is doable, but something in the plan is thin. Close the gaps below first, and do not cut over on the retirement date itself.'}; }
+  return {v:'Not ready, the date will beat you',cls:'red',line:'The retirement date arrives before this plan does. Start today, cut the eval set to the twenty prompts that matter most, and ask for help if the date is under a week away.'};
+}
+function effortDays(o){
+  var evalD=Math.ceil(o.evalSize/20);
+  var updateD=o.places*0.5;
+  var watchD=(o.shadow?1:0)+(o.canary?1:0);
+  var total=evalD+updateD+watchD+1;
+  return {evalD:evalD,updateD:updateD,watchD:watchD,total:Math.round(total*10)/10};
+}
+function money(n){ return '$'+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+function gapsFor(o){
+  var g=[];
+  if(o.days<8){ g.push({t:'Only '+o.days+(o.days===1?' day':' days')+' left',w:30,f:'Start the swap today. Cut the eval set to the twenty prompts that matter most and run them on both models this week.'}); }
+  if(o.evalSize<20){ g.push({t:'Eval set under twenty prompts',w:25,f:'Write the twenty prompts your team actually asks, with the right answer for each, and run them on both models.'}); }
+  if(!o.passKnown){ g.push({t:'No pass rate recorded',w:10,f:'Run the eval set on the retiring model first, so the replacement has a number to beat.'}); }
+  if(o.places===0){ g.push({t:'No inventory of where the model is called',w:15,f:'Search the code for the model name and count every call site. A swap that misses one call fails on the retirement date.'}); }
+  if(!o.shadow){ g.push({t:'No shadow run planned',w:10,f:'Run the replacement alongside the retiring model for a few days and compare the answers before anything switches.'}); }
+  if(!o.canary){ g.push({t:'No canary planned',w:10,f:'Move a small share of real traffic to the replacement first, and move the rest only if the answers hold up.'}); }
+  if(!o.rollback){ g.push({t:'No rollback trigger written down',w:10,f:'Name the number that sends traffic back, before the swap, not after it goes wrong.'}); }
+  g.sort(function(a,b){ return b.w-a.w; });
+  return g;
+}
+var PRESETS=[
+  {name:'Claude Sonnet 4.5 team',desc:'Retires Nov 30, 2026. 400 conversations a day, 40-prompt eval set, 6 call sites. Score 55, Swap with a re-test window.',model:'sonnet45',date:'2026-11-30',behaviour:'fail',convDay:400,workDays:22,inTok:3500,outTok:900,cachePct:40,places:6,nowTier:'balanced',newTier:'balanced',newIn:3.00,newOut:15.00,newCached:0.30,evalSize:40,passKnown:true,shadow:true,canary:false,rollback:true},
+  {name:'Gemini 2.5 Flash team',desc:'Reroutes Dec 1, 2026, silently. 1,200 conversations a day, 25-prompt eval set, no pass rate, 3 call sites. Score 40, Not ready.',model:'gemini25flash',date:'2026-12-01',behaviour:'reroute',convDay:1200,workDays:22,inTok:1800,outTok:400,cachePct:60,places:3,nowTier:'lightweight',newTier:'lightweight',newIn:0.30,newOut:2.50,newCached:0.03,evalSize:25,passKnown:false,shadow:false,canary:true,rollback:false},
+  {name:'GPT-5 team',desc:'Retires Dec 11, 2026. 250 conversations a day, 60-prompt eval set, 2 call sites, drops a tier after the evals pass. Score 82, Ready to swap.',model:'gpt5',date:'2026-12-11',behaviour:'fail',convDay:250,workDays:22,inTok:4200,outTok:1100,cachePct:30,places:2,nowTier:'flagship',newTier:'lightweight',newIn:0.30,newOut:2.50,newCached:0.03,evalSize:60,passKnown:true,shadow:true,canary:true,rollback:true}
+];
+var CHECKLIST=[
+  'Confirm the retirement date and the replacement price on the provider\'s own deprecations page.',
+  'Search the code for the retiring model name and count every call site.',
+  'Run the eval set on the retiring model and write down the pass rate.',
+  'Run the same eval set on the replacement and compare the two pass rates.',
+  'Price the replacement on your real usage, not on the provider\'s example.',
+  'Shadow the replacement alongside the retiring model for a few days.',
+  'Canary a small share of real traffic, and watch the answers, not just the errors.',
+  'Write the rollback trigger down before the swap, not after it goes wrong.',
+  'Cut over at least two days before the retirement date.',
+  'Remove the retiring model name from the code, the prompts, and the runbook.'
+];
+if(typeof document !== 'undefined'){
+  var esc=function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  var num=function(id){ var v=parseFloat(document.getElementById(id).value); return isNaN(v)?0:v; };
+  function applyModel(){
+    var sel=document.getElementById('modelSel').value;
+    var r=null;
+    RETIREMENTS.forEach(function(x){ if(x.id===sel){ r=x; } });
+    if(r){
+      document.getElementById('retireDate').value=r.date;
+      document.getElementById('behaviourSel').value=r.behaviour;
+      document.getElementById('nowTier').value=r.tier;
+      document.getElementById('newTier').value=r.tier;
+      applyTierPrices();
+    }
+  }
+  function applyTierPrices(){
+    var t=TIERS[document.getElementById('newTier').value];
+    document.getElementById('newIn').value=t.input.toFixed(2);
+    document.getElementById('newOut').value=t.output.toFixed(2);
+    document.getElementById('newCached').value=t.cached.toFixed(3);
+  }
+  function loadPreset(p){
+    document.getElementById('modelSel').value=p.model;
+    document.getElementById('retireDate').value=p.date;
+    document.getElementById('behaviourSel').value=p.behaviour;
+    document.getElementById('convDay').value=p.convDay;
+    document.getElementById('workDays').value=p.workDays;
+    document.getElementById('inTok').value=p.inTok;
+    document.getElementById('outTok').value=p.outTok;
+    document.getElementById('cachePct').value=p.cachePct;
+    document.getElementById('places').value=p.places;
+    document.getElementById('nowTier').value=p.nowTier;
+    document.getElementById('newTier').value=p.newTier;
+    document.getElementById('newIn').value=p.newIn.toFixed(2);
+    document.getElementById('newOut').value=p.newOut.toFixed(2);
+    document.getElementById('newCached').value=p.newCached.toFixed(3);
+    document.getElementById('evalSize').value=p.evalSize;
+    document.getElementById('passKnown').value=p.passKnown?'yes':'no';
+    document.getElementById('shadowChk').checked=p.shadow;
+    document.getElementById('canaryChk').checked=p.canary;
+    document.getElementById('rollbackChk').checked=p.rollback;
+    document.getElementById('results').innerHTML='';
+    document.getElementById('msg').textContent='';
+    document.querySelectorAll('#presets .pick').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-p')===p.name); });
+  }
+  var presetsEl=document.getElementById('presets');
+  PRESETS.forEach(function(p){
+    var b=document.createElement('button');
+    b.type='button'; b.className='pick'; b.setAttribute('data-p',p.name);
+    b.innerHTML=esc(p.name)+'<small>'+esc(p.desc)+'</small>';
+    b.addEventListener('click',function(){ loadPreset(p); });
+    presetsEl.appendChild(b);
+  });
+  document.getElementById('modelSel').addEventListener('change',applyModel);
+  document.getElementById('newTier').addEventListener('change',applyTierPrices);
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    ['convDay','workDays','inTok','outTok','cachePct','places','evalSize'].forEach(function(id){ document.getElementById(id).value=''; });
+    document.getElementById('retireDate').value='';
+    document.getElementById('passKnown').value='no';
+    document.getElementById('shadowChk').checked=false;
+    document.getElementById('canaryChk').checked=false;
+    document.getElementById('rollbackChk').checked=false;
+    document.getElementById('results').innerHTML='';
+    document.getElementById('msg').textContent='';
+    document.querySelectorAll('#presets .pick').forEach(function(b){ b.classList.remove('active'); });
+  });
+  document.getElementById('printBtn').addEventListener('click',function(){ window.print(); });
+  document.getElementById('runBtn').addEventListener('click',function(){
+    var dateVal=document.getElementById('retireDate').value;
+    if(!dateVal){ document.getElementById('msg').textContent='Enter the retirement date first.'; return; }
+    document.getElementById('msg').textContent='';
+    var o={
+      days:daysLeft(dateVal),
+      evalSize:num('evalSize'),
+      passKnown:document.getElementById('passKnown').value==='yes',
+      places:num('places'),
+      shadow:document.getElementById('shadowChk').checked,
+      canary:document.getElementById('canaryChk').checked,
+      rollback:document.getElementById('rollbackChk').checked
+    };
+    var sc=scorePlan(o);
+    var vd=verdictOf(sc.total);
+    var nowTier=TIERS[document.getElementById('nowTier').value];
+    var newTier={label:TIERS[document.getElementById('newTier').value].label,input:num('newIn'),output:num('newOut'),cached:num('newCached')};
+    var costNow=monthlyCost(num('convDay'),num('workDays'),num('inTok'),num('outTok'),num('cachePct'),nowTier);
+    var costNew=monthlyCost(num('convDay'),num('workDays'),num('inTok'),num('outTok'),num('cachePct'),newTier);
+    var delta=costNew-costNow;
+    var deltaPct=costNow>0?(delta/costNow*100):0;
+    var eff=effortDays(o);
+    var weeks=Math.max(1,Math.ceil(eff.total/5));
+    var cutover=addDays(dateVal,-2);
+    var startBy=addDays(dateVal,-(weeks*7+2));
+    var startByPast=startBy<new Date(new Date().toDateString());
+    var behaviour=document.getElementById('behaviourSel').value;
+    var modelName=document.getElementById('modelSel').selectedOptions[0].textContent.split(',')[0];
+    var html='<div class="scorecard"><div class="score '+vd.cls+'">'+sc.total+' / 100</div><div class="verdict '+vd.cls+'">'+vd.v+'</div><p>'+vd.line+'</p>'
+      +'<p><b>'+o.days+(o.days===1?' day':' days')+' left until '+fmtDate(parseDate(dateVal))+'.</b> Cut over by '+fmtDate(cutover)+', two days before the retirement date. The work takes '+eff.total+' person-days, about '+weeks+(weeks===1?' week':' weeks')+' for one person, so it should have started by '+fmtDate(startBy)+(startByPast?' (that date has already passed, so start today)':'')+'.</p></div>';
+    if(behaviour==='reroute'){
+      html+='<div class="card crit"><h3>This retirement is silent</h3><p>Calls to this model keep returning 200 after the date, with a different model answering and a different price on the bill. There is no error to catch. Pin the model name in your code, or test the replacement before the date, or the answers and the bill change without anyone noticing.</p></div>';
+    }
+    html+='<div class="card"><h3>The cost change</h3><table><thead><tr><th></th><th>Per month</th><th>Tier</th></tr></thead><tbody>'
+      +'<tr><td><b>Retiring model</b></td><td>'+money(costNow)+'</td><td>'+esc(nowTier.label)+'</td></tr>'
+      +'<tr><td><b>Replacement</b></td><td>'+money(costNew)+'</td><td>'+esc(newTier.label)+'</td></tr>'
+      +'<tr><td><b>Change</b></td><td><b>'+(delta>=0?'+':'')+money(delta)+' ('+(deltaPct>=0?'+':'')+Math.round(deltaPct)+'%)</b></td><td>'+(costNow>0&&Math.abs(delta)<0.01?'Same tier price assumed. Confirm the replacement\'s real price.':'Priced on the same usage, only the tier changes.')+'</td></tr>'
+      +'</tbody></table><p style="margin-top:10px">Same tier, same price: the bill barely moves and the answers are the change. A different tier is a choice, and the eval set is what justifies it.</p></div>';
+    html+='<div class="card"><h3>Where the score comes from</h3><table><thead><tr><th>Area</th><th>Points</th><th>Out of</th></tr></thead><tbody>'
+      +'<tr><td><b>Time to the retirement date</b></td><td>'+sc.time+'</td><td>30</td></tr>'
+      +'<tr><td><b>Eval coverage</b></td><td>'+sc.eval+'</td><td>25</td></tr>'
+      +'<tr><td><b>Call-site inventory</b></td><td>'+sc.inv+'</td><td>15</td></tr>'
+      +'<tr><td><b>Shadow, canary, rollback</b></td><td>'+sc.ops+'</td><td>30</td></tr>'
+      +'</tbody></table></div>';
+    var gaps=gapsFor(o);
+    if(gaps.length){
+      html+='<div class="card cause"><h3>The gaps to close first</h3>';
+      gaps.slice(0,3).forEach(function(g,i){ html+='<p style="margin-top:8px"><b>'+(i+1)+'. '+esc(g.t)+'</b> '+esc(g.f)+'</p>'; });
+      html+='</div>';
+    } else {
+      html+='<div class="card gate"><h3>No gaps</h3><p>Every check is covered. Run the re-test and swap on the plan below.</p></div>';
+    }
+    html+='<div class="card gate"><h3>The swap plan</h3><ul class="gates">'
+      +'<li><b>1. Inventory, '+Math.max(0.5,Math.round(o.places*0.5*10)/10)+' person-days.</b> Search the code for the model name and list every call site.</li>'
+      +'<li><b>2. Re-test, '+eff.evalD+(eff.evalD===1?' day':' days')+'.</b> Run the '+o.evalSize+'-prompt eval set on the retiring model, then on the replacement, and compare the pass rates.</li>'
+      +'<li><b>3. Shadow, '+(o.shadow?'1 day.':'not planned, add it.')+'</b> The replacement answers alongside the retiring model and the answers are compared.</li>'
+      +'<li><b>4. Canary, '+(o.canary?'1 day.':'not planned, add it.')+'</b> A small share of real traffic moves first, and the rest follows only if the answers hold up.</li>'
+      +'<li><b>5. Cut over by '+fmtDate(cutover)+'.</b> Two days before the retirement date, so a bad cutover still has a day to roll back.</li>'
+      +'<li><b>6. Retire the old name.</b> Remove the retiring model name from the code, the prompts, and the runbook, so nobody calls it by accident.</li>'
+      +'</ul></div>';
+    html+='<div class="card gate"><h3>Checklist: take this to the swap</h3><ul class="checklist">';
+    CHECKLIST.forEach(function(c){ html+='<li><input type="checkbox"> '+esc(c)+'</li>'; });
+    html+='</ul></div>';
+    document.getElementById('results').innerHTML=html;
+    document.getElementById('results').scrollIntoView({behavior:'smooth'});
+  });
+  loadPreset(PRESETS[0]);
+}
+</script>
+</body>
+</html>
