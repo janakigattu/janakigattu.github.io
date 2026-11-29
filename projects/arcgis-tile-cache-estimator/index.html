@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Tile Cache Estimator: a working estimator by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Tile Cache Estimator by Janaki Gattu. Enter the area, the levels, and the tile format, and get the tile count and storage for every level, the build time, and the level that decides the bill. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;margin-bottom:16px}
+  .card h2{font-size:1.35rem;margin-bottom:6px}
+  .card h3{font-size:1.1rem;margin:20px 0 8px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  label{display:block;font-weight:700;margin:18px 0 6px}
+  label span{color:var(--faint);font-weight:400}
+  input[type=number],select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:1rem;padding:12px 14px}
+  input[type=number]:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .opts{display:flex;flex-wrap:wrap;gap:10px}
+  .opt{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);font-size:.95rem;cursor:pointer;font-weight:600}
+  .opt[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;background:var(--accent);color:#052e16;border:0;cursor:pointer}
+  .btn-outline{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;border:1px solid #525252;color:var(--text);margin-left:10px;background:none;cursor:pointer}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+  .preset{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);font-size:.95rem;cursor:pointer;font-weight:600}
+  .preset:hover{border-color:var(--accent)}
+  .result{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
+  .score{font-size:3rem;font-weight:800;line-height:1;color:var(--accent)}
+  .score.red{color:var(--red)}
+  .score.amber{color:var(--amber)}
+  .result h2{font-size:1.4rem;margin:10px 0}
+  .result h3{margin:22px 0 8px;font-size:1.1rem}
+  .result p{color:var(--muted)}
+  .result ul{margin-left:20px;color:#d4d4d4}
+  .result li{margin-bottom:6px}
+  .pill{display:inline-block;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+  .pill.green{background:#14532d;color:#bbf7d0}
+  .pill.amber{background:#451a03;color:#fde68a}
+  .pill.red{background:#450a0a;color:#fecaca}
+  table{width:100%;border-collapse:collapse;margin:10px 0;color:#d4d4d4;font-size:.95rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td.num,th.num{text-align:right}
+  .big{font-size:1.6rem;font-weight:800;color:var(--text)}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat p{font-size:.9rem;color:var(--muted)}
+  .stat .big{font-size:1.5rem}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--faint);font-size:.92rem}
+  footer a{color:var(--muted);text-decoration:none}
+  @media print{header .back,.btn,.btn-outline,.presets,#formcard{display:none!important}body{background:#fff;color:#000}.result,.card{background:#fff;border-color:#999}.score{color:#000}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu&rsquo;s portfolio</a>
+    <p class="eyebrow">Working estimator &middot; Live demo</p>
+    <h1>ArcGIS Tile Cache Estimator</h1>
+    <p class="lede">A tile cache is cheap until the last level. <b>Each level quadruples the tiles, so the deepest level you pick decides the bill, not the size of the area.</b> This estimator prices a cache level by level, before you commit the disk and the build time.</p>
+    <p class="honest"><b>How this estimator works, honestly:</b> it runs entirely in your browser. There is no server, no API key, no account, and nothing you enter leaves this page. The tile counts use the ArcGIS Online/Bing Maps/Google Maps tiling scheme (256 by 256 pixel tiles, levels 0 to 19, Web Mercator), and the per-tile sizes, the build rate, and the compact-cache overhead are planning rules from practice, labelled as such, not Esri numbers. Confirm the final size with ArcGIS Pro&rsquo;s Manage Tile Cache estimate before you commit disk.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="card" id="formcard">
+      <h2>Describe the cache</h2>
+      <p>Three presets below fill the form. Or enter your own numbers and press Estimate my cache.</p>
+      <div class="presets">
+        <button class="preset" type="button" data-preset="city">City street map</button>
+        <button class="preset" type="button" data-preset="county">County basemap</button>
+        <button class="preset" type="button" data-preset="state">Statewide imagery overview</button>
+        <button class="preset" type="button" data-preset="clear">Clear all</button>
+      </div>
+
+      <label for="area">Area to cache, in square kilometres <span>(Sacramento is about 259, Sacramento County about 2,574, California about 423,970)</span></label>
+      <input type="number" id="area" min="0" step="1" value="259">
+
+      <label for="lat">Latitude of the area, in degrees <span>(38.5 is Sacramento; tiles get narrower further from the equator, so latitude changes the count)</span></label>
+      <input type="number" id="lat" min="-85" max="85" step="0.1" value="38.5">
+
+      <div class="row2">
+        <div>
+          <label for="minlevel">Shallowest level to cache</label>
+          <select id="minlevel"></select>
+        </div>
+        <div>
+          <label for="maxlevel">Deepest level to cache</label>
+          <select id="maxlevel"></select>
+        </div>
+      </div>
+
+      <label>What is on the map?</label>
+      <div class="opts" id="contentopts">
+        <button class="opt" type="button" data-val="vector" aria-pressed="true">Streets and boundaries (vector)</button>
+        <button class="opt" type="button" data-val="imagery" aria-pressed="false">Aerial and satellite imagery</button>
+        <button class="opt" type="button" data-val="mixed" aria-pressed="false">Imagery with vector layers on top</button>
+      </div>
+
+      <label>Tile image format</label>
+      <div class="opts" id="formatopts">
+        <button class="opt" type="button" data-val="png32" aria-pressed="true">PNG32</button>
+        <button class="opt" type="button" data-val="png8" aria-pressed="false">PNG8</button>
+        <button class="opt" type="button" data-val="jpg" aria-pressed="false">JPG</button>
+        <button class="opt" type="button" data-val="mixed" aria-pressed="false">MIXED</button>
+      </div>
+
+      <label for="kb">Average size of one tile, in KB <span>(set by the format; change it if you have measured your own tiles)</span></label>
+      <input type="number" id="kb" min="1" step="1" value="25">
+
+      <div class="row2">
+        <div>
+          <label for="rate">Tiles built per minute, per machine <span>(planning rule, not an Esri number)</span></label>
+          <input type="number" id="rate" min="1" step="1" value="1000">
+        </div>
+        <div>
+          <label for="machines">Machines building the cache</label>
+          <input type="number" id="machines" min="1" step="1" value="1">
+        </div>
+      </div>
+
+      <p style="margin-top:24px"><button class="btn" id="planbtn" type="button">Estimate my cache</button>
+      <button class="btn-outline" id="printbtn" type="button">Print the estimate</button></p>
+    </div>
+
+    <div class="result" id="result" style="display:none"></div>
+
+    <div class="card">
+      <h2>How a tile cache grows</h2>
+      <p>Three facts decide the size of a cache, and only one of them is the area. <b>The deepest level is usually three quarters of the whole cache.</b></p>
+      <h3>One tile is 256 by 256 pixels</h3>
+      <p>At level 0 the whole world is one tile. Each level doubles the tiles on each side, so the tile count quadruples. Level 19 is about 30 cm per pixel, and a cache that reaches level 19 holds roughly 250,000 times as many tiles as the same area at level 10.</p>
+      <h3>A tile covers less ground further from the equator</h3>
+      <p>The world is 40,075 km around at the equator and narrower where you are, so a tile at level z covers 40,075 times cos(latitude), divided by 2 to the power of z, km across. The estimator uses your latitude, and it counts the partial tiles at the edge of the area as whole tiles, because a cache stores whole tiles.</p>
+      <h3>Storage is tiles times KB per tile, plus the bundles</h3>
+      <p>Esri writes compact caches as bundle files, which add about 10 percent overhead. The estimator adds that on top, and shows it separately, so the number you plan against is the number the disk actually sees.</p>
+      <h3>Sources</h3>
+      <p><a href="https://pro.arcgis.com/en/pro-app/3.0/help/sharing/overview/configure-web-tile-layer.htm" target="_blank" rel="noopener">Configure a web tile layer, Esri (ArcGIS Pro documentation)</a>: the ArcGIS Online/Bing Maps/Google Maps tiling scheme, 256 by 256 pixel tiles, scale levels 0 to 23, PNG by default for vector-only layers and MIXED where raster is present. The level-of-detail table (level 0 at 156,543.03 metres per pixel and 1:591,657,528, halving at each level) is the same scheme, as published on every cached ArcGIS service.</p>
+      <p style="margin-top:12px">Related tools on this portfolio: the <a href="../arcgis-imagery-management-planner/index.html">ArcGIS Imagery Management Planner</a> for choosing the serving pattern in the first place, the <a href="../arcgis-enterprise-sizing-estimator/index.html">ArcGIS Enterprise Sizing Estimator</a> for the machines underneath the cache, and the <a href="../arcgis-online-credit-estimator/index.html">ArcGIS Online Credit Estimator</a> if the cache lives in ArcGIS Online, where tile generation and storage both draw credits.</p>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Built by <a href="https://www.linkedin.com/in/janaki-gis-enterprise">Janaki Gattu</a>, Enterprise GIS Consultant. <a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a></p>
+    <p style="margin-top:8px">Tile counts follow Esri&rsquo;s published tiling scheme. Per-tile sizes, the build rate, and the compact-cache overhead are planning rules from practice, not Esri numbers. Confirm the final size with ArcGIS Pro&rsquo;s Manage Tile Cache estimate before you commit disk.</p>
+  </div>
+</footer>
+
+<script>
+const WORLD_KM=40075.016686;
+const LOD0_RES=156543.033928;
+const LOD0_SCALE=591657527.591555;
+const FORMAT_KB={png32:25,png8:12,jpg:12,mixed:18};
+const FORMAT_LABEL={png32:"PNG32",png8:"PNG8",jpg:"JPG",mixed:"MIXED"};
+const CONTENT_LABEL={vector:"Streets and boundaries (vector)",imagery:"Aerial and satellite imagery",mixed:"Imagery with vector layers on top"};
+
+function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function sel(group){const b=document.querySelector("#"+group+" .opt[aria-pressed=true]");return b?b.dataset.val:null;}
+
+function tileWidthKm(level,latDeg){
+  return WORLD_KM*Math.cos(latDeg*Math.PI/180)/Math.pow(2,level);
+}
+function tilesAtLevel(areaKm2,level,latDeg){
+  if(!areaKm2||areaKm2<=0)return 0;
+  const w=tileWidthKm(level,latDeg);
+  const side=Math.sqrt(areaKm2)/w+1;
+  return Math.ceil(side*side);
+}
+
+function compute(inp){
+  let minL=inp.minLevel,maxL=inp.maxLevel,swapped=false;
+  if(minL>maxL){const t=minL;minL=maxL;maxL=t;swapped=true;}
+  const rows=[];
+  let totalTiles=0,totalKB=0;
+  for(let z=minL;z<=maxL;z++){
+    const tiles=tilesAtLevel(inp.area,z,inp.lat);
+    const kb=tiles*inp.kb;
+    rows.push({level:z,scale:LOD0_SCALE/Math.pow(2,z),res:LOD0_RES/Math.pow(2,z),width:tileWidthKm(z,inp.lat),tiles:tiles,kb:kb});
+    totalTiles+=tiles;totalKB+=kb;
+  }
+  const totalMB=totalKB/1024;
+  const totalGB=totalMB/1024;
+  const planGB=totalGB*1.1;
+  const buildMin=inp.rate>0&&inp.machines>0?totalTiles/(inp.rate*inp.machines):0;
+  const buildHours=buildMin/60;
+  const deepest=rows.length?rows[rows.length-1]:null;
+  const deepestShare=totalTiles>0&&deepest?deepest.tiles/totalTiles:0;
+  const verdict=totalGB<1?"Cache it all":totalGB<=50?"Cache it, watch the deepest level":"Cache the top levels only";
+  const flags=[];
+  if(swapped)flags.push({label:"The levels were swapped",fix:"The shallowest level cannot be deeper than the deepest level, so the two were swapped. The smallest level is now "+minL+" and the deepest is "+maxL+"." });
+  if(totalTiles>1000000)flags.push({label:"Over a million tiles",fix:"Do not cache the deepest level in full. Cache to one level shallower and serve the deepest level on demand, or the build will run for days and the disk will hold tiles nobody opens."});
+  if(deepest&&deepestShare>0.5)flags.push({label:"Level "+deepest.level+" holds "+Math.round(deepestShare*100)+" percent of all tiles",fix:"Dropping one level cuts the cache by about "+Math.round(deepestShare*100)+" percent. Cache to level "+(deepest.level-1)+" and serve level "+deepest.level+" on demand, or use a vector tile layer for the vector content at that level."});
+  if(inp.content==="vector"&&inp.format==="jpg")flags.push({label:"JPG on vector content",fix:"JPG blurs text and thin lines. Use PNG for streets and boundaries, or MIXED if imagery sits underneath."});
+  if(inp.content==="imagery"&&inp.format==="png32")flags.push({label:"PNG32 on imagery",fix:"PNG32 costs roughly double JPG for imagery with no visible gain. Use JPG or MIXED for aerial and satellite imagery."});
+  if(maxL>=19)flags.push({label:"Level 19 is about 30 cm per pixel",fix:"Check whether anyone actually zooms that far before caching it in full. Most teams cache level 19 for towns only, not the whole extent."});
+  if(inp.area>100000&&maxL>=14)flags.push({label:"A large area at deep levels",fix:"Deep levels over a whole state or region grow fast. Cache the deep levels for the towns and corridors only, and serve the rest at a shallower level."});
+  return {rows:rows,totalTiles:totalTiles,totalKB:totalKB,totalMB:totalMB,totalGB:totalGB,planGB:planGB,buildMin:buildMin,buildHours:buildHours,deepest:deepest,deepestShare:deepestShare,verdict:verdict,flags:flags,minL:minL,maxL:maxL,swapped:swapped};
+}
+
+function fmt(n){return n.toLocaleString("en-US",{maximumFractionDigits:1});}
+function fmtInt(n){return n.toLocaleString("en-US");}
+function fmtSize(kb){
+  if(kb>=1048576)return fmt(kb/1048576)+" GB";
+  if(kb>=1024)return fmt(kb/1024)+" MB";
+  return fmt(kb)+" KB";
+}
+function fmtBuild(min){
+  if(min<1)return "under a minute";
+  if(min<60)return fmt(min)+" minutes";
+  const h=min/60;
+  if(h<8)return fmt(h)+" hours";
+  return fmt(h)+" hours (about "+fmt(h/8)+" working days)";
+}
+
+function render(){
+  const inp={area:num("area"),lat:num("lat"),minLevel:parseInt(document.getElementById("minlevel").value,10),maxLevel:parseInt(document.getElementById("maxlevel").value,10),content:sel("contentopts"),format:sel("formatopts"),kb:num("kb"),rate:num("rate"),machines:num("machines")};
+  if(inp.area<=0){
+    document.getElementById("result").innerHTML="<p><span class=\"pill amber\">No area entered</span></p><h2>Enter the area to cache</h2><p>Tile counts start from the area in square kilometres. Enter the area, or pick one of the three presets above, and press Estimate my cache.</p>";
+    document.getElementById("result").style.display="block";
+    document.getElementById("result").scrollIntoView({behavior:"smooth"});
+    return;
+  }
+  const r=compute(inp);
+  const pill=r.totalGB<1?"green":r.totalGB<=50?"amber":"red";
+  const flagRows=r.flags.map(f=>"<li><b>"+f.label+".</b> "+f.fix+"</li>").join("");
+  const levelRows=r.rows.map(row=>"<tr><td>"+row.level+"</td><td class=\"num\">1:"+fmtInt(Math.round(row.scale))+"</td><td class=\"num\">"+fmt(row.res)+" m/px</td><td class=\"num\">"+fmt(row.width)+" km</td><td class=\"num\">"+fmtInt(row.tiles)+"</td><td class=\"num\">"+fmtSize(row.kb)+"</td></tr>").join("");
+  const rec=r.totalGB<1
+    ?"This cache is small enough to build in full. Cache every level, then check the map at the deepest level before you hand it over."
+    :r.totalGB<=50
+    ?"This cache is worth building, but the deepest level is doing most of the work. Cache the top levels first, check the map, and only then build the deepest level, for the places people actually zoom to."
+    :"This cache is too big to build in full. Cache the top levels, serve the deepest level on demand, and cache the deep levels for towns and corridors only. A cache nobody finishes is worse than a shallow one that works.";
+  const checklist=[
+    "Confirm the tiling scheme (ArcGIS Online/Bing Maps/Google Maps, 256 by 256, levels 0 to 19) matches the scheme your web maps already use.",
+    "Set the map extent to the area you actually need cached. Only the extent in the map properties is cached.",
+    "Cache the top levels first and check the map at each level before adding the next.",
+    "Decide the image format per level: PNG for vector content, JPG or MIXED where imagery is involved.",
+    "Build the deepest level last, and only for the places people actually zoom to.",
+    "Watch the build: if the deepest level is over half the cache, serve it on demand instead.",
+    "Confirm the storage: "+fmtSize(r.totalKB)+" of tiles, "+fmt(r.planGB)+" GB planned with the compact-cache overhead.",
+    "Plan the rebuild: a cache is a snapshot. Decide how often it refreshes and who rebuilds it.",
+    "Check the credits if the cache lives in ArcGIS Online: tile generation and storage both draw credits.",
+    "Hand over the tiling scheme file, the level range, and the rebuild schedule to the team that owns the service."
+  ].map(c=>"<li>"+c+"</li>").join("");
+  document.getElementById("result").innerHTML=
+    "<p><span class=\"pill "+pill+"\">"+r.verdict+"</span></p>"+
+    "<p class=\"score "+(r.totalGB<1?"":r.totalGB<=50?"amber":"red")+"\">"+fmtSize(r.totalKB)+"</p>"+
+    "<h2>"+fmtInt(r.totalTiles)+" tiles across levels "+r.minL+" to "+r.maxL+"</h2>"+
+    "<p>"+fmt(r.area)+" sq km at latitude "+fmt(inp.lat)+", "+CONTENT_LABEL[inp.content].toLowerCase()+", "+FORMAT_LABEL[inp.format]+" at "+fmt(inp.kb)+" KB a tile. "+rec+"</p>"+
+    "<div class=\"grid3\">"+
+    "<div class=\"stat\"><p>Total tiles</p><p class=\"big\">"+fmtInt(r.totalTiles)+"</p></div>"+
+    "<div class=\"stat\"><p>Plan for, with overhead</p><p class=\"big\">"+fmt(r.planGB)+" GB</p></div>"+
+    "<div class=\"stat\"><p>Build time</p><p class=\"big\">"+fmtBuild(r.buildMin)+"</p></div>"+
+    "<div class=\"stat\"><p>Deepest level share</p><p class=\"big\">"+Math.round(r.deepestShare*100)+"%</p></div>"+
+    "</div>"+
+    "<h3>Tiles and storage by level</h3><table><tr><th>Level</th><th class=\"num\">Scale</th><th class=\"num\">Resolution</th><th class=\"num\">Tile width</th><th class=\"num\">Tiles</th><th class=\"num\">Storage</th></tr>"+levelRows+"<tr><td><b>Total</b></td><td class=\"num\"></td><td class=\"num\"></td><td class=\"num\"></td><td class=\"num\"><b>"+fmtInt(r.totalTiles)+"</b></td><td class=\"num\"><b>"+fmtSize(r.totalKB)+"</b></td></tr></table>"+
+    (r.flags.length?"<h3>Flags that set the schedule</h3><ul>"+flagRows+"</ul>":"")+
+    "<h3>Build checklist</h3><ul>"+checklist+"</ul>"+
+    "<p class=\"cta\" style=\"margin-top:24px\">Price the cache with someone who has built them: email <a href=\"mailto:gjanaki360@gmail.com?subject=Tile%20cache%20estimate&body=Area%3A%20"+fmt(inp.area)+"%20sq%20km%0ALevels%3A%20"+r.minL+"%20to%20"+r.maxL+"%0ATotal%3A%20"+fmtInt(r.totalTiles)+"%20tiles%2C%20"+encodeURIComponent(fmtSize(r.totalKB))+"\">Janaki Gattu</a> with the area, the levels, and the total storage, or <a href=\"https://janakigattu.github.io/#book\">book a session</a>.</p>";
+  document.getElementById("result").style.display="block";
+  document.getElementById("result").scrollIntoView({behavior:"smooth"});
+}
+
+function fillLevels(){
+  const min=document.getElementById("minlevel"),max=document.getElementById("maxlevel");
+  for(let z=0;z<=19;z++){
+    const o1=document.createElement("option");o1.value=z;o1.textContent="Level "+z+" (1:"+Math.round(LOD0_SCALE/Math.pow(2,z)).toLocaleString("en-US")+")";min.appendChild(o1);
+    const o2=document.createElement("option");o2.value=z;o2.textContent="Level "+z+" (1:"+Math.round(LOD0_SCALE/Math.pow(2,z)).toLocaleString("en-US")+")";max.appendChild(o2);
+  }
+  min.value=10;max.value=17;
+}
+document.querySelectorAll(".opts").forEach(group=>{
+  group.addEventListener("click",e=>{
+    const b=e.target.closest(".opt");if(!b)return;
+    group.querySelectorAll(".opt").forEach(o=>o.setAttribute("aria-pressed","false"));
+    b.setAttribute("aria-pressed","true");
+    if(group.id==="formatopts")document.getElementById("kb").value=FORMAT_KB[b.dataset.val];
+  });
+});
+const PRESETS={
+  city:{area:259,lat:38.5,minLevel:10,maxLevel:17,content:"vector",format:"png32",kb:25,rate:1000,machines:1},
+  county:{area:2574,lat:38.5,minLevel:8,maxLevel:16,content:"vector",format:"png32",kb:25,rate:1000,machines:1},
+  state:{area:423970,lat:38.5,minLevel:6,maxLevel:12,content:"imagery",format:"jpg",kb:12,rate:1000,machines:1}
+};
+function setOpt(group,val){document.querySelectorAll("#"+group+" .opt").forEach(o=>o.setAttribute("aria-pressed",o.dataset.val===String(val)?"true":"false"));}
+function applyPreset(p){
+  setOpt("contentopts",p.content);setOpt("formatopts",p.format);
+  document.getElementById("area").value=p.area;
+  document.getElementById("lat").value=p.lat;
+  document.getElementById("minlevel").value=p.minLevel;
+  document.getElementById("maxlevel").value=p.maxLevel;
+  document.getElementById("kb").value=p.kb;
+  document.getElementById("rate").value=p.rate;
+  document.getElementById("machines").value=p.machines;
+  render();
+}
+document.querySelectorAll(".preset").forEach(b=>{
+  b.addEventListener("click",()=>{
+    if(b.dataset.preset==="clear"){
+      setOpt("contentopts","vector");setOpt("formatopts","png32");
+      document.getElementById("area").value=0;
+      document.getElementById("lat").value=38.5;
+      document.getElementById("minlevel").value=0;
+      document.getElementById("maxlevel").value=0;
+      document.getElementById("kb").value=25;
+      document.getElementById("rate").value=1000;
+      document.getElementById("machines").value=1;
+      document.getElementById("result").style.display="none";
+      return;
+    }
+    applyPreset(PRESETS[b.dataset.preset]);
+  });
+});
+document.getElementById("planbtn").addEventListener("click",render);
+document.getElementById("printbtn").addEventListener("click",()=>window.print());
+fillLevels();
+render();
+</script>
+</body>
+</html>
