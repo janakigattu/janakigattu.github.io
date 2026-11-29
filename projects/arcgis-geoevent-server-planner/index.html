@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS GeoEvent Server Planner: design the real-time feeds before you build them, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS GeoEvent Server Planner by Janaki Gattu. Describe up to three real-time feeds and get the GeoEvent Service design for each one, the machine shape, the storage to plan for, and the build effort in person-days. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .deplo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+  @media(max-width:760px){.deplo{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select,.field input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:7px 10px;margin-top:4px}
+  .field .checkline{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:700;font-size:1rem;color:var(--text);margin-top:6px}
+  .field .checkline input{width:18px;height:18px;accent-color:var(--accent);flex:none;margin-top:4px}
+  .field .checkline small{display:block;color:var(--muted);font-weight:400;margin-top:2px;line-height:1.45}
+  .feeds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+  @media(max-width:760px){.feeds{grid-template-columns:1fr}}
+  .feed{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .feed.off{opacity:.5}
+  .feedhead{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:700;font-size:1rem}
+  .feedhead input[type="checkbox"]{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .feedhead input[type="text"]{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:1rem;font-weight:700;padding:6px 10px;width:100%}
+  .feed .q{margin-top:14px}
+  .feed .q label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .feed .q label b{color:#d4d4d4}
+  .feed .q select,.feed .q input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.92rem;padding:7px 8px}
+  .checks{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:8px}
+  .checks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checks label:last-child{border-bottom:none}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checks label b{color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.deplo,.feeds,.checks,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS GeoEvent Server Planner</h1>
+  <p class="lede">The map updates once a day. The trucks, the sensors, and the weather do not wait for the nightly refresh. Describe up to three real-time feeds and this planner gives you <b>the GeoEvent Service design for each feed, the machine shape, the storage to plan for, and the build effort in person-days</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. GeoEvent Server is a licensing role of ArcGIS Server, and a GeoEvent Service is an input connector, filters and processors, and output connectors, designed in GeoEvent Manager. The connector names on this page are Esri's own. Throughput, storage, and effort figures are planning rules from practice, not Esri numbers, and the page says so wherever they are used. Nothing you type is sent or stored anywhere.</p>
+</header>
+<main>
+  <h2>Start with a preset, or plan your own feeds</h2>
+  <p class="secnote">A preset fills in every feed so you can see how the planner works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="fleet">City fleet tracking<small>Two vehicle feeds at 16 events a second, 80 out of 100, Ready to build, 14 person-days. The 30-day retention on the bus feed is where the storage sits: 15.6 GB of the 15.8 GB total.</small></button>
+    <button class="pick" type="button" data-preset="sensors">Air quality sensor network<small>Three feeds at 173 events a second, 95 out of 100, Ready to build, 28 person-days. Keeping a year of sensor events costs 1,892 GB before the other two feeds add a line.</small></button>
+    <button class="pick" type="button" data-preset="emergency">Emergency weather alerts<small>Two feeds at 8 events a second, 60 out of 100, Build after the prep, 20 person-days. The Portal is not in place yet and three of the five ready checks are open, so the plan names them first.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>The deployment</h2>
+  <p class="secnote">GeoEvent Server sits beside Portal and the hosting Server. Answer from the deployment you have, not the one you wish you had.</p>
+  <div class="deplo">
+    <div class="field">
+      <label><b>ArcGIS Enterprise version</b></label>
+      <select id="depVersion">
+        <option value="11.1">11.1</option>
+        <option value="11.2">11.2</option>
+        <option value="11.3">11.3</option>
+        <option value="11.4">11.4</option>
+        <option value="11.5" selected>11.5</option>
+        <option value="12.0">12.0</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><b>Machine shape</b></label>
+      <select id="depShape">
+        <option value="same">GeoEvent on the same machine as the hosting Server</option>
+        <option value="dedicated" selected>Dedicated GeoEvent Server machine</option>
+        <option value="perfeed">Dedicated machine per high-volume feed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="checkline"><input type="checkbox" id="depPortal" checked> <span>Portal and hosting Server already in place<small>GeoEvent Server is a server role, not a standalone system. Without Portal and a hosting Server there is nowhere for the output to land.</small></span></label>
+    </div>
+  </div>
+
+  <h2>The feeds</h2>
+  <p class="secnote">Tick a feed to include it. One feed is one GeoEvent Service: one input connector, its filters and processors, and its outputs. Three feeds is three services, not one big one.</p>
+  <div class="feeds" id="feedGrid">
+    <div class="feed" data-feed="0">
+      <label class="feedhead"><input type="checkbox" id="f0On" checked> <input type="text" id="f0Name" value="City buses"></label>
+      <div class="q"><label><b>Feed type</b></label><select id="f0Type"><option value="vehicle" selected>Vehicle tracking</option><option value="sensor">Sensor or IoT</option><option value="weather">Weather alerts</option><option value="cad">Public safety CAD</option><option value="scada">Utility SCADA</option><option value="social">Social media</option></select></div>
+      <div class="q"><label><b>Events per second</b></label><input type="number" id="f0Eps" value="12" min="0" step="1"></div>
+      <div class="q"><label><b>Processing needed</b></label><select id="f0Level"><option value="display">Display only</option><option value="filter">Filter and alert</option><option value="enrich" selected>Enrich and track</option><option value="full">Full analytics, incident detection</option></select></div>
+      <div class="q"><label><b>Output</b></label><select id="f0Output"><option value="feature" selected>Update a feature service</option><option value="dashboard">Dashboard only</option><option value="alerts">Email and SMS alerts</option><option value="webhook">Webhook to another system</option></select></div>
+      <div class="q"><label><b>Retention</b></label><select id="f0Retention"><option value="0">Stream only, no storage</option><option value="1">Keep 24 hours</option><option value="30" selected>Keep 30 days</option><option value="365">Keep 1 year</option></select></div>
+    </div>
+    <div class="feed" data-feed="1">
+      <label class="feedhead"><input type="checkbox" id="f1On" checked> <input type="text" id="f1Name" value="Snow plows"></label>
+      <div class="q"><label><b>Feed type</b></label><select id="f1Type"><option value="vehicle" selected>Vehicle tracking</option><option value="sensor">Sensor or IoT</option><option value="weather">Weather alerts</option><option value="cad">Public safety CAD</option><option value="scada">Utility SCADA</option><option value="social">Social media</option></select></div>
+      <div class="q"><label><b>Events per second</b></label><input type="number" id="f1Eps" value="4" min="0" step="1"></div>
+      <div class="q"><label><b>Processing needed</b></label><select id="f1Level"><option value="display">Display only</option><option value="filter" selected>Filter and alert</option><option value="enrich">Enrich and track</option><option value="full">Full analytics, incident detection</option></select></div>
+      <div class="q"><label><b>Output</b></label><select id="f1Output"><option value="feature">Update a feature service</option><option value="dashboard">Dashboard only</option><option value="alerts" selected>Email and SMS alerts</option><option value="webhook">Webhook to another system</option></select></div>
+      <div class="q"><label><b>Retention</b></label><select id="f1Retention"><option value="0">Stream only, no storage</option><option value="1" selected>Keep 24 hours</option><option value="30">Keep 30 days</option><option value="365">Keep 1 year</option></select></div>
+    </div>
+    <div class="feed" data-feed="2">
+      <label class="feedhead"><input type="checkbox" id="f2On"> <input type="text" id="f2Name" value="Third feed"></label>
+      <div class="q"><label><b>Feed type</b></label><select id="f2Type"><option value="vehicle">Vehicle tracking</option><option value="sensor" selected>Sensor or IoT</option><option value="weather">Weather alerts</option><option value="cad">Public safety CAD</option><option value="scada">Utility SCADA</option><option value="social">Social media</option></select></div>
+      <div class="q"><label><b>Events per second</b></label><input type="number" id="f2Eps" value="20" min="0" step="1"></div>
+      <div class="q"><label><b>Processing needed</b></label><select id="f2Level"><option value="display">Display only</option><option value="filter" selected>Filter and alert</option><option value="enrich">Enrich and track</option><option value="full">Full analytics, incident detection</option></select></div>
+      <div class="q"><label><b>Output</b></label><select id="f2Output"><option value="feature">Update a feature service</option><option value="dashboard" selected>Dashboard only</option><option value="alerts">Email and SMS alerts</option><option value="webhook">Webhook to another system</option></select></div>
+      <div class="q"><label><b>Retention</b></label><select id="f2Retention"><option value="0">Stream only, no storage</option><option value="1">Keep 24 hours</option><option value="30" selected>Keep 30 days</option><option value="365">Keep 1 year</option></select></div>
+    </div>
+  </div>
+
+  <h2>Five ready checks</h2>
+  <p class="secnote">Tick what is already true. Every open check adds a day to the build and shows up in the gaps below.</p>
+  <div class="checks" id="checks">
+    <label><input type="checkbox" id="c0" checked> <span><b>GeoEvent Server licence in place.</b> GeoEvent Server is a licensing role of ArcGIS Server, so the licence has to be in hand before the install, not after it.</span></label>
+    <label><input type="checkbox" id="c1" checked> <span><b>Feed format and event schema documented.</b> The fields, the units, and the geometry are written down, so the GeoEvent Definition matches the feed on the first try.</span></label>
+    <label><input type="checkbox" id="c2" checked> <span><b>Alert recipients and thresholds named.</b> Who gets the email or text, and at what value, is decided before the service is published.</span></label>
+    <label><input type="checkbox" id="c3" checked> <span><b>Feature service ready to receive updates.</b> The service the events land in exists, with the fields the feed writes to.</span></label>
+    <label><input type="checkbox" id="c4" checked> <span><b>Someone named to watch the service after go-live.</b> A feed that stops at 2 am is only a problem if somebody notices before the morning shift does.</span></label>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my GeoEvent</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the planner works</h3>
+    <ol>
+      <li><b>One feed is one GeoEvent Service.</b> A service is an input connector, filters and processors, and output connectors, designed in GeoEvent Manager. Splitting the feeds keeps a broken feed from taking the others down with it, and keeps the failure visible.</li>
+      <li><b>Input connector by feed type.</b> Vehicle tracking arrives on a REST endpoint, sensors arrive over MQTT, weather alerts arrive as Common Alerting Protocol messages, CAD arrives over a TCP socket, SCADA is polled as JSON, and social media arrives as RSS. Those are Esri's connector names, from the GeoEvent Server documentation.</li>
+      <li><b>Processors by processing level.</b> Display only needs a Field Mapper to match the schema. Filter and alert adds a Filter for attribute and spatial rules. Enrich and track adds a Field Enricher and a Track Gap Detector. Full analytics adds an Incident Detector, a GeoFence, and a Field Calculator.</li>
+      <li><b>Machine shape by volume.</b> Up to 50 events a second, one GeoEvent Server machine co-located with the hosting Server is fine. From 51 to 500, give GeoEvent its own machine. Above 500, give GeoEvent its own machine and split the highest-volume feed onto its own. Those bands are planning rules from practice, not Esri numbers.</li>
+      <li><b>Storage by retention.</b> Retained events are priced at 500 bytes each, a planning rule from practice. A year of a 120 event a second feed is 1,892 GB, which is why the planner shows the storage next to the retention choice instead of hiding it in a footnote.</li>
+      <li><b>Effort by level.</b> Display only is 2 days a feed, filter and alert is 4, enrich and track is 6, full analytics is 9. The machine shape adds 2, 4, or 7 days, the licence and configuration add 2, each open ready check adds 1, and a one-year retention adds 2 for the storage work. All of those are planning rules from practice.</li>
+      <li><b>Readiness score.</b> Feeds defined count 30, processing and output chosen count 30, the deployment answers count 15, and the five ready checks count 25. Verdict: 75 or higher is Ready to build, 50 to 74 is Build after the prep, below 50 is Decide the scope first.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: <a href="https://enterprise.arcgis.com/en/geoevent/12.1/get-started/a-quick-tour-of-geoevent-server.htm" target="_blank" rel="noopener">A quick tour of GeoEvent Server</a> (Esri, ArcGIS Enterprise documentation) and <a href="https://enterprise.arcgis.com/en/geoevent/10.9.1/ingest/input-connectors.htm" target="_blank" rel="noopener">Available input connectors</a> (Esri, ArcGIS Enterprise documentation). Next steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-monitor-deployment-planner/">ArcGIS Monitor Deployment Planner</a> watches the service once it is live, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-incident-response-playbook/">ArcGIS Enterprise Incident Response Playbook</a> covers what to do when a feed stops, and the <a href="https://janakigattu.github.io/projects/esri-cots-app-showcase/">Esri COTS App Showcase</a> shows the dashboard pattern the outputs feed into.</p>
+</main>
+<footer>
+  <h2>Talk to Janaki about the feeds</h2>
+  <p>Send the feed names, the events per second, and the readiness score, and she will tell you which feed to build first and what the machine shape should be. Or book a session and design the GeoEvent Services together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=GeoEvent%20Server%20planning">Email Janaki &rarr;</a>
+</footer>
+</div>
+<script>
+var FEED_TYPES={
+  vehicle:{label:"Vehicle tracking",input:"Receive JSON on a REST Endpoint",note:"Vehicles push their positions to a REST endpoint, and GeoEvent turns each position into an event record."},
+  sensor:{label:"Sensor or IoT",input:"Receive JSON from an External MQTT Message Broker",note:"Sensors publish to an MQTT broker, and GeoEvent subscribes to the topic for JSON."},
+  weather:{label:"Weather alerts",input:"Receive CAP XML Messages",note:"Weather alerts arrive as Common Alerting Protocol messages, the standard format for public warnings."},
+  cad:{label:"Public safety CAD",input:"Receive Text from a TCP Socket",note:"CAD events arrive as text over a TCP socket, and GeoEvent parses each line into an event record."},
+  scada:{label:"Utility SCADA",input:"Poll an External Website for JSON",note:"SCADA values are polled as JSON on a schedule, since the historian does not push."},
+  social:{label:"Social media",input:"Receive RSS",note:"Social posts arrive as an RSS feed, and GeoEvent filters them by keyword and place."}
+};
+var LEVELS={
+  display:{label:"Display only",days:2,processors:"Field Mapper",note:"Map the feed fields to the GeoEvent Definition and pass the event straight through."},
+  filter:{label:"Filter and alert",days:4,processors:"Filter, Field Mapper",note:"A Filter applies the attribute and spatial rules, then the Field Mapper matches the schema."},
+  enrich:{label:"Enrich and track",days:6,processors:"Field Enricher, Track Gap Detector",note:"A Field Enricher joins reference data onto the event, and a Track Gap Detector flags a feed that goes quiet."},
+  full:{label:"Full analytics, incident detection",days:9,processors:"Incident Detector, GeoFence, Field Calculator",note:"An Incident Detector watches for the pattern, a GeoFence tags the place, and a Field Calculator derives the values the alert needs."}
+};
+var OUTPUTS={
+  feature:{label:"Update a feature service",connector:"Update a Feature in a Feature Service",note:"Each event updates the matching feature, so the map shows the latest position or reading."},
+  dashboard:{label:"Dashboard only",connector:"Add a Feature to a Feature Service",note:"Each event adds a feature, so the dashboard counts and charts stay current."},
+  alerts:{label:"Email and SMS alerts",connector:"Send an Email, Send an SMS Message",note:"Matching events send an email and a text to the named recipients."},
+  webhook:{label:"Webhook to another system",connector:"Post JSON to an External Website",note:"Matching events are posted as JSON to the other system, which takes it from there."}
+};
+var RETENTION={0:{label:"Stream only, no storage",days:0},1:{label:"Keep 24 hours",days:1},30:{label:"Keep 30 days",days:30},365:{label:"Keep 1 year",days:365}};
+var CHECKS=[
+  {label:"GeoEvent Server licence in place",fix:"Confirm the GeoEvent Server licence with the ArcGIS Server licence before the install date is set."},
+  {label:"Feed format and event schema documented",fix:"Write down the fields, the units, and the geometry for each feed, and check them against the first sample event."},
+  {label:"Alert recipients and thresholds named",fix:"Name the recipients and the threshold values in writing before the service is published."},
+  {label:"Feature service ready to receive updates",fix:"Create the receiving feature service with the fields the feed writes to, and test one update by hand."},
+  {label:"Someone named to watch the service after go-live",fix:"Name the person who checks the service each morning, and the alert that fires when a feed goes quiet."}
+];
+var SHAPE_DAYS={same:2,dedicated:4,perfeed:7};
+var BYTES_PER_EVENT=500;
+
+function verdictOf(score){
+  if(score>=75)return {label:"Ready to build",cls:"green"};
+  if(score>=50)return {label:"Build after the prep",cls:"amber"};
+  return {label:"Decide the scope first",cls:"red"};
+}
+function shapeFor(totalEps){
+  if(totalEps>500)return "A dedicated GeoEvent Server machine, and split the highest-volume feed onto its own machine.";
+  if(totalEps>50)return "A dedicated GeoEvent Server machine.";
+  return "One GeoEvent Server machine, co-located with the hosting Server.";
+}
+function round1(n){return Math.round(n*10)/10;}
+function roundHalf(n){return Math.round(n*2)/2;}
+
+function planGeoEvent(inp){
+  var feeds=inp.feeds.filter(function(f){return f.on;});
+  var totalEps=0;
+  var storageGB=0;
+  var feedDays=0;
+  var anyYear=false;
+  var feedRows=[];
+  feeds.forEach(function(f){
+    totalEps+=f.eps;
+    feedDays+=LEVELS[f.level].days;
+    var ret=RETENTION[f.retention];
+    var gb=round1(f.eps*86400*ret.days*BYTES_PER_EVENT/1e9);
+    storageGB+=gb;
+    if(f.retention===365)anyYear=true;
+    feedRows.push({
+      name:f.name,type:FEED_TYPES[f.type],level:LEVELS[f.level],output:OUTPUTS[f.output],
+      retention:ret,eps:f.eps,storageGB:gb
+    });
+  });
+  storageGB=round1(storageGB);
+  var eventsPerDay=totalEps*86400;
+  var shape=shapeFor(totalEps);
+  var checksOn=inp.checks.filter(function(c){return c;}).length;
+  var score=0;
+  score+=Math.min(feeds.length,3)*10;
+  score+=Math.min(feeds.length,3)*10;
+  score+=5+5+(inp.portal?5:0);
+  score+=checksOn*5;
+  var verdict=verdictOf(score);
+  var shapeDays=SHAPE_DAYS[inp.shape];
+  var effort=feedDays+shapeDays+2+(5-checksOn)+(anyYear?2:0);
+  var weeksOne=round1(effort/5);
+  var weeksTwo=round1(effort/10);
+  var gaps=[];
+  if(feeds.length===0)gaps.push({text:"No feeds defined yet.",fix:"Describe at least one feed: its type, its events per second, and what it has to do."});
+  if(feeds.length>0&&feeds.length<3)gaps.push({text:"Only "+feeds.length+" of 3 feed slots used.",fix:"Add the next feed now, or leave the slot for the feed that comes after go-live."});
+  inp.checks.forEach(function(c,i){if(!c)gaps.push({text:CHECKS[i].label+" is still open.",fix:CHECKS[i].fix});});
+  if(!inp.portal)gaps.push({text:"Portal and hosting Server are not in place yet.",fix:"Stand up Portal and the hosting Server first: GeoEvent Server has nowhere to send its output without them."});
+  var hottest=null;
+  feeds.forEach(function(f){if(!hottest||f.eps>hottest.eps)hottest=f;});
+  if(hottest&&hottest.eps>500)gaps.push({text:hottest.name+" alone runs at "+hottest.eps+" events a second.",fix:"Split "+hottest.name+" onto its own GeoEvent Server machine, or the one machine carries the whole load."});
+  if(anyYear)gaps.push({text:"A one-year retention is in the plan.",fix:"Confirm the storage budget for the retained events, and the archive that takes over after the year ends."});
+  if(inp.shape==="same"&&totalEps>50)gaps.push({text:"The machine shape is co-located, but the feeds run at "+totalEps+" events a second.",fix:"Move GeoEvent to its own machine before go-live, or the hosting Server shares the load at the worst moment."});
+  var phases=[
+    {name:"Scope and licence",share:15,desc:"Feed list, licence, schema, and the thresholds, all written down."},
+    {name:"Connectors",share:25,desc:"Inputs first, outputs second, one feed at a time."},
+    {name:"GeoEvent Services",share:30,desc:"Filters, processors, and GeoEvent Definitions in GeoEvent Manager."},
+    {name:"Alerts and dashboards",share:15,desc:"Recipients, thresholds, and the dashboard the outputs feed."},
+    {name:"Test and go-live",share:15,desc:"Soak test on live data, then the on-call handover."}
+  ].map(function(p){return {name:p.name,days:roundHalf(effort*p.share/100),desc:p.desc};});
+  var phaseSum=0;
+  phases.forEach(function(p,i){if(i<phases.length-1)phaseSum+=p.days;});
+  phases[phases.length-1].days=roundHalf(effort-phaseSum);
+  var checklist=[
+    "Confirm the GeoEvent Server licence with the ArcGIS Server licence",
+    "Write down the fields, units, and geometry for each feed",
+    "Create the receiving feature service and test one update by hand",
+    "Build the first GeoEvent Service on one feed, not all three at once",
+    "Run the service on live data for a week before the alerts go live",
+    "Name the alert recipients and the threshold values in writing",
+    "Set the Track Gap Detector on every feed so a quiet feed is visible",
+    "Check the storage the retention choice actually needs",
+    "Name the person who checks the service each morning",
+    "Write the runbook for a feed that stops: who is paged, and what they check first"
+  ];
+  return {feeds:feeds,feedRows:feedRows,totalEps:totalEps,eventsPerDay:eventsPerDay,storageGB:storageGB,
+    shape:shape,services:feeds.length,score:score,verdict:verdict,effort:effort,weeksOne:weeksOne,
+    weeksTwo:weeksTwo,gaps:gaps,phases:phases,checklist:checklist,checksOn:checksOn};
+}
+
+function readInputs(){
+  var feeds=[];
+  for(var i=0;i<3;i++){
+    feeds.push({
+      on:document.getElementById("f"+i+"On").checked,
+      name:document.getElementById("f"+i+"Name").value.trim()||("Feed "+(i+1)),
+      type:document.getElementById("f"+i+"Type").value,
+      eps:parseInt(document.getElementById("f"+i+"Eps").value,10)||0,
+      level:document.getElementById("f"+i+"Level").value,
+      output:document.getElementById("f"+i+"Output").value,
+      retention:parseInt(document.getElementById("f"+i+"Retention").value,10)
+    });
+  }
+  var checks=[];
+  for(var j=0;j<5;j++)checks.push(document.getElementById("c"+j).checked);
+  return {version:document.getElementById("depVersion").value,shape:document.getElementById("depShape").value,
+    portal:document.getElementById("depPortal").checked,feeds:feeds,checks:checks};
+}
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function fmt(n){return n.toLocaleString("en-US");}
+function render(res){
+  var h='<div class="scorecard"><div class="verdict '+res.verdict.cls+'">'+res.score+' / 100: '+esc(res.verdict.label)+'</div>';
+  h+='<p><b>'+res.services+' GeoEvent Service'+(res.services===1?'':'s')+'</b> to build, one per feed. <b>'+fmt(res.totalEps)+' events a second</b>, '+fmt(res.eventsPerDay)+' a day.</p>';
+  h+='<p><b>Machine shape:</b> '+esc(res.shape)+'</p>';
+  h+='<p><b>Storage to plan for:</b> '+fmt(res.storageGB)+' GB retained. <b>Build effort:</b> '+res.effort+' person-days, '+res.weeksOne+' weeks for one person, '+res.weeksTwo+' weeks for a team of two.</p></div>';
+  if(!res.feedRows.length){
+    h+='<h2>Your GeoEvent Services</h2><p class="secnote">No feeds ticked. Tick at least one feed to design the services.</p>';
+  } else {
+    h+='<h2>Your GeoEvent Services</h2><p class="secnote">One service per feed: input, then filters and processors, then outputs. The connector names are Esri\'s own.</p>';
+    h+='<table><tr><th>Feed</th><th>Input connector</th><th>Processors</th><th>Output connector</th><th>Retention</th></tr>';
+    res.feedRows.forEach(function(r){
+      h+='<tr><td><b>'+esc(r.name)+'</b><br>'+esc(r.type.label)+', '+fmt(r.eps)+' events a second</td><td>'+esc(r.type.input)+'</td><td>'+esc(r.level.processors)+'</td><td>'+esc(r.output.connector)+'</td><td>'+esc(r.retention.label)+(r.storageGB>0?'<br>'+fmt(r.storageGB)+' GB':'')+'</td></tr>';
+    });
+    h+='</table>';
+    res.feedRows.forEach(function(r){
+      h+='<div class="card gate"><h3>'+esc(r.name)+' ('+esc(r.level.label)+')</h3><p><b>Input:</b> '+esc(r.type.note)+'</p><p><b>Processing:</b> '+esc(r.level.note)+'</p><p><b>Output:</b> '+esc(r.output.note)+'</p></div>';
+    });
+  }
+  if(res.gaps.length){
+    h+='<h2>Gaps to close</h2><p class="secnote">Each gap adds a day to the build or a risk to go-live. Close them in this order.</p>';
+    res.gaps.forEach(function(g){
+      h+='<div class="card cause"><h3>'+esc(g.text)+'</h3><p>'+esc(g.fix)+'</p></div>';
+    });
+  }
+  h+='<h2>Five phases, sized to the estimate</h2><p class="secnote">'+res.effort+' person-days in total.</p>';
+  h+='<table><tr><th>Phase</th><th>Days</th><th>What happens</th></tr>';
+  res.phases.forEach(function(p,i){h+='<tr><td><b>'+(i+1)+'. '+esc(p.name)+'</b></td><td><b>'+p.days+'</b></td><td>'+esc(p.desc)+'</td></tr>';});
+  h+='</table>';
+  h+='<h2>Checklist</h2><ul class="checklist">';
+  res.checklist.forEach(function(c,i){h+='<li><input type="checkbox" id="cl'+i+'"><label for="cl'+i+'">'+esc(c)+'</label></li>';});
+  h+='</ul>';
+  document.getElementById("results").innerHTML=h;
+  document.querySelectorAll(".checklist input").forEach(function(cb){cb.addEventListener("change",function(){cb.closest("li").classList.toggle("done",cb.checked);});});
+  document.getElementById("msg").textContent="";
+}
+
+var PRESETS={
+  fleet:{
+    version:"11.5",shape:"same",portal:true,
+    feeds:[
+      {on:true,name:"City buses",type:"vehicle",eps:12,level:"enrich",output:"feature",retention:30},
+      {on:true,name:"Snow plows",type:"vehicle",eps:4,level:"filter",output:"alerts",retention:1},
+      {on:false,name:"Third feed",type:"sensor",eps:20,level:"filter",output:"dashboard",retention:30}
+    ],
+    checks:[true,true,true,true,true]
+  },
+  sensors:{
+    version:"11.4",shape:"dedicated",portal:true,
+    feeds:[
+      {on:true,name:"Air quality sensors",type:"sensor",eps:120,level:"full",output:"dashboard",retention:365},
+      {on:true,name:"Weather stations",type:"weather",eps:8,level:"filter",output:"alerts",retention:30},
+      {on:true,name:"Traffic counters",type:"sensor",eps:45,level:"enrich",output:"feature",retention:30}
+    ],
+    checks:[true,true,false,true,true]
+  },
+  emergency:{
+    version:"12.0",shape:"same",portal:false,
+    feeds:[
+      {on:true,name:"NWS weather alerts",type:"weather",eps:2,level:"filter",output:"alerts",retention:0},
+      {on:true,name:"CAD incidents",type:"cad",eps:6,level:"full",output:"webhook",retention:1},
+      {on:false,name:"Third feed",type:"sensor",eps:20,level:"filter",output:"dashboard",retention:30}
+    ],
+    checks:[true,true,false,false,false]
+  }
+};
+function applyPreset(p){
+  document.getElementById("depVersion").value=p.version;
+  document.getElementById("depShape").value=p.shape;
+  document.getElementById("depPortal").checked=p.portal;
+  p.feeds.forEach(function(f,i){
+    document.getElementById("f"+i+"On").checked=f.on;
+    document.getElementById("f"+i+"Name").value=f.name;
+    document.getElementById("f"+i+"Type").value=f.type;
+    document.getElementById("f"+i+"Eps").value=f.eps;
+    document.getElementById("f"+i+"Level").value=f.level;
+    document.getElementById("f"+i+"Output").value=f.output;
+    document.getElementById("f"+i+"Retention").value=f.retention;
+    document.querySelector('.feed[data-feed="'+i+'"]').classList.toggle("off",!f.on);
+  });
+  p.checks.forEach(function(c,j){document.getElementById("c"+j).checked=c;});
+  document.querySelectorAll("#presetRow .pick").forEach(function(b){b.classList.remove("active");});
+  document.getElementById("results").innerHTML="";
+  document.getElementById("msg").textContent="";
+}
+function clearAll(){
+  var blank={
+    version:"11.5",shape:"same",portal:false,
+    feeds:[
+      {on:false,name:"City buses",type:"vehicle",eps:0,level:"display",output:"feature",retention:0},
+      {on:false,name:"Snow plows",type:"vehicle",eps:0,level:"display",output:"feature",retention:0},
+      {on:false,name:"Third feed",type:"sensor",eps:0,level:"display",output:"feature",retention:0}
+    ],
+    checks:[false,false,false,false,false]
+  };
+  applyPreset(blank);
+}
+if(typeof document!=="undefined"&&document.getElementById){
+  document.querySelectorAll("#presetRow .pick").forEach(function(b){
+    b.addEventListener("click",function(){applyPreset(PRESETS[b.dataset.preset]);b.classList.add("active");});
+  });
+  document.getElementById("clearBtn").addEventListener("click",clearAll);
+  document.querySelectorAll(".feedhead input[type='checkbox']").forEach(function(cb){
+    cb.addEventListener("change",function(){cb.closest(".feed").classList.toggle("off",!cb.checked);});
+  });
+  document.getElementById("runBtn").addEventListener("click",function(){
+    var inp=readInputs();
+    if(!inp.feeds.some(function(f){return f.on;})){document.getElementById("msg").textContent="Tick at least one feed first.";return;}
+    render(planGeoEvent(inp));
+  });
+  document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+  applyPreset(PRESETS.fleet);
+  render(planGeoEvent(readInputs()));
+}
+</script>
+</body>
+</html>
