@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Vendor Proposal Scorer: compare three proposals on the same six questions, by Janaki Gattu</title>
+<meta name="description" content="A working AI Vendor Proposal Scorer by Janaki Gattu. Enter up to three vendor proposals for an AI assistant, score each one on the same six questions, and get a ranked comparison, a shortlist verdict, the questions to ask each vendor, and the first-year cost of each proposal. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .vendors{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+  @media(max-width:760px){.vendors{grid-template-columns:1fr}}
+  .vendor{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .vendor.off{opacity:.5}
+  .vendorhead{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:700;font-size:1rem}
+  .vendorhead input[type="checkbox"]{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .vendorhead input[type="text"]{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:1rem;font-weight:700;padding:6px 10px;width:100%}
+  .vendor .costs{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .vendor .costs label{color:var(--muted);font-size:.88rem;font-weight:700;flex:1;min-width:110px}
+  .vendor .costs input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:7px 10px;margin-top:4px}
+  .vendor .q{margin-top:14px}
+  .vendor .q label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .vendor .q label b{color:#d4d4d4}
+  .vendor .q select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.92rem;padding:7px 8px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.vendors,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Vendor Proposal Scorer</h1>
+  <p class="lede">Every vendor demo works. The proposal is where the differences hide. Enter up to three proposals for an AI assistant, answer the same six questions for each one, and this scorer gives you <b>a ranked comparison: a score out of 100 per vendor, a shortlist verdict, the questions to ask each vendor, and the first-year cost of each proposal, side by side</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The six criteria, their weights, and the verdict bands are planning rules from practice, not vendor numbers, and the page says so wherever they are used. The vendor names in the presets are samples. Nothing you type is sent or stored anywhere.</p>
+</header>
+<main>
+  <h2>Start with a preset, or score your own proposals</h2>
+  <p class="secnote">A preset fills in every vendor so you can see how the scorer works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="headtohead">Two vendors head to head<small>Northwind scores 95 and shortlists; QuickBot scores 25 and passes. QuickBot also costs more in year one, which is the point: the cheaper monthly price is not the cheaper proposal.</small></button>
+    <button class="pick" type="button" data-preset="three">Three vendors, one clear winner<small>Harbor leads at 85 and shortlists, Beacon sits at 75 on the shortlist edge, Summit scores 35 and passes. The ranking shows where each one lost its points.</small></button>
+    <button class="pick" type="button" data-preset="one">One vendor alone<small>A single proposal scores 55: not a pass, not a shortlist. The scorer names the three questions to ask before you sign, starting with the exit terms.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>The proposals</h2>
+  <p class="secnote">Tick a vendor to include it. Leave the name and the two costs as they are, or type your own. Answer each question from what the proposal actually says, not from what the demo showed.</p>
+  <div class="vendors" id="vendorGrid">
+    <div class="vendor" data-vendor="0">
+      <label class="vendorhead"><input type="checkbox" id="v0On" checked> <input type="text" id="v0Name" value="Northwind"></label>
+      <div class="costs">
+        <label>One-off cost ($) <input type="number" id="v0OneOff" value="4000" min="0" step="100"></label>
+        <label>Monthly cost ($) <input type="number" id="v0Monthly" value="850" min="0" step="10"></label>
+      </div>
+      <div class="q"><label><b>1. Grounded answers</b> (weight 25)</label><select id="v0a0"><option value="10">Proven in a trial on your documents</option><option value="5">Claimed, not shown in a trial</option><option value="0">Guesses when it does not know</option></select></div>
+      <div class="q"><label><b>2. Data handling</b> (weight 20)</label><select id="v0a1"><option value="10">Stays in your tenant, never used for training</option><option value="5">Vendor cloud, not used for training</option><option value="0">Vendor trains on it, or unclear</option></select></div>
+      <div class="q"><label><b>3. Human review</b> (weight 15)</label><select id="v0a2"><option value="10">Review step built in</option><option value="5">Review possible, but manual</option><option value="0">No review step</option></select></div>
+      <div class="q"><label><b>4. Support and SLA</b> (weight 15)</label><select id="v0a3"><option value="10">Named support, response times in writing</option><option value="5">Email support, no written SLA</option><option value="0">No support named</option></select></div>
+      <div class="q"><label><b>5. Integration</b> (weight 10)</label><select id="v0a4"><option value="10">Works with your tools today</option><option value="5" selected>Needs custom work</option><option value="0">Unknown</option></select></div>
+      <div class="q"><label><b>6. Exit</b> (weight 15)</label><select id="v0a5"><option value="10">Full export, in writing</option><option value="5">Partial export</option><option value="0">Locked in, or unclear</option></select></div>
+    </div>
+    <div class="vendor" data-vendor="1">
+      <label class="vendorhead"><input type="checkbox" id="v1On" checked> <input type="text" id="v1Name" value="QuickBot"></label>
+      <div class="costs">
+        <label>One-off cost ($) <input type="number" id="v1OneOff" value="0" min="0" step="100"></label>
+        <label>Monthly cost ($) <input type="number" id="v1Monthly" value="1200" min="0" step="10"></label>
+      </div>
+      <div class="q"><label><b>1. Grounded answers</b> (weight 25)</label><select id="v1a0"><option value="10">Proven in a trial on your documents</option><option value="5" selected>Claimed, not shown in a trial</option><option value="0">Guesses when it does not know</option></select></div>
+      <div class="q"><label><b>2. Data handling</b> (weight 20)</label><select id="v1a1"><option value="10">Stays in your tenant, never used for training</option><option value="5">Vendor cloud, not used for training</option><option value="0" selected>Vendor trains on it, or unclear</option></select></div>
+      <div class="q"><label><b>3. Human review</b> (weight 15)</label><select id="v1a2"><option value="10">Review step built in</option><option value="5">Review possible, but manual</option><option value="0" selected>No review step</option></select></div>
+      <div class="q"><label><b>4. Support and SLA</b> (weight 15)</label><select id="v1a3"><option value="10">Named support, response times in writing</option><option value="5" selected>Email support, no written SLA</option><option value="0">No support named</option></select></div>
+      <div class="q"><label><b>5. Integration</b> (weight 10)</label><select id="v1a4"><option value="10">Works with your tools today</option><option value="5" selected>Needs custom work</option><option value="0">Unknown</option></select></div>
+      <div class="q"><label><b>6. Exit</b> (weight 15)</label><select id="v1a5"><option value="10">Full export, in writing</option><option value="5">Partial export</option><option value="0" selected>Locked in, or unclear</option></select></div>
+    </div>
+    <div class="vendor" data-vendor="2">
+      <label class="vendorhead"><input type="checkbox" id="v2On"> <input type="text" id="v2Name" value="Harbor"></label>
+      <div class="costs">
+        <label>One-off cost ($) <input type="number" id="v2OneOff" value="2500" min="0" step="100"></label>
+        <label>Monthly cost ($) <input type="number" id="v2Monthly" value="600" min="0" step="10"></label>
+      </div>
+      <div class="q"><label><b>1. Grounded answers</b> (weight 25)</label><select id="v2a0"><option value="10">Proven in a trial on your documents</option><option value="5" selected>Claimed, not shown in a trial</option><option value="0">Guesses when it does not know</option></select></div>
+      <div class="q"><label><b>2. Data handling</b> (weight 20)</label><select id="v2a1"><option value="10">Stays in your tenant, never used for training</option><option value="5" selected>Vendor cloud, not used for training</option><option value="0">Vendor trains on it, or unclear</option></select></div>
+      <div class="q"><label><b>3. Human review</b> (weight 15)</label><select id="v2a2"><option value="10">Review step built in</option><option value="5" selected>Review possible, but manual</option><option value="0">No review step</option></select></div>
+      <div class="q"><label><b>4. Support and SLA</b> (weight 15)</label><select id="v2a3"><option value="10">Named support, response times in writing</option><option value="5" selected>Email support, no written SLA</option><option value="0">No support named</option></select></div>
+      <div class="q"><label><b>5. Integration</b> (weight 10)</label><select id="v2a4"><option value="10" selected>Works with your tools today</option><option value="5">Needs custom work</option><option value="0">Unknown</option></select></div>
+      <div class="q"><label><b>6. Exit</b> (weight 15)</label><select id="v2a5"><option value="10">Full export, in writing</option><option value="5" selected>Partial export</option><option value="0">Locked in, or unclear</option></select></div>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Score the proposals</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the scorer works</h3>
+    <ol>
+      <li><b>Score.</b> Each answer is worth 10, 5, or 0 points, multiplied by the criterion weight and added up. Grounded answers count 25, data handling 20, human review 15, support and SLA 15, integration 10, and exit 15. The weights add to 100, so a vendor that answers everything perfectly scores 100.</li>
+      <li><b>Verdict.</b> 75 or higher is Shortlist, 50 to 74 is Ask more questions, below 50 is Pass. The bands are planning rules from practice, not vendor numbers.</li>
+      <li><b>Ranking.</b> Vendors rank by score, highest first. When two scores tie, the cheaper first-year cost ranks first. The score never moves for price: a cheap proposal that guesses is still a bad proposal.</li>
+      <li><b>First-year cost.</b> One-off cost plus twelve months of the monthly cost. Compare it against the score, not against the monthly price alone: the preset shows a $1,200 a month proposal costing more in year one than an $850 a month proposal with a $4,000 one-off.</li>
+      <li><b>Questions to ask.</b> Every answer below 10 points turns into a question to put to the vendor in writing. A proposal that scores well on five criteria and badly on exit still needs the exit question answered before you sign.</li>
+      <li><b>Where the six questions come from.</b> Grounded answers and human review are the first two gates of the Harness Readiness Check. Data handling and exit are the risks the Risk Register Builder prices highest. Support and integration are the two answers the monitoring dashboard and the rollout planner need after go-live.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: the Harness Readiness Check from Janaki Gattu's article <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-real-ai-agents-janaki-gattu-7zqjc/" target="_blank" rel="noopener">Harness Engineering: The Discipline That Separates Real AI Agents from Demos</a> (LinkedIn, 24 Nov 2026). Next steps on this site: the <a href="https://janakigattu.github.io/projects/ai-agent-eval-harness/">AI Agent Eval Harness</a> tests the groundedness a vendor claims, the <a href="https://janakigattu.github.io/projects/ai-risk-register-builder/">AI Risk Register Builder</a> prices the risks a proposal carries, the <a href="https://janakigattu.github.io/projects/ai-cost-estimator/">AI Cost Estimator</a> prices the month after you sign, and the <a href="https://janakigattu.github.io/projects/ai-business-case-builder/">AI Business Case Builder</a> turns the winning proposal into the page the budget meeting reads.</p>
+</main>
+<footer>
+  <h2>Talk to Janaki about the proposals</h2>
+  <p>Send the vendor names and the scores, and she will tell you which questions to put to each vendor before you sign. Or book a session and score the proposals together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20vendor%20proposals">Email Janaki &rarr;</a>
+</footer>
+</div>
+<script>
+var CRITERIA=[
+  {name:"Grounded answers",weight:25,question:"Ask for a trial on your own documents, and a written list of the questions it will not answer."},
+  {name:"Data handling",weight:20,question:"Ask where the data is stored, whether it trains the model, and get the answer in writing."},
+  {name:"Human review",weight:15,question:"Ask who reviews answers before they reach users, and how long a review takes."},
+  {name:"Support and SLA",weight:15,question:"Ask for the support hours, the response times, and what happens when the assistant is down."},
+  {name:"Integration",weight:10,question:"Ask which of your tools it connects to today, and what the custom work costs."},
+  {name:"Exit",weight:15,question:"Ask for the export format, the notice period, and what happens to your data when the contract ends."}
+];
+
+function verdictOf(score){
+  if(score>=75)return {label:"Shortlist",cls:"green"};
+  if(score>=50)return {label:"Ask more questions",cls:"amber"};
+  return {label:"Pass",cls:"red"};
+}
+
+function scoreProposals(vendors){
+  var rows=[];
+  vendors.forEach(function(v){
+    if(!v.on)return;
+    var score=0;
+    var gaps=[];
+    v.answers.forEach(function(a,i){
+      score+=CRITERIA[i].weight*a/10;
+      if(a<10)gaps.push({criterion:CRITERIA[i],points:a,question:CRITERIA[i].question});
+    });
+    score=Math.round(score);
+    var firstYear=(v.oneOff||0)+(v.monthly||0)*12;
+    rows.push({name:v.name,score:score,verdict:verdictOf(score),firstYear:firstYear,gaps:gaps});
+  });
+  rows.sort(function(a,b){
+    if(b.score!==a.score)return b.score-a.score;
+    return a.firstYear-b.firstYear;
+  });
+  var recommendation="";
+  var recCls="red";
+  if(!rows.length){
+    recommendation="No proposals scored.";
+  } else if(rows[0].score>=75){
+    var shortlisted=rows.filter(function(r){return r.score>=75;});
+    recommendation="Shortlist "+shortlisted.map(function(r){return r.name;}).join(" and ")+".";
+    if(shortlisted.length>1)recommendation+=" "+shortlisted[0].name+" leads at "+shortlisted[0].score+".";
+    recCls="green";
+  } else if(rows[0].score>=50){
+    recommendation="No vendor clears the shortlist bar yet. Ask "+rows[0].name+" the questions below first.";
+    recCls="amber";
+  } else {
+    recommendation="No vendor clears the bar. Pass on these proposals, or ask for a trial on your own documents before you decide.";
+    recCls="red";
+  }
+  var cheapest=null;
+  rows.forEach(function(r){if(!cheapest||r.firstYear<cheapest.firstYear)cheapest=r;});
+  var costNote="";
+  if(rows.length>1){
+    costNote="Cheapest in year one is "+cheapest.name+" at $"+cheapest.firstYear.toLocaleString("en-US")+".";
+    if(rows[0].name!==cheapest.name)costNote+=" The top scorer, "+rows[0].name+", costs $"+(rows[0].firstYear-cheapest.firstYear).toLocaleString("en-US")+" more in year one.";
+    else costNote+=" The top scorer is also the cheapest in year one.";
+  }
+  var checklist=[
+    "Run a trial on your own documents before you sign, and keep the eval set the trial used",
+    "Get the data handling and the exit terms in writing, not in a sales call",
+    "Name the person who reviews answers before they reach users",
+    "Get the support hours and response times in the contract, not in a slide",
+    "Test the export before you sign: take your data, prompts, and history out once",
+    "Name one person who owns the decision, and the date it has to be made"
+  ];
+  return {rows:rows,recommendation:recommendation,recCls:recCls,costNote:costNote,cheapest:cheapest,checklist:checklist};
+}
+
+function readInputs(){
+  var out=[];
+  for(var i=0;i<3;i++){
+    var answers=[];
+    for(var j=0;j<6;j++)answers.push(parseInt(document.getElementById("v"+i+"a"+j).value,10));
+    out.push({
+      on:document.getElementById("v"+i+"On").checked,
+      name:document.getElementById("v"+i+"Name").value.trim()||("Vendor "+(i+1)),
+      oneOff:parseInt(document.getElementById("v"+i+"OneOff").value,10)||0,
+      monthly:parseInt(document.getElementById("v"+i+"Monthly").value,10)||0,
+      answers:answers
+    });
+  }
+  return out;
+}
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function money(n){return "$"+n.toLocaleString("en-US");}
+function render(res){
+  var h='<div class="scorecard"><div class="verdict '+res.recCls+'">'+esc(res.recommendation)+'</div>';
+  if(res.costNote)h+='<p>'+esc(res.costNote)+'</p>';
+  h+='</div>';
+  if(!res.rows.length){
+    h+='<h2>Your ranking</h2><p class="secnote">No vendors ticked. Tick at least one vendor to score the proposals.</p>';
+  } else {
+    h+='<h2>Your ranking</h2><p class="secnote">Highest score first. Ties break to the cheaper first-year cost. The score never moves for price.</p>';
+    h+='<table><tr><th>Rank</th><th>Vendor</th><th>Score</th><th>Verdict</th><th>First-year cost</th><th>Gaps to ask about</th></tr>';
+    res.rows.forEach(function(row,i){
+      h+='<tr><td><b>'+(i+1)+'</b></td><td><b>'+esc(row.name)+'</b></td><td><b>'+row.score+' / 100</b></td><td><span class="pill '+row.verdict.cls+'">'+row.verdict.label+'</span></td><td>'+money(row.firstYear)+'</td><td>'+(row.gaps.length?row.gaps.length+' question'+(row.gaps.length===1?'':'s'):'None')+'</td></tr>';
+    });
+    h+='</table>';
+  }
+  res.rows.forEach(function(row){
+    if(!row.gaps.length)return;
+    var cls=row.verdict.cls==="green"?"gate":(row.verdict.cls==="amber"?"cause":"crit");
+    h+='<div class="card '+cls+'"><h3>Ask '+esc(row.name)+' ('+row.score+', '+row.verdict.label+')</h3>';
+    row.gaps.forEach(function(g){
+      h+='<p><b>'+esc(g.criterion.name)+' ('+g.points+'/10):</b> '+esc(g.question)+'</p>';
+    });
+    h+='</div>';
+  });
+  h+='<h2>Checklist</h2><ul class="checklist">';
+  res.checklist.forEach(function(c,i){h+='<li><input type="checkbox" id="cl'+i+'"><label for="cl'+i+'">'+esc(c)+'</label></li>';});
+  h+='</ul>';
+  document.getElementById("results").innerHTML=h;
+  document.querySelectorAll(".checklist input").forEach(function(cb){cb.addEventListener("change",function(){cb.closest("li").classList.toggle("done",cb.checked);});});
+  document.getElementById("msg").textContent="";
+}
+
+var PRESETS={
+  headtohead:[
+    {on:true,name:"Northwind",oneOff:4000,monthly:850,answers:[10,10,10,10,5,10]},
+    {on:true,name:"QuickBot",oneOff:0,monthly:1200,answers:[5,0,0,5,5,0]},
+    {on:false,name:"Harbor",oneOff:2500,monthly:600,answers:[5,5,5,5,10,5]}
+  ],
+  three:[
+    {on:true,name:"Harbor",oneOff:2500,monthly:600,answers:[10,10,5,10,10,5]},
+    {on:true,name:"Beacon",oneOff:1500,monthly:950,answers:[5,10,10,5,5,10]},
+    {on:true,name:"Summit",oneOff:800,monthly:700,answers:[0,5,5,0,10,5]}
+  ],
+  one:[
+    {on:true,name:"Solo",oneOff:1200,monthly:500,answers:[5,5,10,5,10,0]},
+    {on:false,name:"QuickBot",oneOff:0,monthly:1200,answers:[5,0,0,5,5,0]},
+    {on:false,name:"Harbor",oneOff:2500,monthly:600,answers:[5,5,5,5,10,5]}
+  ]
+};
+function applyPreset(p){
+  p.forEach(function(v,i){
+    document.getElementById("v"+i+"On").checked=v.on;
+    document.getElementById("v"+i+"Name").value=v.name;
+    document.getElementById("v"+i+"OneOff").value=v.oneOff;
+    document.getElementById("v"+i+"Monthly").value=v.monthly;
+    for(var j=0;j<6;j++)document.getElementById("v"+i+"a"+j).value=v.answers[j];
+    document.querySelector('.vendor[data-vendor="'+i+'"]').classList.toggle("off",!v.on);
+  });
+  document.querySelectorAll("#presetRow .pick").forEach(function(b){b.classList.remove("active");});
+  document.getElementById("results").innerHTML="";
+  document.getElementById("msg").textContent="";
+}
+function clearAll(){
+  var blank=[
+    {on:false,name:"Northwind",oneOff:0,monthly:0,answers:[5,5,5,5,5,5]},
+    {on:false,name:"QuickBot",oneOff:0,monthly:0,answers:[5,5,5,5,5,5]},
+    {on:false,name:"Harbor",oneOff:0,monthly:0,answers:[5,5,5,5,5,5]}
+  ];
+  applyPreset(blank);
+}
+if(typeof document!=="undefined"&&document.getElementById){
+  document.querySelectorAll("#presetRow .pick").forEach(function(b){
+    b.addEventListener("click",function(){applyPreset(PRESETS[b.dataset.preset]);b.classList.add("active");});
+  });
+  document.getElementById("clearBtn").addEventListener("click",clearAll);
+  document.querySelectorAll(".vendorhead input[type='checkbox']").forEach(function(cb){
+    cb.addEventListener("change",function(){cb.closest(".vendor").classList.toggle("off",!cb.checked);});
+  });
+  document.getElementById("runBtn").addEventListener("click",function(){
+    var inp=readInputs();
+    if(!inp.some(function(v){return v.on;})){document.getElementById("msg").textContent="Tick at least one vendor first.";return;}
+    render(scoreProposals(inp));
+  });
+  document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+  applyPreset(PRESETS.headtohead);
+  render(scoreProposals(readInputs()));
+}
+</script>
+</body>
+</html>
