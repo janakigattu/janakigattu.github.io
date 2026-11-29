@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Feedback Tracker: hear what users actually say about your assistant, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Feedback Tracker by Janaki Gattu. Log what users actually say about an assistant, see the share that needs fixing, and get the issue to fix first. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  .scoregrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .stat .n{font-size:1.4rem;font-weight:800}
+  .stat .l{color:var(--muted);font-size:.85rem}
+  .filterrow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;align-items:center}
+  .filterrow .flabel{color:var(--muted);font-size:.88rem;font-weight:700;margin-right:4px}
+  .fbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.88rem;font-weight:700;padding:7px 14px}
+  .fbtn:hover{border-color:var(--accent)}
+  .fbtn.active{border-color:var(--accent);background:#052e16}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  td .q{color:var(--text)}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select,.field textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:10px 12px;margin-top:4px}
+  .field textarea{min-height:90px;resize:vertical;line-height:1.55}
+  .fieldrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .card.gate{border-left:3px solid var(--accent)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media(max-width:640px){.scoregrid{grid-template-columns:repeat(2,1fr)}.fieldrow{grid-template-columns:1fr}}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.filterrow,.field,.runbtn,.printbtn,.howto,.sources,footer,.back,#addForm{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Feedback Tracker</h1>
+  <p class="lede">The dashboard says 96 percent success. The users say the other 4 percent is the part they remember. This tracker collects <b>what users actually say about an assistant, sorts it by what needs fixing, and names the issue to fix first</b>. Fourteen sample entries from three assistants are already in the log, so you can see how it works before you add your own.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. Entries live only in this page while it is open. A production version stores them in a real store with the assistant name, the date, and the user attached, and routes the wrong answers straight to the failure review.</p>
+</header>
+<main>
+  <h2>The log so far</h2>
+  <p class="secnote">Fourteen entries from three sample assistants: Permit Questions, Document Intake, and GIS Helpdesk. The summary below is computed live from the log, so it changes the moment you add an entry.</p>
+  <div class="scorecard" id="summary"></div>
+
+  <div class="filterrow" id="assistantFilters">
+    <span class="flabel">Assistant:</span>
+    <button class="fbtn active" type="button" data-assistant="All">All</button>
+    <button class="fbtn" type="button" data-assistant="Permit Questions">Permit Questions</button>
+    <button class="fbtn" type="button" data-assistant="Document Intake">Document Intake</button>
+    <button class="fbtn" type="button" data-assistant="GIS Helpdesk">GIS Helpdesk</button>
+  </div>
+  <div class="filterrow" id="categoryFilters">
+    <span class="flabel">Category:</span>
+    <button class="fbtn active" type="button" data-category="All">All</button>
+    <button class="fbtn" type="button" data-category="Helpful">Helpful</button>
+    <button class="fbtn" type="button" data-category="Wrong answer">Wrong answer</button>
+    <button class="fbtn" type="button" data-category="Slow or timed out">Slow or timed out</button>
+    <button class="fbtn" type="button" data-category="Confused the user">Confused the user</button>
+    <button class="fbtn" type="button" data-category="Missing feature">Missing feature</button>
+  </div>
+  <div id="logTable"></div>
+
+  <h2 id="addForm">Add feedback</h2>
+  <p class="secnote">Log it the way the user said it, in their words. One line is enough. The summary and the fix list update as soon as you add it.</p>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="fAssistant">Assistant</label>
+      <select id="fAssistant">
+        <option>Permit Questions</option>
+        <option>Document Intake</option>
+        <option>GIS Helpdesk</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fCategory">Category</label>
+      <select id="fCategory">
+        <option>Helpful</option>
+        <option>Wrong answer</option>
+        <option>Slow or timed out</option>
+        <option>Confused the user</option>
+        <option>Missing feature</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fImpact">How many users hit this</label>
+      <select id="fImpact">
+        <option value="1 user">Just this user</option>
+        <option value="A few users">A few users</option>
+        <option value="Many users">Many users</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="fQuote">What the user said</label>
+    <textarea id="fQuote" placeholder="Paste the quote, or write it in the user's own words."></textarea>
+  </div>
+  <button class="runbtn" type="button" id="addBtn">Add to the log</button>
+  <button class="printbtn" type="button" id="copyBtn">Copy summary</button>
+  <button class="printbtn" type="button" id="printBtn">Print</button>
+  <p class="msg" id="addMsg"></p>
+
+  <h2>What to fix first</h2>
+  <p class="secnote">The fix list comes from the log, not from a guess. A category only earns a fix when it shows up at least twice, and the missing features get a fix when three or more users ask for one.</p>
+  <div id="actions"></div>
+
+  <div class="howto">
+    <h3>How the tracker works</h3>
+    <ol>
+      <li><b>Log what users say, in their words.</b> A quote beats a star rating, because it says what actually went wrong.</li>
+      <li><b>Sort by category, not by assistant.</b> The same wrong answer in three assistants is one fix, not three.</li>
+      <li><b>Watch the negative share.</b> Wrong answers, slow answers, and confused users are the share that needs fixing. Under a quarter, keep listening. Over half, stop and listen before you add users.</li>
+      <li><b>Fix the top issue first, then tell the users who reported it.</b> A fix nobody hears about does not rebuild trust.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: the Harness Readiness Check from <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-toy-from-tool-janaki-gattu/" target="_blank" rel="noopener">Harness Engineering</a> (LinkedIn, 24 Nov 2026); the <a href="../ai-agent-monitoring-dashboard/index.html">AI Agent Monitoring Dashboard</a> for the numbers behind the quotes; the <a href="../ai-agent-failure-review/index.html">AI Agent Failure Review</a> for what happens to a wrong answer once it is logged; the <a href="../ai-answer-groundedness-checker/index.html">AI Answer Groundedness Checker</a> for testing the answer itself. Category bands and the two-entry threshold are planning rules from practice, not vendor numbers. Sample entries are invented to show the tracker working, not real user quotes.</p>
+  </div>
+</main>
+<footer>
+  <h2>Your users are already telling you what to fix</h2>
+  <p>The log is the cheapest user research a team owns. <b>Email Janaki with the top issue in your log and how many times it shows up</b>, and she will tell you what the fix looks like and what it costs.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Feedback%20Tracker">Email Janaki &rarr;</a>
+</footer>
+</div>
+<script>
+var NEGATIVE=["Wrong answer","Slow or timed out","Confused the user"];
+var CATEGORIES=["Helpful","Wrong answer","Slow or timed out","Confused the user","Missing feature"];
+var ASSISTANTS=["Permit Questions","Document Intake","GIS Helpdesk"];
+var entries=[
+ {date:"2026-11-10",assistant:"Permit Questions",category:"Helpful",impact:"1 user",quote:"It answered my permit fee question in one line. I did not have to call the office."},
+ {date:"2026-11-11",assistant:"Permit Questions",category:"Wrong answer",impact:"A few users",quote:"It said the setback is 10 feet. The code says 15. I nearly filed the wrong plan."},
+ {date:"2026-11-12",assistant:"Permit Questions",category:"Helpful",impact:"1 user",quote:"It found the right form faster than our website search."},
+ {date:"2026-11-13",assistant:"Permit Questions",category:"Confused the user",impact:"A few users",quote:"It asked me three questions and I still did not know which form I needed."},
+ {date:"2026-11-14",assistant:"Permit Questions",category:"Missing feature",impact:"Many users",quote:"I want it to check my application status, not just tell me where the form is."},
+ {date:"2026-11-15",assistant:"Document Intake",category:"Helpful",impact:"1 user",quote:"It sorted 40 applications in the time it used to take me to sort 10."},
+ {date:"2026-11-16",assistant:"Document Intake",category:"Slow or timed out",impact:"A few users",quote:"It took four minutes to read a two-page letter, then timed out."},
+ {date:"2026-11-17",assistant:"Document Intake",category:"Wrong answer",impact:"A few users",quote:"It filed the application under the wrong programme. I caught it, but only because I checked."},
+ {date:"2026-11-18",assistant:"Document Intake",category:"Helpful",impact:"1 user",quote:"The summary it wrote was good enough to forward to the manager as it was."},
+ {date:"2026-11-19",assistant:"Document Intake",category:"Missing feature",impact:"1 user",quote:"It should flag duplicate applications instead of filing both."},
+ {date:"2026-11-20",assistant:"GIS Helpdesk",category:"Helpful",impact:"1 user",quote:"It told me the exact Portal setting to change, with the menu path. Fixed in two minutes."},
+ {date:"2026-11-21",assistant:"GIS Helpdesk",category:"Slow or timed out",impact:"1 user",quote:"It answered after I had already fixed it myself from the docs."},
+ {date:"2026-11-24",assistant:"GIS Helpdesk",category:"Wrong answer",impact:"A few users",quote:"It gave me the 11.0 steps for a 12.0 system. The menu it named does not exist any more."},
+ {date:"2026-11-25",assistant:"GIS Helpdesk",category:"Missing feature",impact:"Many users",quote:"I want it to open a support case for me when it cannot answer."}
+];
+var filterAssistant="All", filterCategory="All";
+
+function isNegative(c){return NEGATIVE.indexOf(c)>-1;}
+function countBy(list,key){var o={};list.forEach(function(e){o[e[key]]=(o[e[key]]||0)+1;});return o;}
+function topKey(counts,keys){var best=null,bestN=-1;keys.forEach(function(k){var n=counts[k]||0;if(n>bestN){bestN=n;best=k;}});return {key:best,n:bestN};}
+function computeSummary(list){
+  var total=list.length;
+  var byCat=countBy(list,"category");
+  var neg=list.filter(function(e){return isNegative(e.category);}).length;
+  var share=total?Math.round(neg/total*100):0;
+  var verdict,cls;
+  if(share<25){verdict="Users are happy, keep listening";cls="green";}
+  else if(share<=50){verdict="Fix the top issue first";cls="amber";}
+  else{verdict="Stop and listen";cls="red";}
+  var negByCat={};
+  NEGATIVE.forEach(function(c){negByCat[c]=byCat[c]||0;});
+  var topFix=topKey(negByCat,NEGATIVE);
+  var negByAsst=countBy(list.filter(function(e){return isNegative(e.category);}),"assistant");
+  var topAsst=topKey(negByAsst,ASSISTANTS);
+  return {total:total,byCat:byCat,neg:neg,share:share,verdict:verdict,cls:cls,
+    topFixable:topFix.key,topFixableN:topFix.n,
+    topAssistant:topAsst.key,topAssistantN:topAsst.n};
+}
+function actionsFor(s){
+  var a=[];
+  if(s.byCat["Wrong answer"]>=2){
+    a.push({cls:"crit",title:"Run the wrong answers through the failure review",
+      text:s.byCat["Wrong answer"]+" wrong answers in the log. Send each one through the failure review, find the root cause, and fix it before the next release. A wrong answer users catch is still a wrong answer."});
+  }
+  if(s.byCat["Slow or timed out"]>=2){
+    a.push({cls:"cause",title:"Find where the slow runs lose their time",
+      text:s.byCat["Slow or timed out"]+" slow or timed out runs in the log. Check them in the monitoring dashboard, find the slowest step, and set a timeout users can live with."});
+  }
+  if(s.byCat["Confused the user"]>=2){
+    a.push({cls:"cause",title:"Rewrite the questions that confuse users",
+      text:s.byCat["Confused the user"]+" users said the assistant left them confused. Read the questions it asked them, and rewrite the ones that assume the user already knows the answer."});
+  }
+  if(s.byCat["Missing feature"]>=3){
+    a.push({cls:"gate",title:"Pick one missing feature for the next pilot",
+      text:s.byCat["Missing feature"]+" users asked for something the assistant cannot do yet. Pick the one that helps the most users, build it in the next pilot, and tell the users who asked for it."});
+  }
+  if(s.share>50){
+    a.push({cls:"crit",title:"Pause new users until the top issue is fixed",
+      text:"More than half the log needs fixing. Adding users now only adds the same complaints. Fix "+s.topFixable.toLowerCase()+" first, then open it up again."});
+  }
+  if(!a.length){
+    a.push({cls:"gate",title:"Nothing in the log needs a fix yet",
+      text:"No category has shown up twice. Keep logging, and check back when the log grows. The first pattern is usually the one worth fixing."});
+  }
+  return a;
+}
+function pillClass(c){
+  if(c==="Helpful")return "green";
+  if(c==="Wrong answer")return "red";
+  return "amber";
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function filtered(){
+  return entries.filter(function(e){
+    return (filterAssistant==="All"||e.assistant===filterAssistant)&&
+           (filterCategory==="All"||e.category===filterCategory);
+  });
+}
+function render(){
+  var s=computeSummary(entries);
+  var el=document.getElementById("summary");
+  el.innerHTML=
+    '<div class="scoregrid">'+
+    '<div class="stat"><div class="n">'+s.total+'</div><div class="l">entries in the log</div></div>'+
+    '<div class="stat"><div class="n">'+s.neg+' ('+s.share+'%)</div><div class="l">need fixing</div></div>'+
+    '<div class="stat"><div class="n">'+s.topFixableN+'</div><div class="l">top issue: '+esc(s.topFixable)+'</div></div>'+
+    '<div class="stat"><div class="n">'+s.topAssistantN+'</div><div class="l">most negative: '+esc(s.topAssistant)+'</div></div>'+
+    '</div>'+
+    '<p class="verdict '+s.cls+'">'+s.verdict+'</p>'+
+    '<p><b>'+s.neg+' of '+s.total+' entries</b> are wrong answers, slow answers, or users left confused. The top issue to fix is <b>'+esc(s.topFixable)+'</b> ('+s.topFixableN+' entries), and the assistant with the most negative feedback is <b>'+esc(s.topAssistant)+'</b> ('+s.topAssistantN+' entries).</p>';
+  var rows=filtered();
+  var html='<table><thead><tr><th>Date</th><th>Assistant</th><th>Category</th><th>What the user said</th><th>Impact</th></tr></thead><tbody>';
+  if(!rows.length){html+='<tr><td colspan="5">No entries match these filters yet.</td></tr>';}
+  rows.forEach(function(e){
+    html+='<tr><td>'+esc(e.date)+'</td><td><b>'+esc(e.assistant)+'</b></td><td><span class="pill '+pillClass(e.category)+'">'+esc(e.category)+'</span></td><td class="q">'+esc(e.quote)+'</td><td>'+esc(e.impact)+'</td></tr>';
+  });
+  html+='</tbody></table><p class="secnote" style="margin-top:10px">Showing '+rows.length+' of '+entries.length+' entries.</p>';
+  document.getElementById("logTable").innerHTML=html;
+  var acts=actionsFor(s);
+  var ah="";
+  acts.forEach(function(x){
+    ah+='<div class="card '+x.cls+'"><h3>'+esc(x.title)+'</h3><p>'+esc(x.text)+'</p></div>';
+  });
+  document.getElementById("actions").innerHTML=ah;
+}
+function summaryText(){
+  var s=computeSummary(entries);
+  var lines=["AI Assistant Feedback Tracker summary",
+    "Entries: "+s.total,
+    "Need fixing: "+s.neg+" ("+s.share+"%)",
+    "Verdict: "+s.verdict,
+    "Top issue: "+s.topFixable+" ("+s.topFixableN+" entries)",
+    "Most negative assistant: "+s.topAssistant+" ("+s.topAssistantN+" entries)"];
+  CATEGORIES.forEach(function(c){lines.push(c+": "+(s.byCat[c]||0));});
+  return lines.join("\n");
+}
+function todayStr(){
+  var d=new Date();
+  function p(n){return (n<10?"0":"")+n;}
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+}
+document.querySelectorAll("#assistantFilters .fbtn").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll("#assistantFilters .fbtn").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");filterAssistant=b.getAttribute("data-assistant");render();
+  });
+});
+document.querySelectorAll("#categoryFilters .fbtn").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll("#categoryFilters .fbtn").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");filterCategory=b.getAttribute("data-category");render();
+  });
+});
+document.getElementById("addBtn").addEventListener("click",function(){
+  var q=document.getElementById("fQuote").value.trim();
+  var msg=document.getElementById("addMsg");
+  if(!q){msg.textContent="Write what the user said first, even one line is enough.";return;}
+  entries.push({date:todayStr(),
+    assistant:document.getElementById("fAssistant").value,
+    category:document.getElementById("fCategory").value,
+    impact:document.getElementById("fImpact").value,
+    quote:q});
+  document.getElementById("fQuote").value="";
+  msg.textContent="Added. The log now has "+entries.length+" entries.";
+  render();
+});
+document.getElementById("copyBtn").addEventListener("click",function(){
+  var t=summaryText();
+  var msg=document.getElementById("addMsg");
+  function done(){msg.textContent="Summary copied.";}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback();});}
+  else{fallback();}
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done();}catch(e){msg.textContent="Copy did not work in this browser. Select the summary above instead.";}
+    document.body.removeChild(ta);
+  }
+});
+document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+render();
+</script>
+</body>
+</html>
