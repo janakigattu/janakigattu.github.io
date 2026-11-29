@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Performance Tuning Planner: a working planner by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Performance Tuning Planner by Janaki Gattu. Describe the slow service, the map, and the instances, and get a tuning score out of 100, the fixes in order, and the draw time before and after. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;margin-bottom:16px}
+  .card h2{font-size:1.35rem;margin-bottom:6px}
+  .card h3{font-size:1.1rem;margin:20px 0 8px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  label{display:block;font-weight:700;margin:18px 0 6px}
+  label span{color:var(--faint);font-weight:400}
+  input[type=number],select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:1rem;padding:12px 14px}
+  input[type=number]:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+  .check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;color:#d4d4d4}
+  .check input{margin-top:4px;flex:none}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;background:var(--accent);color:#052e16;border:0;cursor:pointer}
+  .btn-outline{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;border:1px solid #525252;color:var(--text);margin-left:10px;background:none;cursor:pointer}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+  .preset{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);font-size:.95rem;cursor:pointer;font-weight:600}
+  .preset:hover{border-color:var(--accent)}
+  .result{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
+  .score{font-size:3rem;font-weight:800;line-height:1;color:var(--accent)}
+  .score.red{color:var(--red)}
+  .score.amber{color:var(--amber)}
+  .result h2{font-size:1.4rem;margin:10px 0}
+  .result h3{margin:22px 0 8px;font-size:1.1rem}
+  .result p{color:var(--muted)}
+  .result ul{margin-left:20px;color:#d4d4d4}
+  .result li{margin-bottom:6px}
+  .pill{display:inline-block;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+  .pill.green{background:#14532d;color:#bbf7d0}
+  .pill.amber{background:#451a03;color:#fde68a}
+  .pill.red{background:#450a0a;color:#fecaca}
+  table{width:100%;border-collapse:collapse;margin:10px 0;color:#d4d4d4;font-size:.95rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td.num,th.num{text-align:right}
+  .big{font-size:1.6rem;font-weight:800;color:var(--text)}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat p{font-size:.9rem;color:var(--muted)}
+  .stat .big{font-size:1.5rem}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--faint);font-size:.92rem}
+  footer a{color:var(--muted);text-decoration:none}
+  @media print{header .back,.btn,.btn-outline,.presets,#formcard{display:none!important}body{background:#fff;color:#000}.result,.card{background:#fff;border-color:#999}.score{color:#000}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu&rsquo;s portfolio</a>
+    <p class="eyebrow">Working planner &middot; Live demo</p>
+    <h1>ArcGIS Enterprise Performance Tuning Planner</h1>
+    <p class="lede">The map takes twenty seconds to draw and everyone blames the server. <b>Most slow maps are not a server problem: they are a layer that draws at every scale, a service with no instances warm, or data on the wrong side of the network.</b> This planner finds which one it is, in order, and prices the fix.</p>
+    <p class="honest"><b>How this planner works, honestly:</b> it runs entirely in your browser. There is no server, no API key, no account, and nothing you enter leaves this page. The Esri facts it uses are listed in Sources below. The scoring weights, the draw-time estimate, the instance numbers, and the effort estimate are planning rules from practice, labelled as such, not Esri numbers. Measure the real draw time with a stopwatch before you change anything.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="card" id="formcard">
+      <h2>Describe the slow service</h2>
+      <p>Three presets below fill the form. Or enter your own numbers and press Plan my tuning.</p>
+      <div class="presets">
+        <button class="preset" type="button" data-preset="busy">Busy public map</button>
+        <button class="preset" type="button" data-preset="dept">Department portal</button>
+        <button class="preset" type="button" data-preset="tuned">Well-tuned site</button>
+        <button class="preset" type="button" data-preset="clear">Clear all</button>
+      </div>
+
+      <label for="symptom">What is slow?</label>
+      <select id="symptom">
+        <option value="map">A map draws slowly</option>
+        <option value="search">Search and queries are slow</option>
+        <option value="publish">Publishing a service is slow</option>
+        <option value="signin">Portal sign-in is slow</option>
+        <option value="geoprocessing">A geoprocessing job is slow</option>
+      </select>
+
+      <h3>The deployment</h3>
+      <div class="row3">
+        <div>
+          <label for="machines">ArcGIS Server machines</label>
+          <input type="number" id="machines" min="0" step="1" value="1">
+        </div>
+        <div>
+          <label for="cores">Cores per machine</label>
+          <input type="number" id="cores" min="0" step="1" value="8">
+        </div>
+        <div>
+          <label for="services">Services on the site</label>
+          <input type="number" id="services" min="0" step="1" value="60">
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <label for="dedicated">Dedicated-instance services</label>
+          <input type="number" id="dedicated" min="0" step="1" value="6">
+        </div>
+        <div>
+          <label for="sharedpool">Shared pool instances per machine</label>
+          <input type="number" id="sharedpool" min="0" step="1" value="0">
+        </div>
+        <div>
+          <label for="mininst">Min instances, busiest service</label>
+          <input type="number" id="mininst" min="0" step="1" value="0">
+        </div>
+      </div>
+      <label for="infreq">Infrequently used services set to min 0?</label>
+      <select id="infreq">
+        <option value="no">No, they all keep instances warm</option>
+        <option value="yes">Yes, min 0 on the quiet ones</option>
+      </select>
+
+      <h3>The map</h3>
+      <div class="row2">
+        <div>
+          <label for="changefreq">How often does the data change?</label>
+          <select id="changefreq">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="rarely" selected>Rarely</option>
+          </select>
+        </div>
+        <div>
+          <label for="cached">Cached or dynamic?</label>
+          <select id="cached">
+            <option value="dynamic" selected>Dynamic (drawn on every request)</option>
+            <option value="cached">Cached (tiled, drawn once)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="layers">Layers in the slowest map</label>
+          <input type="number" id="layers" min="0" step="1" value="120">
+        </div>
+        <div>
+          <label for="hostedlayers">Hosted feature layers in that map</label>
+          <input type="number" id="hostedlayers" min="0" step="1" value="100">
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="scale">Scale-dependent rendering on?</label>
+          <select id="scale">
+            <option value="no" selected>No, every layer draws at every scale</option>
+            <option value="yes">Yes, layers switch off at small scales</option>
+          </select>
+        </div>
+        <div>
+          <label for="defqueries">Definition queries validated?</label>
+          <select id="defqueries">
+            <option value="no" selected>No, never checked</option>
+            <option value="yes">Yes, they filter before drawing</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="symbology">Symbology simplified?</label>
+          <select id="symbology">
+            <option value="no" selected>No, full detail at every scale</option>
+            <option value="yes">Yes, simple symbols at small scales</option>
+          </select>
+        </div>
+        <div>
+          <label for="indexes">Indexes on the query and render fields?</label>
+          <select id="indexes">
+            <option value="no" selected>No indexes, or never checked</option>
+            <option value="yes">Yes, attribute and spatial indexes in place</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="joins">Joins or relates used for rendering?</label>
+          <select id="joins">
+            <option value="yes" selected>Yes, layers draw through a join</option>
+            <option value="no">No, the render fields sit on the layer</option>
+          </select>
+        </div>
+        <div>
+          <label for="datalocation">Where does the data live?</label>
+          <select id="datalocation">
+            <option value="enterprise">Enterprise geodatabase, local to the server</option>
+            <option value="filegdb">File geodatabase on the server</option>
+            <option value="network" selected>Network share or shapefiles on a file server</option>
+          </select>
+        </div>
+      </div>
+
+      <h3>What you have measured</h3>
+      <p>Tick what is true. A tuning plan built on guesses is a guess.</p>
+      <label class="check"><input type="checkbox" id="ev1"> Server Manager logs reviewed for the slow service</label>
+      <label class="check"><input type="checkbox" id="ev2"> Service statistics reviewed (requests, draw times, instances busy)</label>
+      <label class="check"><input type="checkbox" id="ev3"> Draw time measured with a stopwatch, not guessed</label>
+      <label class="check"><input type="checkbox" id="ev4"> ArcGIS Monitor (or another monitor) is watching the site</label>
+      <label class="check"><input type="checkbox" id="ev5"> Tested from the same network the users sit on</label>
+
+      <p style="margin-top:22px">
+        <button class="btn" type="button" id="planBtn">Plan my tuning</button>
+        <button class="btn-outline" type="button" id="printBtn">Print</button>
+      </p>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <div id="resultBody"></div>
+    </div>
+
+    <div class="card">
+      <h2>What a production tuning pass adds</h2>
+      <p>This planner ranks the fixes from what you tell it. A production pass adds the numbers this page cannot see: the Server Manager logs for the slow service, the service statistics over a busy week, the draw time measured on the users&rsquo; network, and a second measurement after each change, so you know which fix actually moved the number. Change one thing at a time and measure after each one.</p>
+      <h3>Sources</h3>
+      <ul>
+        <li><a href="https://enterprise.arcgis.com/en/server/latest/publish-services/linux/tuning-and-configuring-services.htm" target="_blank" rel="noopener">Tune services to meet user needs (Esri, ArcGIS Enterprise docs)</a>: shared instances pool several services on the same processes and are generally recommended; dedicated instances suit services with constant or compute-intensive requests; designating too many services as dedicated will likely hurt performance.</li>
+        <li><a href="https://enterprise.arcgis.com/en/server/latest/administer/linux/configure-service-instance-settings.htm" target="_blank" rel="noopener">Configure service instance settings (Esri, ArcGIS Enterprise docs)</a>: min and max instances per machine, setting min below max frees memory when a service is idle, and the goal is as many running instances as needed without affecting performance.</li>
+        <li><a href="https://enterprise.arcgis.com/en/server/11.4/administer/windows/tuning-your-arcgis-server-site.htm" target="_blank" rel="noopener">Tune services using best practices (Esri, ArcGIS Enterprise docs)</a>: scale-dependent rendering, remove unused layers, validate definition queries, simplify symbology, use cached maps when the data changes infrequently, index the fields used for querying or rendering, and expect dynamic maps with 100 or more hosted feature layers to slow down.</li>
+        <li>Next steps on this portfolio: the <a href="../arcgis-enterprise-troubleshooting-agent/index.html">ArcGIS Enterprise Troubleshooting Agent</a> when the service is failing rather than slow, the <a href="../arcgis-enterprise-incident-response-playbook/index.html">Incident Response Playbook</a> when it is down, the <a href="../arcgis-monitor-deployment-planner/index.html">ArcGIS Monitor Deployment Planner</a> to watch it, the <a href="../arcgis-enterprise-sizing-estimator/index.html">Sizing Estimator</a> when the machine itself is the limit, and the <a href="../arcgis-tile-cache-estimator/index.html">Tile Cache Estimator</a> to price the cache this planner recommends.</li>
+      </ul>
+      <h3>Talk to Janaki</h3>
+      <p>Ten years of ArcGIS Enterprise administration, across Caltrans, HNTB, Maximus, Cybertech, Geosys, and TCS. Email her with the symptom, the score, and the top fix from this page, or <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Enterprise%20performance%20tuning">book a session</a>. She tunes the deployment, the map, and the data together, because the slow part is rarely the part everyone blames.</p>
+    </div>
+
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Built by <a href="https://janakigattu.github.io/">Janaki Gattu</a>, Enterprise GIS Consultant and GIS Solutions Architect. <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a> &middot; <a href="https://github.com/janakigattu">GitHub</a> &middot; <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a></p>
+  </div>
+</footer>
+<script>
+function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function sel(id){return document.getElementById(id).value;}
+function chk(id){return document.getElementById(id).checked;}
+function r1(x){return Math.round(x*10)/10;}
+function fmt(n){return n.toLocaleString("en-US");}
+
+var SYMPTOM_LABELS={map:"A map draws slowly",search:"Search and queries are slow",publish:"Publishing a service is slow",signin:"Portal sign-in is slow",geoprocessing:"A geoprocessing job is slow"};
+var SYMPTOM_ADVICE={
+  map:"Start with the map itself: the layers, the scales, and the cache decide most draw times.",
+  search:"Start with the indexes and the query layers: a search that scans the whole table cannot be fixed with more instances.",
+  publish:"Start with the publishing path: the data registration, the service definition, and the machine the publish runs on.",
+  signin:"Start with the identity store and the Portal machine: sign-in slowness is usually the directory or the web adaptor, not the map services.",
+  geoprocessing:"Start with the job itself: the tool, the input size, and whether it runs on the machine with the data."
+};
+
+function compute(inp){
+  var fixes=[];
+  var instances=0, mapScore=0, dataScore=0, evidence=0;
+  // Instances, 25 points
+  var sharedOk = inp.sharedpool>=1 && inp.sharedpool<=inp.cores;
+  if(sharedOk){instances+=10;} else {fixes.push({fix:"Size the shared instance pool to the machine: set it between 1 and the core count ("+inp.cores+") per machine, so the pool has processes to hand out without starving the machine.",points:10});}
+  if(inp.mininst>=1){instances+=5;} else {fixes.push({fix:"Warm the busiest service: set its minimum instances to 1, so the first user of the day does not wait for a cold start.",points:5});}
+  if(inp.infreq==="yes"){instances+=5;} else {fixes.push({fix:"Set infrequently used services to minimum 0, so their instances stop holding memory while nobody calls them.",points:5});}
+  if(inp.dedicated<=2){instances+=5;} else {fixes.push({fix:"Move most services back to the shared pool: "+inp.dedicated+" dedicated services is too many, and each one holds memory whether it is called or not.",points:5});}
+  // Map content, 30 points
+  var cacheRight = (inp.cached==="cached" && (inp.changefreq==="monthly"||inp.changefreq==="rarely")) || (inp.cached==="dynamic" && (inp.changefreq==="daily"||inp.changefreq==="weekly"));
+  if(cacheRight){mapScore+=10;} else {fixes.push({fix:"Cache the map: the data changes "+inp.changefreq+", so a cached service draws the tiles once instead of on every request.",points:10});}
+  if(inp.scale==="yes"){mapScore+=5;} else {fixes.push({fix:"Turn on scale-dependent rendering, so heavy layers switch off at small scales instead of drawing everywhere.",points:5});}
+  if(inp.layers<=40){mapScore+=5;} else {fixes.push({fix:"Trim the map from "+fmt(inp.layers)+" layers toward 40: remove the layers nobody asked for and split the rest into a second map.",points:5});}
+  if(inp.symbology==="yes"){mapScore+=5;} else {fixes.push({fix:"Simplify the symbology: simple symbols at small scales, detail only where the user is zoomed in.",points:5});}
+  if(inp.defqueries==="yes"){mapScore+=5;} else {fixes.push({fix:"Validate the definition queries, so the service filters rows before drawing instead of drawing everything and hiding it.",points:5});}
+  // Data, 25 points
+  if(inp.indexes==="yes"){dataScore+=10;} else {fixes.push({fix:"Add attribute and spatial indexes on the fields the map queries and renders on: an unindexed query scans the whole table.",points:10});}
+  if(inp.datalocation==="enterprise"||inp.datalocation==="filegdb"){dataScore+=10;} else {fixes.push({fix:"Move the data next to the server: a network share adds a round trip to every draw, and a file geodatabase on the server removes it.",points:10});}
+  if(inp.joins==="no"){dataScore+=5;} else {fixes.push({fix:"Take the joins out of the rendering path: bake the fields the map needs onto the layer, so drawing does not wait on a second table.",points:5});}
+  // Evidence, 20 points
+  var evLabels=["Server Manager logs reviewed for the slow service","Service statistics reviewed over a busy week","Draw time measured with a stopwatch","ArcGIS Monitor watching the site","Tested from the users' network"];
+  var evChecked=inp.evidence||[];
+  for(var i=0;i<5;i++){if(evChecked[i]){evidence+=4;} else {fixes.push({fix:"Measure this before you change anything: "+evLabels[i].toLowerCase()+".",points:4});}}
+  var score=instances+mapScore+dataScore+evidence;
+  // Draw time estimate, seconds
+  var drawNow=1.5 + 0.15*Math.max(0,inp.layers-20)
+    + ((inp.cached==="dynamic"&&(inp.changefreq==="monthly"||inp.changefreq==="rarely"))?4:0)
+    + (inp.scale==="no"?3:0)
+    + (inp.joins==="yes"?2:0)
+    + (inp.datalocation==="network"?2:0)
+    + (inp.mininst===0?1.5:0)
+    + ((inp.cached==="dynamic"&&inp.hostedlayers>=100)?1.5:0);
+  var layersAfter=Math.min(inp.layers,40);
+  var drawAfter=1.5 + 0.15*Math.max(0,layersAfter-20);
+  var verdict = score>=75 ? {label:"Tune the small wins",cls:"green",text:"The big things are already right. Work the remaining gaps in the order below, one at a time, and measure after each one."}
+    : score>=50 ? {label:"Tune in this order",cls:"amber",text:"The fixes are clear and they are ordered by the points they are worth. Start at the top and measure the draw time after each one."}
+    : {label:"Measure first, then tune",cls:"red",text:"There is not enough evidence to tune on yet. Tick the five measurement checks, measure the real draw time, then come back: tuning on guesses moves the slowness somewhere else."};
+  var effort=r1(1+0.5*fixes.length);
+  var p1=r1(effort*0.2), p2=r1(effort*0.4), p3=r1(effort*0.25);
+  var p4=r1(effort-p1-p2-p3);
+  var phases=[
+    {name:"Measure",days:p1,what:"Logs, statistics, and a stopwatch draw time, on the users' network."},
+    {name:"Fix the map",days:p2,what:"Cache, scales, layers, symbology, and definition queries."},
+    {name:"Fix the instances",days:p3,what:"Shared pool size, warm minimums, and dedicated services back in the pool."},
+    {name:"Prove it",days:p4,what:"Measure again, compare with the baseline, and keep the change that moved the number."}
+  ];
+  var sorted=fixes.slice().sort(function(a,b){return b.points-a.points;});
+  var top3=sorted.slice(0,3);
+  var sharedRec = inp.cores>0 ? inp.cores : 8;
+  return {score:score,instances:instances,mapScore:mapScore,dataScore:dataScore,evidence:evidence,
+    verdict:verdict,drawNow:r1(drawNow),drawAfter:r1(drawAfter),fixes:fixes,top3:top3,
+    effort:effort,weeks1:r1(effort/5),weeks2:r1(effort/10),phases:phases,sharedRec:sharedRec,
+    gaps:fixes.length};
+}
+
+function readForm(){
+  return {
+    symptom:sel("symptom"),
+    machines:num("machines"), cores:num("cores"), services:num("services"),
+    dedicated:num("dedicated"), sharedpool:num("sharedpool"), mininst:num("mininst"),
+    infreq:sel("infreq"),
+    changefreq:sel("changefreq"), cached:sel("cached"),
+    layers:num("layers"), hostedlayers:num("hostedlayers"),
+    scale:sel("scale"), defqueries:sel("defqueries"), symbology:sel("symbology"),
+    indexes:sel("indexes"), joins:sel("joins"), datalocation:sel("datalocation"),
+    evidence:[chk("ev1"),chk("ev2"),chk("ev3"),chk("ev4"),chk("ev5")]
+  };
+}
+
+var PRESETS={
+  busy:{symptom:"map",machines:1,cores:8,services:60,dedicated:6,sharedpool:0,mininst:0,infreq:"no",changefreq:"rarely",cached:"dynamic",layers:120,hostedlayers:100,scale:"no",defqueries:"no",symbology:"no",indexes:"no",joins:"yes",datalocation:"network",evidence:[false,false,false,false,false]},
+  dept:{symptom:"map",machines:2,cores:8,services:45,dedicated:1,sharedpool:4,mininst:1,infreq:"yes",changefreq:"weekly",cached:"dynamic",layers:45,hostedlayers:30,scale:"yes",defqueries:"yes",symbology:"no",indexes:"yes",joins:"no",datalocation:"enterprise",evidence:[true,true,true,false,false]},
+  tuned:{symptom:"map",machines:2,cores:8,services:30,dedicated:0,sharedpool:8,mininst:2,infreq:"yes",changefreq:"monthly",cached:"cached",layers:25,hostedlayers:10,scale:"yes",defqueries:"yes",symbology:"yes",indexes:"yes",joins:"no",datalocation:"enterprise",evidence:[true,true,true,true,true]}
+};
+
+function applyPreset(name){
+  if(name==="clear"){
+    var inputs=document.querySelectorAll("#formcard input[type=number]");
+    for(var i=0;i<inputs.length;i++){inputs[i].value="";}
+    var sels=document.querySelectorAll("#formcard select");
+    for(var j=0;j<sels.length;j++){sels[j].selectedIndex=0;}
+    var checks=document.querySelectorAll("#formcard input[type=checkbox]");
+    for(var k=0;k<checks.length;k++){checks[k].checked=false;}
+    document.getElementById("result").hidden=true;
+    return;
+  }
+  var p=PRESETS[name]; if(!p){return;}
+  document.getElementById("symptom").value=p.symptom;
+  document.getElementById("machines").value=p.machines;
+  document.getElementById("cores").value=p.cores;
+  document.getElementById("services").value=p.services;
+  document.getElementById("dedicated").value=p.dedicated;
+  document.getElementById("sharedpool").value=p.sharedpool;
+  document.getElementById("mininst").value=p.mininst;
+  document.getElementById("infreq").value=p.infreq;
+  document.getElementById("changefreq").value=p.changefreq;
+  document.getElementById("cached").value=p.cached;
+  document.getElementById("layers").value=p.layers;
+  document.getElementById("hostedlayers").value=p.hostedlayers;
+  document.getElementById("scale").value=p.scale;
+  document.getElementById("defqueries").value=p.defqueries;
+  document.getElementById("symbology").value=p.symbology;
+  document.getElementById("indexes").value=p.indexes;
+  document.getElementById("joins").value=p.joins;
+  document.getElementById("datalocation").value=p.datalocation;
+  document.getElementById("ev1").checked=p.evidence[0];
+  document.getElementById("ev2").checked=p.evidence[1];
+  document.getElementById("ev3").checked=p.evidence[2];
+  document.getElementById("ev4").checked=p.evidence[3];
+  document.getElementById("ev5").checked=p.evidence[4];
+  render();
+}
+
+function render(){
+  var inp=readForm();
+  var r=compute(inp);
+  var symLabel=SYMPTOM_LABELS[inp.symptom]||"Slow service";
+  var scoreCls=r.score>=75?"":(r.score>=50?"amber":"red");
+  var h="";
+  h+="<p class=\"pill "+r.verdict.cls+"\">"+r.verdict.label+"</p>";
+  h+="<p class=\"score "+scoreCls+"\">"+r.score+" / 100</p>";
+  h+="<h2>"+symLabel+": "+r.verdict.label.toLowerCase()+"</h2>";
+  h+="<p>"+r.verdict.text+" "+SYMPTOM_ADVICE[inp.symptom]+"</p>";
+  h+="<div class=\"grid3\">";
+  h+="<div class=\"stat\"><p>Draw time now (estimate)</p><p class=\"big\">"+r.drawNow+" sec</p></div>";
+  h+="<div class=\"stat\"><p>Draw time after the fixes (estimate)</p><p class=\"big\">"+r.drawAfter+" sec</p></div>";
+  h+="<div class=\"stat\"><p>Tuning effort</p><p class=\"big\">"+r.effort+" days</p><p>"+r.weeks1+" weeks for one person, "+r.weeks2+" for a team of two</p></div>";
+  h+="</div>";
+  h+="<h3>Where the score comes from</h3>";
+  h+="<table><tr><th>Area</th><th class=\"num\">Score</th></tr>";
+  h+="<tr><td>Instances (shared pool, warm minimums, dedicated services)</td><td class=\"num\">"+r.instances+" / 25</td></tr>";
+  h+="<tr><td>Map content (cache, scales, layers, symbology, queries)</td><td class=\"num\">"+r.mapScore+" / 30</td></tr>";
+  h+="<tr><td>Data (indexes, location, joins)</td><td class=\"num\">"+r.dataScore+" / 25</td></tr>";
+  h+="<tr><td>Evidence (logs, statistics, measured draw time)</td><td class=\"num\">"+r.evidence+" / 20</td></tr></table>";
+  h+="<h3>Instance recommendation</h3>";
+  h+="<p>Keep the shared pool as the default for map and image services, and size it to the machine: <b>"+r.sharedRec+" shared instances per machine</b> on a "+inp.cores+"-core machine is the planning rule this page uses. Give the busiest service a minimum of <b>1 instance</b> so its first user does not wait for a cold start, and keep dedicated instances for the one or two services that earn them with constant or compute-intensive requests. Setting the minimum equal to the maximum on a dedicated service keeps it always warm, at the cost of the memory it holds.</p>";
+  if(r.top3.length){
+    h+="<h3>The three fixes that matter most</h3><ul>";
+    for(var i=0;i<r.top3.length;i++){h+="<li><b>"+r.top3[i].points+" points:</b> "+r.top3[i].fix+"</li>";}
+    h+="</ul>";
+  } else {
+    h+="<h3>The three fixes that matter most</h3><p>Nothing left to fix on this page. The remaining work is proving it: measure the draw time on the users' network and keep the baseline for the next time someone says it feels slow.</p>";
+  }
+  if(r.fixes.length){
+    h+="<h3>Every gap, in order</h3><table><tr><th>Fix</th><th class=\"num\">Points</th></tr>";
+    var sorted=r.fixes.slice().sort(function(a,b){return b.points-a.points;});
+    for(var j=0;j<sorted.length;j++){h+="<tr><td>"+sorted[j].fix+"</td><td class=\"num\">"+sorted[j].points+"</td></tr>";}
+    h+="</table>";
+  }
+  h+="<h3>The plan</h3><table><tr><th>Phase</th><th class=\"num\">Days</th><th>What happens</th></tr>";
+  for(var k=0;k<r.phases.length;k++){h+="<tr><td>"+r.phases[k].name+"</td><td class=\"num\">"+r.phases[k].days+"</td><td>"+r.phases[k].what+"</td></tr>";}
+  h+="</table>";
+  h+="<h3>Checklist</h3><ul>";
+  h+="<li>Measure the draw time with a stopwatch and write it down.</li>";
+  h+="<li>Read the Server Manager logs for the slow service and note the slowest layer.</li>";
+  h+="<li>Check the service statistics for the busiest week.</li>";
+  h+="<li>Cache the map if the data changes monthly or less often.</li>";
+  h+="<li>Turn on scale-dependent rendering and trim the map toward 40 layers.</li>";
+  h+="<li>Add the missing attribute and spatial indexes.</li>";
+  h+="<li>Size the shared pool, warm the busiest service, and set quiet services to min 0.</li>";
+  h+="<li>Move the data next to the server if it sits on a network share.</li>";
+  h+="<li>Change one thing at a time and measure after each change.</li>";
+  h+="<li>Keep the before and after numbers: they are the proof the tuning worked.</li>";
+  h+="</ul>";
+  h+="<h3>What to do next</h3>";
+  h+="<p>Email <a href=\"mailto:gjanaki360@gmail.com?subject=ArcGIS%20Enterprise%20performance%20tuning\">Janaki</a> with the symptom, the "+r.score+" score, and the top fix from this page, or <a href=\"https://janakigattu.github.io/#book\">book a session</a> and bring the draw time you measured.</p>";
+  document.getElementById("resultBody").innerHTML=h;
+  document.getElementById("result").hidden=false;
+}
+
+document.getElementById("planBtn").addEventListener("click",render);
+document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+var presetBtns=document.querySelectorAll(".preset");
+for(var i=0;i<presetBtns.length;i++){presetBtns[i].addEventListener("click",function(){applyPreset(this.getAttribute("data-preset"));});}
+render();
+</script>
+</body>
+</html>
