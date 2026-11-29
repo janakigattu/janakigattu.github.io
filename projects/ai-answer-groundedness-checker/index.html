@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Answer Groundedness Checker: test every claim in an assistant's answer against its source, by Janaki Gattu</title>
+<meta name="description" content="A working AI Answer Groundedness Checker by Janaki Gattu. Paste the source passages and the assistant's answer, and get every checkable claim tested line by line: the numbers, the dates, the names, and the quotes. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:10px 12px;margin-top:4px;min-height:130px;resize:vertical;line-height:1.55}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.field,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Answer Groundedness Checker</h1>
+  <p class="lede">An assistant that answers from your documents is only trustworthy when the answer actually comes from the documents. Paste the passages and the answer, and this checker tests <b>every checkable claim in it: the numbers, the dates, the names, and the quoted phrases</b>. Anything it cannot find in the source is flagged, line by line.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you paste is sent or stored. The checker matches text, it does not understand meaning. A passing check does not prove the answer is right, only that every checkable claim appears in the source. A number the assistant worked out itself will show as not found, and needs a human check.</p>
+</header>
+<main>
+  <h2>Start with a preset, or paste your own</h2>
+  <p class="secnote">Three answers to the same source passage about the ArcGIS Enterprise 12.0 upgrade. One is clean, one invents numbers, one invents a citation. Pick one to see how the check changes.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="clean">Clean answer<small>Every claim comes from the passage. 100 out of 100, trust it.</small></button>
+    <button class="pick" type="button" data-preset="invented">Invented numbers<small>The same answer, plus 14 hours and $4,200 that the passage never says. 60 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="citation">Hallucinated citation<small>A 2023 Migration Guide that does not exist, and a version the passage never lists. 43 out of 100.</small></button>
+  </div>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+
+  <h2>1. The source passages</h2>
+  <p class="secnote">The passages the assistant was given, word for word. Not a summary of them. The checker can only test against what is pasted here.</p>
+  <div class="field">
+    <label for="source">Source passages</label>
+    <textarea id="source">ArcGIS Enterprise 12.0 supports a direct upgrade from 11.0, 11.1, 11.2, 11.3, 11.4, and 11.5. Scene layer caches must be migrated at 11.5. If the 11.5 step is skipped, the caches are deleted. Web AppBuilder is retired at 12.0, so rebuild those apps in Experience Builder. Upgrades run in component order: Portal first, then the Web Adaptor for Portal, then the hosting server, then the Web Adaptor for Server, then the data store.</textarea>
+  </div>
+
+  <h2>2. The assistant's answer</h2>
+  <p class="secnote">The answer exactly as the assistant gave it, with nothing added. The checker pulls the checkable claims out of it.</p>
+  <div class="field">
+    <label for="answer">Assistant's answer</label>
+    <textarea id="answer">You can upgrade directly to 12.0 from 11.3. Migrate your scene layer caches at 11.5 first, because skipping 11.5 deletes the caches. Web AppBuilder is retired at 12.0, so rebuild those apps in Experience Builder before you upgrade. Run Portal first, then the hosting server.</textarea>
+  </div>
+
+  <div>
+    <button class="runbtn" type="button" id="runBtn">Check my answer</button>
+    <button class="printbtn" type="button" id="printBtn">Print the check</button>
+  </div>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the check works, in four steps</h3>
+    <ol>
+      <li><b>Paste the source passages.</b> The passages the assistant was given, word for word. The checker can only test against what is pasted here.</li>
+      <li><b>Paste the answer.</b> Exactly as the assistant gave it, with nothing added.</li>
+      <li><b>The checker pulls out every checkable claim.</b> Numbers, dates, quoted phrases, and names. General language has nothing to test, so it is not counted.</li>
+      <li><b>Each claim is tested against the source.</b> Grounded means the source says it, and the matching line is shown. Not found means the source does not say it, and the claim is flagged with the fix.</li>
+    </ol>
+    <h3 style="margin-top:22px">What a production version adds</h3>
+    <ol>
+      <li><b>Real claim extraction.</b> A language model pulls the claims out, so paraphrases and implied claims are tested too, not just exact matches.</li>
+      <li><b>Meaning-based matching.</b> Embeddings match a claim to the passage that means the same thing, even when the words differ.</li>
+      <li><b>A document store.</b> The checker reads the source documents itself, instead of asking you to paste them.</li>
+      <li><b>A log of every check.</b> Each answer, its score, and its flagged claims, kept for audit and for the next eval run.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: Janaki Gattu, <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/" target="_blank" rel="noopener">Harness Engineering: The Discipline That Separates Production AI From a Demo</a> (LinkedIn, 24 Nov 2026). On this site: the <a href="https://janakigattu.github.io/projects/document-grounded-ai-assistant-demo/">Document-Grounded AI Assistant Demo</a> shows what grounded answers look like, the <a href="https://janakigattu.github.io/projects/ai-agent-eval-harness/">AI Agent Eval Harness</a> grades a whole assistant, the <a href="https://janakigattu.github.io/projects/document-readiness-checker-for-ai-assistants/">Document Readiness Checker for AI Assistants</a> checks whether the documents are fit to answer from, and the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a> holds the upgrade facts used in the presets, from Esri's published direct-upgrade table.</p>
+  </div>
+</main>
+<footer>
+  <h2>An answer you cannot trust, or a score you want checked?</h2>
+  <p>Email Janaki Gattu with the answer and the score from this checker. She will tell you whether the flagged claims are real inventions, and what the assistant needs before it goes back live.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Groundedness%20check">Email Janaki about the answer &rarr;</a>
+</footer>
+</div>
+<script>
+function norm(s){return String(s).toLowerCase().replace(/\s+/g,' ').trim();}
+function extractNumbers(text){
+  var out=[];var re=/\b\d[\d,]*(?:\.\d+)?\b/g;var m;
+  while((m=re.exec(text))!==null){
+    out.push({text:m[0],value:parseFloat(m[0].replace(/,/g,'')),start:m.index,end:m.index+m[0].length});
+  }
+  return out;
+}
+var MONTHS='January|February|March|April|May|June|July|August|September|October|November|December';
+var STOP=['The','This','That','It','In','On','For','With','From','A','An','At','By','To','Of','And','But','If','When','While','After','Before','During','Each','Every','All','No','Not','Yes','One','Two','First','Second','Next','Then','Now','Here','There','What','Which','Who','How','Why','Where','Use','Run','Check','Build','Start','Keep','Make','Take','Read','See','Note','Example','Please','You','We'];
+
+function extractClaims(answer){
+  var claims=[];
+  function overlaps(s,e){for(var i=0;i<claims.length;i++){if(s<claims[i].end&&e>claims[i].start)return true;}return false;}
+  function add(text,type,start,end){if(!overlaps(start,end)){claims.push({text:text,type:type,start:start,end:end});}}
+  var m,re;
+  re=/"([^"]{2,120})"/g;
+  while((m=re.exec(answer))!==null){add(m[1],'Quoted phrase',m.index,m.index+m[0].length);}
+  re=new RegExp('\\b('+MONTHS+')\\s+\\d{1,2},?\\s+\\d{4}\\b','gi');
+  while((m=re.exec(answer))!==null){add(m[0],'Date',m.index,m.index+m[0].length);}
+  re=new RegExp('\\b('+MONTHS+')\\s+\\d{4}\\b','gi');
+  while((m=re.exec(answer))!==null){add(m[0],'Date',m.index,m.index+m[0].length);}
+  re=/\b(?:19|20)\d{2}\b/g;
+  while((m=re.exec(answer))!==null){add(m[0],'Date',m.index,m.index+m[0].length);}
+  re=/\b\d[\d,]*(?:\.\d+)?\b/g;
+  while((m=re.exec(answer))!==null){add(m[0],'Number',m.index,m.index+m[0].length);}
+  re=/\b[A-Z][a-zA-Z]*(?:\s+[A-Z][a-zA-Z]*)+\b/g;
+  while((m=re.exec(answer))!==null){
+    var first=m[0].split(/\s+/)[0];
+    if(STOP.indexOf(first)>=0){continue;}
+    add(m[0],'Name',m.index,m.index+m[0].length);
+  }
+  claims.sort(function(a,b){return a.start-b.start;});
+  var seen={};var out=[];
+  var i;
+  for(i=0;i<claims.length;i++){
+    var key=claims[i].type==='Number'?'n:'+parseFloat(claims[i].text.replace(/,/g,'')):claims[i].type+':'+norm(claims[i].text);
+    if(seen[key]){continue;}
+    seen[key]=true;
+    out.push(claims[i]);
+  }
+  return out;
+}
+function splitSentences(src){
+  var parts=src.split(/\. (?=[A-Z])/);
+  var out=[];
+  for(var i=0;i<parts.length;i++){
+    var p=parts[i].trim();
+    if(!p){continue;}
+    if(i<parts.length-1){p+='.';}
+    out.push(p);
+  }
+  return out.length?out:[src.trim()];
+}
+var FIX_TEXT={
+  'Number':'Numbers are the most common invention. Ask the assistant which passage this came from, and check the source yourself before you act on it.',
+  'Date':'Dates are easy to invent and hard to spot. Check the source for this date before you act on it.',
+  'Name':'This name does not appear in the source. Ask the assistant which document it came from.',
+  'Quoted phrase':'A quote the source never says. Ask for the passage, word for word, before you repeat it.'
+};
+function checkAnswer(source,answer){
+  var claims=extractClaims(answer);
+  var sNorm=norm(source);
+  var sentences=splitSentences(source);
+  var results=[];
+  var i,j;
+  for(i=0;i<claims.length;i++){
+    var c=claims[i];var grounded=false;var evidence='';
+    if(c.type==='Number'){
+      var v=parseFloat(c.text.replace(/,/g,''));
+      for(j=0;j<sentences.length;j++){
+        var nums=extractNumbers(sentences[j]);
+        for(var k=0;k<nums.length;k++){
+          if(Math.abs(nums[k].value-v)<1e-9){grounded=true;evidence=sentences[j];break;}
+        }
+        if(grounded){break;}
+      }
+    }else{
+      if(sNorm.indexOf(norm(c.text))>=0){
+        grounded=true;
+        for(j=0;j<sentences.length;j++){
+          if(norm(sentences[j]).indexOf(norm(c.text))>=0){evidence=sentences[j];break;}
+        }
+      }
+    }
+    results.push({text:c.text,type:c.type,grounded:grounded,evidence:evidence});
+  }
+  var g=0;
+  for(i=0;i<results.length;i++){if(results[i].grounded){g++;}}
+  var total=results.length;
+  var score=total?Math.round(g/total*100):null;
+  var verdict;
+  if(score===null){verdict='none';}
+  else if(score>=90){verdict='trust';}
+  else if(score>=60){verdict='check';}
+  else{verdict='reject';}
+  var fixes=[];
+  for(i=0;i<results.length;i++){
+    if(!results[i].grounded){
+      fixes.push({text:results[i].text,type:results[i].type,fix:FIX_TEXT[results[i].type]||'Ask the assistant which passage this came from.'});
+    }
+  }
+  return {total:total,grounded:g,score:score,verdict:verdict,claims:results,fixes:fixes};
+}
+
+var SOURCE_TEXT='ArcGIS Enterprise 12.0 supports a direct upgrade from 11.0, 11.1, 11.2, 11.3, 11.4, and 11.5. Scene layer caches must be migrated at 11.5. If the 11.5 step is skipped, the caches are deleted. Web AppBuilder is retired at 12.0, so rebuild those apps in Experience Builder. Upgrades run in component order: Portal first, then the Web Adaptor for Portal, then the hosting server, then the Web Adaptor for Server, then the data store.';
+var PRESETS={
+  clean:{source:SOURCE_TEXT,answer:'You can upgrade directly to 12.0 from 11.3. Migrate your scene layer caches at 11.5 first, because skipping 11.5 deletes the caches. Web AppBuilder is retired at 12.0, so rebuild those apps in Experience Builder before you upgrade. Run Portal first, then the hosting server.'},
+  invented:{source:SOURCE_TEXT,answer:'You can upgrade directly to 12.0 from 11.3. The upgrade takes 14 hours and costs $4,200 in licences. Migrate your scene layer caches at 11.5 first.'},
+  citation:{source:SOURCE_TEXT,answer:'The 2023 Migration Guide says you can upgrade directly to 12.0 from 10.9. The guide also says Web AppBuilder was retired in 11.0, and the upgrade takes 6 hours.'}
+};
+
+if(typeof document!=='undefined'){
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+  function verdictText(v){
+    if(v==='trust')return ['green','Trust it, with the usual spot check','Every checkable claim in the answer appears in the source. Read it once yourself before you act on it, the way you would any answer.'];
+    if(v==='check')return ['amber','Check the flagged lines first','Most of the answer is grounded, but some claims are not in the source. Resolve every flagged line before you act on it.'];
+    if(v==='reject')return ['red','Do not use this answer','Too much of the answer is not in the source. Send it back to the assistant with the flagged claims, and do not act on it.'];
+    return ['amber','No checkable claims','This answer has no numbers, dates, names, or quotes to test. Ask the assistant for specifics, or the checker has nothing to work with.'];
+  }
+  function render(){
+    var source=document.getElementById('source').value;
+    var answer=document.getElementById('answer').value;
+    var msg=document.getElementById('msg');
+    var box=document.getElementById('results');
+    if(!source.trim()||!answer.trim()){
+      msg.textContent='Paste the source passages and the answer first.';
+      box.innerHTML='';
+      return;
+    }
+    var r=checkAnswer(source,answer);
+    var vt=verdictText(r.verdict);
+    var html='';
+    if(r.score===null){
+      html+='<div class="scorecard"><p class="verdict '+vt[0]+'">'+vt[1]+'</p><p>'+vt[2]+'</p></div>';
+      msg.textContent='No checkable claims in this answer.';
+    }else{
+      html+='<div class="scorecard"><p>Groundedness score</p><p style="font-size:2.2rem;font-weight:800;color:#f5f5f5">'+r.score+' / 100</p><p class="verdict '+vt[0]+'">'+vt[1]+'</p><p>'+vt[2]+'</p>';
+      html+='<p><b>'+r.grounded+' of '+r.total+' claims</b> found in the source.</p></div>';
+      html+='<div class="card"><h3>Claim by claim</h3><table><tr><th>Claim</th><th>Type</th><th>Verdict</th><th>Source line</th></tr>';
+      var i;
+      for(i=0;i<r.claims.length;i++){
+        var c=r.claims[i];
+        html+='<tr><td><b>'+esc(c.text)+'</b></td><td>'+esc(c.type)+'</td><td>'+(c.grounded?'<span class="pill green">Grounded</span>':'<span class="pill red">Not found</span>')+'</td><td>'+(c.grounded?esc(c.evidence):'Not in the source.')+'</td></tr>';
+      }
+      html+='</table></div>';
+      if(r.fixes.length){
+        html+='<div class="card crit"><h3>The flagged claims</h3><table><tr><th>Claim</th><th>Fix</th></tr>';
+        var top=r.fixes.slice(0,3);
+        for(i=0;i<top.length;i++){html+='<tr><td><b>'+esc(top[i].text)+'</b> ('+esc(top[i].type)+')</td><td>'+esc(top[i].fix)+'</td></tr>';}
+        html+='</table><p>'+r.fixes.length+' flagged claim(s) in total. The table shows the three that matter most.</p></div>';
+      }
+      html+='<div class="card"><h3>Checklist: print this and work through it</h3><ul class="checklist">';
+      var items=['Paste the exact passages the assistant was given, not a summary of them','Paste the answer exactly as the assistant gave it, with nothing added','Read every flagged claim and ask the assistant which passage it came from','Check every flagged number against the source yourself','Check every flagged date against the source yourself','Check every flagged name: is it in the source, or did the assistant invent it?','Check every flagged quote word for word against the source','Treat a number the assistant worked out as ungrounded until you check the working','Re-run the check after the assistant corrects the answer','Do not act on an answer below 60 until every flagged claim is resolved'];
+      for(i=0;i<items.length;i++){html+='<li><input type="checkbox"><span>'+esc(items[i])+'</span></li>';}
+      html+='</ul></div>';
+      msg.textContent=r.score+' / 100, '+vt[1]+'. '+r.grounded+' of '+r.total+' claims grounded.';
+    }
+    box.innerHTML=html;
+    box.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function applyPreset(name){
+    var p=PRESETS[name];if(!p)return;
+    document.getElementById('source').value=p.source;
+    document.getElementById('answer').value=p.answer;
+    var btns=document.querySelectorAll('.pick[data-preset]');
+    for(var i=0;i<btns.length;i++){btns[i].classList.toggle('active',btns[i].getAttribute('data-preset')===name);}
+    render();
+  }
+  document.getElementById('runBtn').addEventListener('click',render);
+  document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    document.getElementById('source').value='';
+    document.getElementById('answer').value='';
+    document.getElementById('results').innerHTML='';
+    document.getElementById('msg').textContent='';
+    var btns=document.querySelectorAll('.pick[data-preset]');
+    for(var i=0;i<btns.length;i++){btns[i].classList.remove('active');}
+  });
+  var presetBtns=document.querySelectorAll('.pick[data-preset]');
+  for(var q=0;q<presetBtns.length;q++){
+    presetBtns[q].addEventListener('click',function(){applyPreset(this.getAttribute('data-preset'));});
+  }
+}
+</script>
+</body>
+</html>
