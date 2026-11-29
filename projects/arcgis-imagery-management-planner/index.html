@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Imagery Management Planner: a working planner by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Imagery Management Planner by Janaki Gattu. Describe your imagery collection and get the right serving pattern, the storage to plan for, the effort in person-days, and a build checklist. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;margin-bottom:16px}
+  .card h2{font-size:1.35rem;margin-bottom:6px}
+  .card h3{font-size:1.1rem;margin:20px 0 8px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  label{display:block;font-weight:700;margin:18px 0 6px}
+  label span{color:var(--faint);font-weight:400}
+  input[type=number],select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:1rem;padding:12px 14px}
+  input[type=number]:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .opts{display:flex;flex-wrap:wrap;gap:10px}
+  .opt{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);font-size:.95rem;cursor:pointer;font-weight:600}
+  .opt[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+  .checks{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  .check{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+  .check input{margin-top:4px;accent-color:var(--accent)}
+  .check span{color:#d4d4d4;font-size:.98rem}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;background:var(--accent);color:#052e16;border:0;cursor:pointer}
+  .btn-outline{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;border:1px solid #525252;color:var(--text);margin-left:10px;background:none;cursor:pointer}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+  .preset{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);font-size:.95rem;cursor:pointer;font-weight:600}
+  .preset:hover{border-color:var(--accent)}
+  .result{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
+  .score{font-size:3rem;font-weight:800;line-height:1;color:var(--accent)}
+  .score.red{color:var(--red)}
+  .score.amber{color:var(--amber)}
+  .result h2{font-size:1.4rem;margin:10px 0}
+  .result h3{margin:22px 0 8px;font-size:1.1rem}
+  .result p{color:var(--muted)}
+  .result ul{margin-left:20px;color:#d4d4d4}
+  .result li{margin-bottom:6px}
+  .pill{display:inline-block;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+  .pill.green{background:#14532d;color:#bbf7d0}
+  .pill.amber{background:#451a03;color:#fde68a}
+  .pill.red{background:#450a0a;color:#fecaca}
+  table{width:100%;border-collapse:collapse;margin:10px 0;color:#d4d4d4;font-size:.95rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td.num,th.num{text-align:right}
+  .big{font-size:1.6rem;font-weight:800;color:var(--text)}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat p{font-size:.9rem;color:var(--muted)}
+  .stat .big{font-size:1.5rem}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--faint);font-size:.92rem}
+  footer a{color:var(--muted);text-decoration:none}
+  @media print{header .back,.btn,.btn-outline,.presets,#formcard{display:none!important}body{background:#fff;color:#000}.result,.card{background:#fff;border-color:#999}.score{color:#000}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu&rsquo;s portfolio</a>
+    <p class="eyebrow">Working planner &middot; Live demo</p>
+    <h1>ArcGIS Imagery Management Planner</h1>
+    <p class="lede">Imagery is the heaviest data most GIS teams own, and the easiest to serve badly. <b>The wrong service type turns a fast basemap into a slow download, or locks the bands your analysts need behind a three-band picture.</b> This planner picks the serving pattern, sizes the storage, and prices the build before you publish a single scene.</p>
+    <p class="honest"><b>How this planner works, honestly:</b> it runs entirely in your browser. There is no server, no API key, no account, and nothing you enter leaves this page. The serving pattern follows Esri&rsquo;s published imagery workflows, and the storage and effort figures are planning rules from practice, labelled as such, not Esri numbers. Every rate is shown on the page so you can check it.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="card" id="formcard">
+      <h2>Describe the collection</h2>
+      <p>Three presets below fill the form. Or enter your own numbers and press Plan my imagery.</p>
+      <div class="presets">
+        <button class="preset" type="button" data-preset="county">County aerial program</button>
+        <button class="preset" type="button" data-preset="city">Small city drone survey</button>
+        <button class="preset" type="button" data-preset="state">State satellite archive</button>
+        <button class="preset" type="button" data-preset="clear">Clear all</button>
+      </div>
+
+      <label>What kind of imagery is it?</label>
+      <div class="opts" id="typeopts">
+        <button class="opt" type="button" data-val="aerial" aria-pressed="true">Aerial orthophotos</button>
+        <button class="opt" type="button" data-val="satellite" aria-pressed="false">Satellite, medium resolution</button>
+        <button class="opt" type="button" data-val="drone" aria-pressed="false">Drone</button>
+      </div>
+
+      <label for="scenes">How many scenes or tiles in the collection?</label>
+      <input type="number" id="scenes" min="0" value="120">
+
+      <label for="scenesize">Average size of one scene, in GB <span>(a raw aerial tile is often 2 to 10 GB; a Sentinel-2 scene about 1 GB)</span></label>
+      <input type="number" id="scenesize" min="0" step="0.1" value="8">
+
+      <label>How many bands does the imagery carry?</label>
+      <div class="opts" id="bandopts">
+        <button class="opt" type="button" data-val="3" aria-pressed="false">3 bands, 8-bit (RGB)</button>
+        <button class="opt" type="button" data-val="4" aria-pressed="true">4 bands (RGB plus near infrared)</button>
+        <button class="opt" type="button" data-val="8" aria-pressed="false">8 or more bands (multispectral)</button>
+      </div>
+
+      <label>How often does the collection refresh?</label>
+      <div class="opts" id="refreshopts">
+        <button class="opt" type="button" data-val="once" aria-pressed="false">Once, a fixed collection</button>
+        <button class="opt" type="button" data-val="yearly" aria-pressed="true">Yearly</button>
+        <button class="opt" type="button" data-val="quarterly" aria-pressed="false">Quarterly</button>
+        <button class="opt" type="button" data-val="monthly" aria-pressed="false">Monthly</button>
+      </div>
+
+      <label>What do people need to do with it?</label>
+      <div class="opts" id="needopts">
+        <button class="opt" type="button" data-val="visualize" aria-pressed="false">Look at it, as a basemap</button>
+        <button class="opt" type="button" data-val="analyse" aria-pressed="true">Analyse it, with all bands kept</button>
+        <button class="opt" type="button" data-val="dynamic" aria-pressed="false">Process it on the fly (NDVI, band combinations, mosaic rules)</button>
+      </div>
+
+      <label>Who uses it?</label>
+      <div class="opts" id="audienceopts">
+        <button class="opt" type="button" data-val="internal" aria-pressed="true">Internal staff</button>
+        <button class="opt" type="button" data-val="public" aria-pressed="false">The public</button>
+      </div>
+
+      <label>Where will it be hosted?</label>
+      <div class="opts" id="hostopts">
+        <button class="opt" type="button" data-val="enterprise" aria-pressed="true">ArcGIS Enterprise with Image Server</button>
+        <button class="opt" type="button" data-val="online" aria-pressed="false">ArcGIS Online</button>
+        <button class="opt" type="button" data-val="dedicated" aria-pressed="false">ArcGIS Image Dedicated</button>
+      </div>
+
+      <label>Ready checks <span>(tick what is already true)</span></label>
+      <div class="checks" id="checks">
+        <label class="check"><input type="checkbox" data-check="georef" checked><span>Imagery is georeferenced and orthorectified, or the vendor delivers it that way</span></label>
+        <label class="check"><input type="checkbox" data-check="metadata" checked><span>Every scene carries acquisition date, sensor, and resolution in its metadata</span></label>
+        <label class="check"><input type="checkbox" data-check="storage" checked><span>Storage is in place for the source imagery and the served copy</span></label>
+        <label class="check"><input type="checkbox" data-check="standards" checked><span>Mosaic dataset naming, raster types, and overviews are decided, not improvised per scene</span></label>
+        <label class="check"><input type="checkbox" data-check="licence" checked><span>ArcGIS Pro Standard or Advanced is available to create and edit mosaic datasets</span></label>
+      </div>
+
+      <p style="margin-top:24px"><button class="btn" id="planbtn" type="button">Plan my imagery</button>
+      <button class="btn-outline" id="printbtn" type="button">Print the plan</button></p>
+    </div>
+
+    <div class="result" id="result" style="display:none"></div>
+
+    <div class="card">
+      <h2>How the three serving patterns differ</h2>
+      <p>Esri publishes three workflows for cloud-based image management, and the mosaic dataset sits under all three. <b>The pattern is decided by what people need to do with the imagery, not by how much of it there is.</b></p>
+      <h3>Tile cache</h3>
+      <p>Preprocessed tiles in a fixed projection and scale. Fastest to view, and the right choice when people only need to look at the imagery, as a basemap. It is a three-band, 8-bit picture: the extra bands and the original pixel values are gone.</p>
+      <h3>Tiled imagery</h3>
+      <p>Imagery persisted in Cloud Raster Format and served as tiled imagery. All bands and bit depth survive, so analysts can run raster analysis on it, and it streams fast. This is the pattern when the bands matter but nobody needs on-the-fly processing.</p>
+      <h3>Dynamic image service</h3>
+      <p>The mosaic dataset served live, with raster functions, mosaic rules, and on-the-fly processing applied as the pixels are requested. Colour infrared and NDVI views, band combinations, and display order are all decided at request time. It needs ArcGIS Image Server in Enterprise, or ArcGIS Image Dedicated.</p>
+      <h3>Sources</h3>
+      <p><a href="https://doc.arcgis.com/en/imagery/workflows/best-practices/cloud-based-image-management-workflows.htm" target="_blank" rel="noopener">Common cloud-based image management workflows, Esri</a> &middot; <a href="https://doc.arcgis.com/en/imagery/workflows/standard-workflow/overview/overview-serving-imagery.htm" target="_blank" rel="noopener">Serving imagery, Esri</a> &middot; <a href="https://doc.arcgis.com/en/imagery/workflows/resources/managing-medium-resolution-satellite-data.htm" target="_blank" rel="noopener">Manage medium-resolution satellite imagery, Esri</a> &middot; <a href="https://doc.arcgis.com/en/imagery/workflows/resources/managing-high-resolution-satellite-imagery.htm" target="_blank" rel="noopener">Manage high-resolution satellite imagery, Esri</a></p>
+      <p style="margin-top:12px">Related tools on this portfolio: the <a href="../arcgis-enterprise-sizing-estimator/index.html">ArcGIS Enterprise Sizing Estimator</a> for the machines underneath the Image Server, the <a href="../arcgis-online-credit-estimator/index.html">ArcGIS Online Credit Estimator</a> if the imagery lives in ArcGIS Online, and the <a href="../gis-data-quality-scorecard/index.html">GIS Data Quality Scorecard</a> for the metadata behind the mosaic.</p>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Built by <a href="https://www.linkedin.com/in/janaki-gis-enterprise">Janaki Gattu</a>, Enterprise GIS Consultant. <a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a></p>
+    <p style="margin-top:8px">Storage and effort figures are planning rules from practice, not Esri numbers. Confirm the serving pattern against Esri&rsquo;s imagery workflows documentation before you build.</p>
+  </div>
+</footer>
+
+<script>
+const TYPE_LABEL={aerial:"Aerial orthophotos",satellite:"Satellite, medium resolution",drone:"Drone"};
+const NEED_LABEL={visualize:"Look at it, as a basemap",analyse:"Analyse it, with all bands kept",dynamic:"Process it on the fly"};
+const HOST_LABEL={enterprise:"ArcGIS Enterprise with Image Server",online:"ArcGIS Online",dedicated:"ArcGIS Image Dedicated"};
+const REFRESH_LABEL={once:"Once, a fixed collection",yearly:"Yearly",quarterly:"Quarterly",monthly:"Monthly"};
+const CHECKS=[
+ {id:"georef",label:"Imagery is georeferenced and orthorectified",fix:"Confirm the vendor delivers orthorectified scenes, or budget the orthorectification step before the first mosaic is built."},
+ {id:"metadata",label:"Every scene carries acquisition date, sensor, and resolution",fix:"Write the metadata fields into the mosaic dataset first, and reject any delivery that arrives without them."},
+ {id:"storage",label:"Storage is in place for the source and the served copy",fix:"Size the storage from the served total on this page, and get it provisioned before the build starts."},
+ {id:"standards",label:"Mosaic dataset naming, raster types, and overviews are decided",fix:"Decide the raster type per collection and the overview levels now; a mosaic built scene by scene is a cleanup job later."},
+ {id:"licence",label:"ArcGIS Pro Standard or Advanced is available",fix:"Mosaic datasets are created and edited in ArcGIS Pro Standard or Advanced. Confirm the licence before the build is scheduled."}
+];
+const PER_SCENE={aerial:0.1,satellite:0.05,drone:0.2};
+const REFRESH_DAYS={once:0,yearly:1,quarterly:3,monthly:8};
+const PATTERN_BASE={"Tile cache":3,"Tiled imagery":4,"Dynamic image service":5};
+const CACHE_FACTOR={"Tile cache":2.5,"Tiled imagery":1.2,"Dynamic image service":1.15};
+
+function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function sel(group){const b=document.querySelector("#"+group+" .opt[aria-pressed=true]");return b?b.dataset.val:null;}
+function checkedIds(){return Array.from(document.querySelectorAll("#checks input:checked")).map(i=>i.dataset.check);}
+
+function pickPattern(need,bands,host){
+  if(need==="dynamic")return {pattern:"Dynamic image service",reasons:["You asked for on-the-fly processing: NDVI, band combinations, and mosaic rules are decided at request time, and only a dynamic image service does that.","The mosaic dataset is served live, so new scenes appear as soon as they are added to the mosaic."]};
+  if(need==="analyse")return {pattern:"Tiled imagery",reasons:["You asked for analysis with all bands kept. Tiled imagery is persisted in Cloud Raster Format, so every band and the original bit depth survive, and raster analysis still runs on it.","It streams as fast as a tile cache, without giving up the pixel values."]};
+  if(bands>3)return {pattern:"Tiled imagery",reasons:["You only need to look at the imagery, but it carries more than three bands. A tile cache is a three-band, 8-bit picture, so the extra bands would be lost.","Tiled imagery keeps every band and still streams fast, so the bands are there when someone needs them."]};
+  return {pattern:"Tile cache",reasons:["You only need to look at the imagery, and it is three-band, 8-bit. A tile cache is the fastest way to serve that, and it is the pattern Esri uses for its own basemaps.","Preprocessed tiles mean no server work at view time, so the map stays fast even with many users."]};
+}
+
+function compute(inp){
+  const raw=inp.scenes*inp.sceneSize;
+  const pick=pickPattern(inp.need,inp.bands,inp.host);
+  const factor=CACHE_FACTOR[pick.pattern];
+  const served=raw*factor;
+  const total=raw+served;
+  const unchecked=CHECKS.filter(c=>!inp.checked.includes(c.id));
+  const mosaic=2+0.02*inp.scenes;
+  let processing=inp.scenes*PER_SCENE[inp.type];
+  if(processing>40)processing=40;
+  const effort=PATTERN_BASE[pick.pattern]+mosaic+processing+REFRESH_DAYS[inp.refresh]+unchecked.length*1;
+  const effortDays=Math.round(effort*10)/10;
+  let score=100-12*unchecked.length;
+  const flags=[];
+  if(inp.need==="dynamic"&&inp.host==="online"){
+    score-=10;
+    flags.push({label:"Dynamic processing on ArcGIS Online",fix:"A dynamic image service needs ArcGIS Image Server in Enterprise, or ArcGIS Image Dedicated. ArcGIS Online serves tiled imagery. Add Image Dedicated, or change the hosting to Enterprise with Image Server."});
+  }
+  if(inp.type==="drone"&&inp.refresh==="monthly"){
+    flags.push({label:"Monthly drone refresh",fix:"Drone collections grow fast. Make the refresh a repeatable job with the same mosaic dataset and raster type, or the collection becomes a set of one-off folders."});
+  }
+  if(inp.host==="online"&&inp.audience==="public"){
+    flags.push({label:"Public imagery on ArcGIS Online",fix:"A tiled imagery layer can be shared publicly, and the credits for storage and tile generation belong in the ArcGIS Online credit plan. Check the credit estimator before you publish."});
+  }
+  if(score<0)score=0;
+  const verdict=score>=85?"Ready to build":score>=60?"Build after the prep":"Decide the scope first";
+  const phases=[
+    {name:"Scope and standards",pct:15},
+    {name:"Build the mosaic dataset",pct:25},
+    {name:"Process and load the imagery",pct:35},
+    {name:"Publish and test the service",pct:15},
+    {name:"Handover and refresh schedule",pct:10}
+  ];
+  let used=0;
+  const phaseRows=phases.map((p,i)=>{
+    let d=Math.round(effortDays*p.pct/100*10)/10;
+    if(i===phases.length-1)d=Math.round((effortDays-used)*10)/10;
+    used+=d;
+    return {name:p.name,days:d};
+  });
+  const weeksOne=Math.max(1,Math.ceil(effortDays/5));
+  const weeksTwo=Math.max(1,Math.ceil(effortDays/10));
+  return {raw,served,total,pattern:pick.pattern,reasons:pick.reasons,effortDays,score,verdict,unchecked,flags,phaseRows,weeksOne,weeksTwo};
+}
+
+function fmt(n){return n.toLocaleString("en-US",{maximumFractionDigits:1});}
+
+function render(){
+  const inp={type:sel("typeopts"),scenes:num("scenes"),sceneSize:num("scenesize"),bands:parseInt(sel("bandopts"),10),refresh:sel("refreshopts"),need:sel("needopts"),audience:sel("audienceopts"),host:sel("hostopts"),checked:checkedIds()};
+  const r=compute(inp);
+  const pill=r.score>=85?"green":r.score>=60?"amber":"red";
+  const gaps=r.unchecked.map(c=>"<li><b>"+c.label+" not confirmed.</b> "+c.fix+"</li>").join("");
+  const flagRows=r.flags.map(f=>"<li><b>"+f.label+".</b> "+f.fix+"</li>").join("");
+  const phaseRows=r.phaseRows.map(p=>"<tr><td>"+p.name+"</td><td class=\"num\">"+fmt(p.days)+" days</td></tr>").join("");
+  const checklist=[
+    "Confirm the serving pattern on this page against Esri&rsquo;s imagery workflows documentation.",
+    "Create the mosaic dataset in ArcGIS Pro with the raster type for this collection ("+TYPE_LABEL[inp.type]+").",
+    "Load every scene with its acquisition date, sensor, and resolution in the metadata.",
+    "Build overviews so the mosaic draws fast at small scales.",
+    "Publish the "+r.pattern.toLowerCase()+" and test it at the scales your users actually work at.",
+    "Check the band combinations and raster functions your users need, on the published service, not on the source files.",
+    "Confirm the storage: "+fmt(r.total)+" GB planned for source plus served copy.",
+    "Set the refresh job ("+REFRESH_LABEL[inp.refresh].toLowerCase()+") as a repeatable step, with the same raster type every time.",
+    "Decide who can see the service and who can add scenes to the mosaic.",
+    "Hand over the mosaic dataset, the service URL, and the refresh schedule to the team that owns it."
+  ].map(c=>"<li>"+c+"</li>").join("");
+  document.getElementById("result").innerHTML=
+    "<p><span class=\"pill "+pill+"\">"+r.verdict+"</span></p>"+
+    "<p class=\"score "+(r.score>=85?"":r.score>=60?"amber":"red")+"\">"+r.score+"<span style=\"font-size:1.2rem;color:var(--muted)\"> / 100</span></p>"+
+    "<h2>"+r.pattern+" is the pattern for this collection</h2>"+
+    "<p>"+TYPE_LABEL[inp.type]+", "+fmt(inp.scenes)+" scenes, "+fmt(inp.sceneSize)+" GB a scene, "+inp.bands+" bands, refreshed "+REFRESH_LABEL[inp.refresh].toLowerCase()+", hosted on "+HOST_LABEL[inp.host]+".</p>"+
+    "<ul>"+r.reasons.map(x=>"<li>"+x+"</li>").join("")+"</ul>"+
+    "<div class=\"grid3\">"+
+    "<div class=\"stat\"><p>Source imagery</p><p class=\"big\">"+fmt(r.raw)+" GB</p></div>"+
+    "<div class=\"stat\"><p>Served copy ("+r.pattern.toLowerCase()+")</p><p class=\"big\">"+fmt(r.served)+" GB</p></div>"+
+    "<div class=\"stat\"><p>Plan for, in total</p><p class=\"big\">"+fmt(r.total)+" GB</p></div>"+
+    "<div class=\"stat\"><p>Build effort</p><p class=\"big\">"+fmt(r.effortDays)+" days</p></div>"+
+    "<div class=\"stat\"><p>One person</p><p class=\"big\">"+r.weeksOne+" week"+(r.weeksOne>1?"s":"")+"</p></div>"+
+    "<div class=\"stat\"><p>Team of two</p><p class=\"big\">"+r.weeksTwo+" week"+(r.weeksTwo>1?"s":"")+"</p></div>"+
+    "</div>"+
+    (r.flags.length?"<h3>Flags that set the schedule</h3><ul>"+flagRows+"</ul>":"")+
+    (r.unchecked.length?"<h3>Gaps to close before the build</h3><ul>"+gaps+"</ul>":"<h3>Gaps to close before the build</h3><p>None. Every ready check is confirmed.</p>")+
+    "<h3>Five phases, sized to the estimate</h3><table><tr><th>Phase</th><th class=\"num\">Effort</th></tr>"+phaseRows+"<tr><td><b>Total</b></td><td class=\"num\"><b>"+fmt(r.effortDays)+" days</b></td></tr></table>"+
+    "<h3>Build checklist</h3><ul>"+checklist+"</ul>"+
+    "<p class=\"cta\" style=\"margin-top:24px\">Plan the imagery with someone who has run the collections: email <a href=\"mailto:gjanaki360@gmail.com?subject=Imagery%20management%20plan&body=Collection%3A%20"+encodeURIComponent(TYPE_LABEL[inp.type])+"%2C%20"+inp.scenes+"%20scenes%0APattern%3A%20"+encodeURIComponent(r.pattern)+"%0AStorage%3A%20"+fmt(r.total)+"%20GB%0AEffort%3A%20"+fmt(r.effortDays)+"%20days\">Janaki Gattu</a> with the collection type, the pattern, and the storage total, or <a href=\"https://janakigattu.github.io/#book\">book a session</a>.</p>";
+  document.getElementById("result").style.display="block";
+  document.getElementById("result").scrollIntoView({behavior:"smooth"});
+}
+
+document.querySelectorAll(".opts").forEach(group=>{
+  group.addEventListener("click",e=>{
+    const b=e.target.closest(".opt");if(!b)return;
+    group.querySelectorAll(".opt").forEach(o=>o.setAttribute("aria-pressed","false"));
+    b.setAttribute("aria-pressed","true");
+  });
+});
+const PRESETS={
+  county:{type:"aerial",scenes:120,sceneSize:8,bands:"4",refresh:"yearly",need:"analyse",audience:"internal",host:"enterprise",checked:["georef","metadata","storage","standards","licence"]},
+  city:{type:"drone",scenes:40,sceneSize:2,bands:"3",refresh:"quarterly",need:"visualize",audience:"public",host:"online",checked:["georef","storage","standards","licence"]},
+  state:{type:"satellite",scenes:600,sceneSize:1.5,bands:"8",refresh:"monthly",need:"dynamic",audience:"internal",host:"enterprise",checked:["georef","storage"]}
+};
+function setOpt(group,val){document.querySelectorAll("#"+group+" .opt").forEach(o=>o.setAttribute("aria-pressed",o.dataset.val===String(val)?"true":"false"));}
+function applyPreset(p){
+  setOpt("typeopts",p.type);setOpt("bandopts",p.bands);setOpt("refreshopts",p.refresh);setOpt("needopts",p.need);setOpt("audienceopts",p.audience);setOpt("hostopts",p.host);
+  document.getElementById("scenes").value=p.scenes;
+  document.getElementById("scenesize").value=p.sceneSize;
+  document.querySelectorAll("#checks input").forEach(i=>{i.checked=p.checked.includes(i.dataset.check);});
+  render();
+}
+document.querySelectorAll(".preset").forEach(b=>{
+  b.addEventListener("click",()=>{
+    if(b.dataset.preset==="clear"){
+      setOpt("typeopts","aerial");setOpt("bandopts","3");setOpt("refreshopts","once");setOpt("needopts","visualize");setOpt("audienceopts","internal");setOpt("hostopts","enterprise");
+      document.getElementById("scenes").value=0;document.getElementById("scenesize").value=0;
+      document.querySelectorAll("#checks input").forEach(i=>{i.checked=false;});
+      document.getElementById("result").style.display="none";
+      return;
+    }
+    applyPreset(PRESETS[b.dataset.preset]);
+  });
+});
+document.getElementById("planbtn").addEventListener("click",render);
+document.getElementById("printbtn").addEventListener("click",()=>window.print());
+render();
+</script>
+</body>
+</html>
