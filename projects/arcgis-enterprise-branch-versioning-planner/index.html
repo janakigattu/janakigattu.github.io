@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Branch Versioning Readiness Planner: release, data prep, and the move from traditional versioning, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Branch Versioning Readiness Planner by Janaki Gattu. Answer the release, data prep, and workflow questions and get a readiness score out of 100, the blockers that stop the move, and the effort in person-days. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .deplo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  @media(max-width:760px){.deplo{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select,.field input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:7px 10px;margin-top:4px}
+  .counts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+  @media(max-width:760px){.counts{grid-template-columns:1fr}}
+  .checks{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:8px}
+  .checks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checks label:last-child{border-bottom:none}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checks label b{color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.deplo,.counts,.checks,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise Branch Versioning Readiness Planner</h1>
+  <p class="lede">Branch versioning is a data decision, not a button click. The registration takes a minute. The preparation decides whether it works. Answer the questions and this planner gives you <b>a readiness score out of 100, the blockers that stop the move, and the effort in person-days</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. Versioning facts are from Esri's published documentation. Effort figures and scoring weights are planning rules from practice, not Esri numbers, and every rate on this page is a starting point to check against your own team.</p>
+</header>
+<main>
+  <h2>Start with a preset, or fill in your own geodatabase</h2>
+  <p class="secnote">Three real shapes of versioning move. Pick one to see how the plan changes, then change the numbers to match your geodatabase.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="small">Small team moving to web editing<small>8 datasets, nothing versioned yet, all prep done. Ready to register.</small></button>
+    <button class="pick" type="button" data-preset="department">Department adding a Utility Network<small>24 datasets on traditional versioning, Global IDs and editor tracking still to do. Register after the prep.</small></button>
+    <button class="pick" type="button" data-preset="enterprise">Large enterprise still editing in ArcMap<small>60 datasets, editors still in ArcMap. Stay on traditional for now.</small></button>
+  </div>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+
+  <h2>1. The geodatabase today</h2>
+  <p class="secnote">Branch versioning needs an enterprise geodatabase at release 10.6 or later. The release and the current model decide most of the answer.</p>
+  <div class="deplo">
+    <div class="field">
+      <label for="release">Enterprise geodatabase release</label>
+      <select id="release">
+        <option value="pre106">10.5 or earlier</option>
+        <option value="109" selected>10.6 to 10.9.1</option>
+        <option value="11">11.0 to 11.5</option>
+        <option value="12">12.0</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="model">Current versioning model</label>
+      <select id="model">
+        <option value="notversioned" selected>Not versioned</option>
+        <option value="traditional">Traditional versioning</option>
+        <option value="movetobase">Traditional, move edits to base</option>
+        <option value="branch">Already branch versioned</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="platform">Database platform</label>
+      <select id="platform">
+        <option value="sqlserver" selected>Microsoft SQL Server</option>
+        <option value="oracle">Oracle</option>
+        <option value="postgres">PostgreSQL</option>
+        <option value="db2">IBM Db2</option>
+        <option value="hana">SAP HANA</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="editors">Editors who will work in versions</label>
+      <input id="editors" type="number" min="0" value="12">
+    </div>
+  </div>
+
+  <h2>2. What you are moving</h2>
+  <p class="secnote">Counts, not guesses. A dataset here is a feature dataset, a stand-alone feature class, or a table.</p>
+  <div class="counts">
+    <div class="field">
+      <label for="datasets">Datasets to register</label>
+      <input id="datasets" type="number" min="0" value="12">
+    </div>
+    <div class="field">
+      <label for="missingGids">Datasets missing Global IDs</label>
+      <input id="missingGids" type="number" min="0" value="4">
+    </div>
+    <div class="field">
+      <label for="missingTracking">Datasets missing editor tracking (UTC)</label>
+      <input id="missingTracking" type="number" min="0" value="6">
+    </div>
+    <div class="field">
+      <label for="namedVersions">Named versions to recreate</label>
+      <input id="namedVersions" type="number" min="0" value="8">
+    </div>
+  </div>
+
+  <h2>3. What the data must do next</h2>
+  <p class="secnote">Some capabilities only work on branch versioning. Some workflows only work on traditional versioning. Tick both sides honestly.</p>
+  <div class="checks" id="supportChecks">
+    <label><input type="checkbox" value="un"><span><b>Utility Network.</b> A utility network in an enterprise geodatabase must be branch versioned.</span></label>
+    <label><input type="checkbox" value="parcel"><span><b>Parcel Fabric.</b> Parcel editing in an enterprise geodatabase needs branch versioning.</span></label>
+    <label><input type="checkbox" value="trace"><span><b>Trace Network.</b> Trace networks need branch versioning.</span></label>
+    <label><input type="checkbox" value="lrs"><span><b>Location Referencing (Roads and Highways).</b> Linear referencing editing in Pro needs branch versioning.</span></label>
+    <label><input type="checkbox" value="rules"><span><b>Attribute rules.</b> Validation and batch calculation rules run on branch versioned data.</span></label>
+  </div>
+  <div class="checks" id="keepChecks" style="margin-top:12px">
+    <label><input type="checkbox" value="arcmap"><span><b>Editing in ArcMap.</b> Branch versioned data is not accessible in ArcMap, or in Pro before 2.1.</span></label>
+    <label><input type="checkbox" value="network"><span><b>Network dataset.</b> Network datasets can only be traditionally versioned.</span></label>
+    <label><input type="checkbox" value="terrain"><span><b>Terrain dataset.</b> Terrain datasets can only be traditionally versioned.</span></label>
+    <label><input type="checkbox" value="replication"><span><b>Geodatabase replication.</b> Replication can only use traditional versioning.</span></label>
+    <label><input type="checkbox" value="direct"><span><b>Direct database editing.</b> Branch versioned data is edited through feature services only, never through a direct database connection.</span></label>
+  </div>
+
+  <h2>4. Data prep checks</h2>
+  <p class="secnote">The five things Esri requires before a dataset can be registered as branch versioned. Each one is worth 6 points.</p>
+  <div class="checks" id="prepChecks">
+    <label><input type="checkbox" id="prepGids"><span><b>Global IDs on every dataset.</b> Every feature class and table to register has a Global ID field.</span></label>
+    <label><input type="checkbox" id="prepTracking"><span><b>Editor tracking with UTC on every dataset.</b> Editor tracking is enabled and records dates in UTC.</span></label>
+    <label><input type="checkbox" id="prepIndexes"><span><b>No unique indexes on the tables.</b> Unique indexes on the underlying database tables are removed.</span></label>
+    <label><input type="checkbox" id="prepRelkeys"><span><b>Relationship primary keys not on ObjectID.</b> No relationship class uses the ObjectID field as its primary key.</span></label>
+    <label><input type="checkbox" id="prepOwner"><span><b>Data owner account identified.</b> The account that owns the data is known, because registration must be done as the dataset owner.</span></label>
+  </div>
+
+  <h2>5. Workflow checks</h2>
+  <p class="secnote">Registration is the easy part. The workflow around it is what teams forget. Each one is worth 5 points.</p>
+  <div class="checks" id="workflowChecks">
+    <label><input type="checkbox" id="wfVersions"><span><b>Named-version workflow defined.</b> Who creates a version, who edits it, and when it is reconciled and posted is written down.</span></label>
+    <label><input type="checkbox" id="wfReconcile"><span><b>Reconcile and post owner named.</b> One person owns the reconcile and post routine, including who resolves conflicts.</span></label>
+    <label><input type="checkbox" id="wfVms"><span><b>Version Management service publishing planned.</b> The feature services will be published with the Version Management capability, so editors can work in named versions.</span></label>
+    <label><input type="checkbox" id="wfBackup"><span><b>Backup taken before unregistering.</b> A tested backup exists before any traditionally versioned dataset is unregistered.</span></label>
+  </div>
+
+  <div>
+    <button class="runbtn" type="button" id="runBtn">Check my readiness</button>
+    <button class="printbtn" type="button" id="printBtn">Print the plan</button>
+  </div>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the move works, in five steps</h3>
+    <ol>
+      <li><b>Confirm the release.</b> The enterprise geodatabase must be at 10.6 or later. Below that, upgrade the geodatabase first. There is no way to register branch versioning on an older release.</li>
+      <li><b>Prepare the data.</b> Add Global IDs, enable editor tracking with UTC, remove unique indexes, fix relationship primary keys, and confirm the data owner. Do this while the data is still unversioned or traditionally versioned.</li>
+      <li><b>Unregister traditional versioning.</b> A dataset cannot be registered as branch versioned while it is traditionally versioned or has archiving enabled. Unregister it first, with a tested backup in hand. Registration enables archiving itself.</li>
+      <li><b>Register as branch versioned.</b> In ArcGIS Pro, connect as the data owner, set the connection to the branch versioning type, and register the dataset. Registration adds the system fields that track edits over time: GDB_FROM_DATE, GDB_IS_DELETE, GDB_BRANCH_ID, and GDB_ARCHIVE_OID.</li>
+      <li><b>Publish with Version Management and define the routine.</b> Publish the feature service with the Version Management capability, then set the named-version workflow: who creates versions, who reconciles and posts, and who resolves conflicts. Branch versions sit one level below Default, and only one editor works in a named version at a time.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: Esri documentation, <a href="https://doc.esri.com/en/arcgis-pro/latest/help/data/geodatabases/overview/register-a-dataset-as-branch-versioned.html" target="_blank" rel="noopener">Register a dataset as branch versioned</a>; <a href="https://pro.arcgis.com/en/pro-app/3.4/help/data/geodatabases/overview/versioning-types.htm" target="_blank" rel="noopener">Versioning types</a>; Esri Canada, <a href="https://resources.esri.ca/news-and-updates/are-you-branching-out-yet-branch-versioning-in-arcgis-explained" target="_blank" rel="noopener">ArcGIS branch versioning explained</a>. On this site: the <a href="https://janakigattu.github.io/projects/utility-network-tracing-demo/">Utility Network Tracing Demo</a> runs on branch versioned data, the <a href="https://janakigattu.github.io/projects/enterprise-geodatabase-design-planner/">Enterprise Geodatabase Design Planner</a> sizes the geodatabase, and the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a> prices the release upgrade the move may need first.</p>
+  </div>
+</main>
+<footer>
+  <h2>Ready to move, or still deciding?</h2>
+  <p>Email Janaki Gattu with the geodatabase release, the dataset count, and the score from this planner. She will tell you whether branch versioning is the right move for your team, and what the first week of the move looks like.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Branch%20versioning%20readiness">Email Janaki about branch versioning &rarr;</a>
+</footer>
+</div>
+<script>
+function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function round1(x){return Math.round(x*10)/10;}
+function checkedValues(containerId){var out=[];var boxes=document.getElementById(containerId).querySelectorAll('input[type=checkbox]');for(var i=0;i<boxes.length;i++){if(boxes[i].checked)out.push(boxes[i].value);}return out;}
+
+var PREP=[
+  {key:'gids',label:'Global IDs on every dataset',fix:'Add Global IDs to every dataset with the Add Global IDs tool before registering.'},
+  {key:'tracking',label:'Editor tracking with UTC on every dataset',fix:'Enable editor tracking with UTC on every dataset.'},
+  {key:'indexes',label:'No unique indexes on the tables',fix:'Remove unique indexes from the underlying database tables.'},
+  {key:'relkeys',label:'Relationship primary keys not on ObjectID',fix:'Change relationship classes whose primary key is the ObjectID field.'},
+  {key:'owner',label:'Data owner account identified',fix:'Name the data owner account. Registration must be done as the dataset owner.'}
+];
+var WORKFLOW=[
+  {key:'versions',label:'Named-version workflow defined',fix:'Write down who creates a version, who edits it, and when it is reconciled and posted.'},
+  {key:'reconcile',label:'Reconcile and post owner named',fix:'Name one person to own the reconcile and post routine, including who resolves conflicts.'},
+  {key:'vms',label:'Version Management service publishing planned',fix:'Plan the feature service publish with the Version Management capability.'},
+  {key:'backup',label:'Backup taken before unregistering',fix:'Take and test a backup before any traditionally versioned dataset is unregistered.'}
+];
+var SUPPORT_NAMES={un:'Utility Network',parcel:'Parcel Fabric',trace:'Trace Network',lrs:'Location Referencing',rules:'Attribute rules'};
+var KEEP_NAMES={arcmap:'Editing in ArcMap',network:'Network dataset',terrain:'Terrain dataset',replication:'Geodatabase replication',direct:'Direct database editing'};
+var BLOCKER_TEXT={
+  arcmap:'Branch versioned data is not accessible in ArcMap. Editors who still work in ArcMap lose access.',
+  network:'Network datasets can only be traditionally versioned.',
+  terrain:'Terrain datasets can only be traditionally versioned.',
+  replication:'Geodatabase replication can only use traditional versioning.',
+  direct:'Branch versioned data cannot be edited directly through a database connection. Editing goes through feature services only.'
+};
+
+function computePlan(i){
+  var blockers=[];
+  if(i.release==='pre106'){blockers.push({label:'Geodatabase below 10.6',fix:'Upgrade the enterprise geodatabase to release 10.6 or later first. Branch versioning cannot be registered on an older release.'});}
+  var k;
+  for(k=0;k<i.keep.length;k++){
+    if(BLOCKER_TEXT[i.keep[k]]){blockers.push({label:KEEP_NAMES[i.keep[k]],fix:BLOCKER_TEXT[i.keep[k]]});}
+  }
+  if(i.model==='branch'){
+    return {score:100,verdict:'already',blockers:[],gaps:[],effort:0,weeksOne:0,weeksTwo:0,phases:[],unlocks:i.support.map(function(s){return SUPPORT_NAMES[s];}),components:{release:20,prep:30,model:10,fit:20,workflow:20}};
+  }
+  var prepScore=0,gaps=[];
+  var p;
+  for(p=0;p<PREP.length;p++){
+    if(i.prep[PREP[p].key]){prepScore+=6;}
+    else{gaps.push({label:PREP[p].label,fix:PREP[p].fix,points:6});}
+  }
+  var wfScore=0;
+  for(p=0;p<WORKFLOW.length;p++){
+    if(i.workflow[WORKFLOW[p].key]){wfScore+=5;}
+    else{gaps.push({label:WORKFLOW[p].label,fix:WORKFLOW[p].fix,points:5});}
+  }
+  if(i.missingGids>0){gaps.push({label:i.missingGids+' dataset(s) missing Global IDs',fix:'Add Global IDs before registering. Registration will not run without them.',points:6});}
+  if(i.missingTracking>0){gaps.push({label:i.missingTracking+' dataset(s) missing editor tracking (UTC)',fix:'Enable editor tracking with UTC on these datasets before registering.',points:6});}
+  if(i.model==='traditional'||i.model==='movetobase'){gaps.push({label:'Datasets are traditionally versioned',fix:'Unregister each dataset as versioned first, with a tested backup in hand. A dataset cannot carry both versioning types.',points:5});}
+  var releaseScore=i.release==='pre106'?0:20;
+  var modelScore=i.model==='notversioned'?10:5;
+  var fitScore=blockers.length>0?0:(i.support.length>0?20:10);
+  var score=releaseScore+prepScore+modelScore+fitScore+wfScore;
+  var verdict;
+  if(blockers.length>0){verdict='blocked';}
+  else if(score>=75){verdict='ready';}
+  else if(score>=50){verdict='prep';}
+  else{verdict='blocked';}
+  var effort=2+i.datasets*0.25+i.missingGids*0.5+i.missingTracking*0.5;
+  if(i.model==='traditional'||i.model==='movetobase'){effort+=i.datasets*0.5;}
+  effort+=i.namedVersions*0.25;
+  if(!i.workflow.vms){effort+=2;}
+  if(!i.workflow.versions){effort+=2;}
+  effort+=i.editors*0.1;
+  effort=round1(effort);
+  var phases=[];
+  var pcts=[['Assess the geodatabase',15],['Prepare the data',30],['Unregister and register',20],['Publish and test services',20],['Train and hand over',15]];
+  var running=0;
+  var j;
+  for(j=0;j<pcts.length;j++){
+    var d=j===pcts.length-1?round1(effort-running):round1(effort*pcts[j][1]/100);
+    running+=d;
+    phases.push({name:pcts[j][0],days:d});
+  }
+  gaps.sort(function(a,b){return b.points-a.points;});
+  return {score:score,verdict:verdict,blockers:blockers,gaps:gaps,effort:effort,weeksOne:round1(effort/5),weeksTwo:round1(effort/10),phases:phases,unlocks:i.support.map(function(s){return SUPPORT_NAMES[s];}),components:{release:releaseScore,prep:prepScore,model:modelScore,fit:fitScore,workflow:wfScore}};
+}
+
+var PRESETS={
+  small:{release:'11',model:'notversioned',platform:'sqlserver',datasets:8,missingGids:0,missingTracking:0,namedVersions:3,editors:6,support:[],keep:[],prep:{gids:true,tracking:true,indexes:true,relkeys:true,owner:true},workflow:{versions:true,reconcile:true,vms:true,backup:true}},
+  department:{release:'109',model:'traditional',platform:'oracle',datasets:24,missingGids:10,missingTracking:12,namedVersions:15,editors:25,support:['un'],keep:[],prep:{gids:false,tracking:false,indexes:true,relkeys:true,owner:true},workflow:{versions:true,reconcile:false,vms:false,backup:true}},
+  enterprise:{release:'115',model:'movetobase',platform:'sqlserver',datasets:60,missingGids:20,missingTracking:30,namedVersions:40,editors:80,support:[],keep:['arcmap'],prep:{gids:false,tracking:false,indexes:true,relkeys:false,owner:true},workflow:{versions:false,reconcile:false,vms:false,backup:true}}
+};
+
+if(typeof document!=='undefined'){
+  function readInputs(){
+    var prep={},wf={};
+    var p;
+    for(p=0;p<PREP.length;p++){prep[PREP[p].key]=document.getElementById('prep'+PREP[p].key.charAt(0).toUpperCase()+PREP[p].key.slice(1)).checked;}
+    for(p=0;p<WORKFLOW.length;p++){wf[WORKFLOW[p].key]=document.getElementById('wf'+WORKFLOW[p].key.charAt(0).toUpperCase()+WORKFLOW[p].key.slice(1)).checked;}
+    return {
+      release:document.getElementById('release').value,
+      model:document.getElementById('model').value,
+      platform:document.getElementById('platform').value,
+      datasets:num('datasets'),missingGids:num('missingGids'),missingTracking:num('missingTracking'),
+      namedVersions:num('namedVersions'),editors:num('editors'),
+      support:checkedValues('supportChecks'),keep:checkedValues('keepChecks'),
+      prep:prep,workflow:wf
+    };
+  }
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+  function verdictText(v){
+    if(v==='already')return ['green','Already branch versioned','Your data is already on branch versioning. There is nothing to register. The work left is the workflow: named versions, reconcile and post, and the services that expose them.'];
+    if(v==='ready')return ['green','Ready to register','The release, the data, and the workflow are all in place. Register the datasets and publish with Version Management.'];
+    if(v==='prep')return ['amber','Register after the prep','The move is sound, but the gaps below come first. Close them, then register. Do not register around a missing Global ID or an untracked dataset.'];
+    return ['red','Stay on traditional for now','Something on this page blocks the move. Fix the blocker first. Registering anyway would take away a workflow your team still depends on.'];
+  }
+  function render(){
+    var i=readInputs();
+    var r=computePlan(i);
+    var vt=verdictText(r.verdict);
+    var html='<div class="scorecard"><p>Readiness score</p><p style="font-size:2.2rem;font-weight:800;color:#f5f5f5">'+r.score+' / 100</p><p class="verdict '+vt[0]+'">'+vt[1]+'</p><p>'+vt[2]+'</p>';
+    html+='<p>Release '+r.components.release+' / 20 &middot; Data prep '+r.components.prep+' / 30 &middot; Current model '+r.components.model+' / 10 &middot; Workflow fit '+r.components.fit+' / 20 &middot; Workflow checks '+r.components.workflow+' / 20</p>';
+    if(r.unlocks.length){html+='<p>Branch versioning unlocks: <b>'+esc(r.unlocks.join(', '))+'</b>.</p>';}
+    if(r.verdict!=='already'){
+      html+='<p>Effort: <b>'+r.effort+' person-days</b> &middot; '+r.weeksOne+' weeks for one person &middot; '+r.weeksTwo+' weeks for a team of two.</p>';
+    }
+    html+='</div>';
+    var b;
+    if(r.blockers.length){
+      html+='<div class="card crit"><h3>Blockers: fix these first</h3>';
+      for(b=0;b<r.blockers.length;b++){html+='<p><b>'+esc(r.blockers[b].label)+'.</b> '+esc(r.blockers[b].fix)+'</p>';}
+      html+='</div>';
+    }
+    if(r.gaps.length&&r.verdict!=='already'){
+      html+='<div class="card cause"><h3>The gaps to close</h3><table><tr><th>Gap</th><th>Fix</th></tr>';
+      var top=r.gaps.slice(0,3);
+      for(b=0;b<top.length;b++){html+='<tr><td><b>'+esc(top[b].label)+'</b></td><td>'+esc(top[b].fix)+'</td></tr>';}
+      html+='</table><p>'+r.gaps.length+' gap(s) in total. The table shows the three that matter most.</p></div>';
+    }
+    if(r.verdict!=='already'&&r.phases.length){
+      html+='<div class="card gate"><h3>Five-phase plan</h3><table><tr><th>Phase</th><th>Days</th></tr>';
+      for(b=0;b<r.phases.length;b++){html+='<tr><td><b>'+esc(r.phases[b].name)+'</b></td><td>'+r.phases[b].days+'</td></tr>';}
+      html+='</table></div>';
+      html+='<div class="card"><h3>Checklist: print this and work through it</h3><ul class="checklist">';
+      var items=['Confirm the enterprise geodatabase is at release 10.6 or later','Add Global IDs to every dataset to register','Enable editor tracking with UTC on every dataset','Remove unique indexes from the underlying tables','Fix relationship classes whose primary key is ObjectID','Confirm the data owner account','Take and test a backup before unregistering','Unregister traditional versioning on each dataset','Register each dataset as branch versioned as the data owner','Publish the feature service with the Version Management capability and define the reconcile and post routine'];
+      for(b=0;b<items.length;b++){html+='<li><input type="checkbox"><span>'+esc(items[b])+'</span></li>';}
+      html+='</ul></div>';
+    }
+    if(r.verdict==='already'){
+      html+='<div class="card gate"><h3>What to check next</h3><p>Confirm the feature services carry the Version Management capability, and that every editor knows the named-version routine. If either is missing, that is the work, not the registration.</p></div>';
+    }
+    document.getElementById('results').innerHTML=html;
+    document.getElementById('msg').textContent=r.verdict==='already'?'Already there. Check the services and the routine, not the registration.':(r.score+' / 100, '+vt[1]+'. '+r.effort+' person-days.');
+    document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function applyPreset(name){
+    var p=PRESETS[name];if(!p)return;
+    document.getElementById('release').value=p.release;
+    document.getElementById('model').value=p.model;
+    document.getElementById('platform').value=p.platform;
+    document.getElementById('datasets').value=p.datasets;
+    document.getElementById('missingGids').value=p.missingGids;
+    document.getElementById('missingTracking').value=p.missingTracking;
+    document.getElementById('namedVersions').value=p.namedVersions;
+    document.getElementById('editors').value=p.editors;
+    function setChecks(id,vals){var boxes=document.getElementById(id).querySelectorAll('input[type=checkbox]');for(var i=0;i<boxes.length;i++){boxes[i].checked=vals.indexOf(boxes[i].value)>=0;}}
+    setChecks('supportChecks',p.support);
+    setChecks('keepChecks',p.keep);
+    var k;
+    for(k=0;k<PREP.length;k++){document.getElementById('prep'+PREP[k].key.charAt(0).toUpperCase()+PREP[k].key.slice(1)).checked=!!p.prep[PREP[k].key];}
+    for(k=0;k<WORKFLOW.length;k++){document.getElementById('wf'+WORKFLOW[k].key.charAt(0).toUpperCase()+WORKFLOW[k].key.slice(1)).checked=!!p.workflow[WORKFLOW[k].key];}
+    var btns=document.querySelectorAll('.pick[data-preset]');
+    for(var i=0;i<btns.length;i++){btns[i].classList.toggle('active',btns[i].getAttribute('data-preset')===name);}
+    render();
+  }
+  document.getElementById('runBtn').addEventListener('click',render);
+  document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    document.getElementById('release').value='pre106';
+    document.getElementById('model').value='notversioned';
+    document.getElementById('platform').value='sqlserver';
+    var ids=['datasets','missingGids','missingTracking','namedVersions','editors'];
+    for(var i=0;i<ids.length;i++){document.getElementById(ids[i]).value=0;}
+    var boxes=document.querySelectorAll('.checks input[type=checkbox]');
+    for(var j=0;j<boxes.length;j++){boxes[j].checked=false;}
+    document.getElementById('results').innerHTML='';
+    document.getElementById('msg').textContent='';
+    var btns=document.querySelectorAll('.pick[data-preset]');
+    for(var k=0;k<btns.length;k++){btns[k].classList.remove('active');}
+  });
+  var presetBtns=document.querySelectorAll('.pick[data-preset]');
+  for(var q=0;q<presetBtns.length;q++){
+    presetBtns[q].addEventListener('click',function(){applyPreset(this.getAttribute('data-preset'));});
+  }
+}
+</script>
+</body>
+</html>
