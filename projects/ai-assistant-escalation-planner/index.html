@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Escalation Planner: design the handoff before the first user needs one, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Escalation Planner by Janaki Gattu. Name the triggers that hand a conversation to a human, the team that takes it, the context that travels with it, and the response time, and get a readiness score, an escalation matrix, and a staffing check. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  .scoregrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .stat .n{font-size:1.4rem;font-weight:800}
+  .stat .l{color:var(--muted);font-size:.85rem}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input,.field select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:10px 12px;margin-top:4px}
+  .field .hint{color:var(--faint);font-size:.85rem;font-weight:400;margin-top:6px}
+  .fieldrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .checks{list-style:none;margin-top:4px}
+  .checks li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checks li:last-child{border-bottom:none}
+  .checks input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checks li b{color:#d4d4d4}
+  .presetrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .pbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.88rem;font-weight:700;padding:8px 16px}
+  .pbtn:hover{border-color:var(--accent)}
+  .pbtn.active{border-color:var(--accent);background:#052e16}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .card.gate{border-left:3px solid var(--accent)}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  td .q{color:var(--text)}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media(max-width:640px){.scoregrid{grid-template-columns:repeat(2,1fr)}.fieldrow{grid-template-columns:1fr}}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.field,.runbtn,.printbtn,.howto,.sources,footer,.back,.presetrow{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Escalation Planner</h1>
+  <p class="lede">The third failed call is where the harness stops and a human starts. If nobody is named to take that call, the user is the one who pays for it. This planner designs the handoff before the first user needs one: <b>the triggers that hand a conversation to a human, the team that takes it, the context that travels with it, and the response time the user is promised</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. A production version wires the triggers into the assistant itself, so the handoff happens without the user having to ask for it twice.</p>
+</header>
+<main>
+  <h2>The assistant and the volume</h2>
+  <p class="secnote">Start with what the assistant does and how many conversations it handles. The staffing check at the end is priced on these two numbers.</p>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="fAssistant">Assistant name</label>
+      <input id="fAssistant" type="text" value="Permit Questions">
+    </div>
+    <div class="field">
+      <label for="fConv">Conversations per day</label>
+      <input id="fConv" type="number" min="0" value="40">
+    </div>
+    <div class="field">
+      <label for="fShare">Share that will escalate (%)</label>
+      <input id="fShare" type="number" min="0" max="100" value="10">
+      <p class="hint">Most teams see 5 to 15 percent in the first months. Regulated work runs higher.</p>
+    </div>
+  </div>
+
+  <div class="presetrow" id="presetRow">
+    <button class="pbtn active" type="button" data-preset="small">Small team</button>
+    <button class="pbtn" type="button" data-preset="dept">Department</button>
+    <button class="pbtn" type="button" data-preset="regulated">Regulated</button>
+    <button class="pbtn" type="button" data-preset="clear">Clear all</button>
+  </div>
+
+  <h2>When does the assistant hand off?</h2>
+  <p class="secnote">Tick every trigger that sends the conversation to a human. A trigger nobody named is a conversation the assistant keeps guessing at.</p>
+  <div class="field">
+    <ul class="checks" id="triggerChecks">
+      <li><input type="checkbox" id="tFailed" checked><label for="tFailed"><b>Second failed attempt.</b> The assistant tried twice and still has no answer. This is the harness rule: fall back on the third failed call.</label></li>
+      <li><input type="checkbox" id="tHuman" checked><label for="tHuman"><b>User asks for a human.</b> The user says it in their own words, or taps the button. No second guessing, no one more question first.</label></li>
+      <li><input type="checkbox" id="tConfidence" checked><label for="tConfidence"><b>Low confidence answer.</b> The answer is built, but the confidence is below the line the team set. A shaky answer is worse than no answer.</label></li>
+      <li><input type="checkbox" id="tSensitive" checked><label for="tSensitive"><b>Sensitive or regulated data.</b> The conversation touches personal, health, financial, or otherwise regulated information.</label></li>
+      <li><input type="checkbox" id="tConsequence" checked><label for="tConsequence"><b>Money, legal, or safety consequence.</b> The answer changes what the user pays, files, or builds, or what they are allowed to do.</label></li>
+      <li><input type="checkbox" id="tScope" checked><label for="tScope"><b>Outside what the assistant covers.</b> The request is real, but it belongs to another team or another service entirely.</label></li>
+    </ul>
+  </div>
+
+  <h2>Who takes the handoff?</h2>
+  <p class="secnote">A handoff to "the team" is a handoff to nobody. Name the team, the owner, and the hours they actually cover.</p>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="fTeam">Receiving team</label>
+      <input id="fTeam" type="text" value="Permit support team">
+    </div>
+    <div class="field">
+      <label for="fTeamSize">People on the team</label>
+      <input id="fTeamSize" type="number" min="0" value="2">
+    </div>
+    <div class="field">
+      <label for="fCases">Cases each person handles per day</label>
+      <input id="fCases" type="number" min="0" value="12">
+    </div>
+  </div>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="fCover">Hours the team covers</label>
+      <select id="fCover">
+        <option value="business">Business hours only</option>
+        <option value="extended">Extended hours</option>
+        <option value="24">24 hours</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fAssistantHours">Hours the assistant answers</label>
+      <select id="fAssistantHours">
+        <option value="business">Business hours only</option>
+        <option value="extended">Extended hours</option>
+        <option value="24">24 hours</option>
+      </select>
+      <p class="hint">If the assistant answers longer than the team covers, the night escalations wait until morning, and the user should be told so.</p>
+    </div>
+    <div class="field">
+      <label for="fTarget">Response time promised to the user</label>
+      <select id="fTarget">
+        <option value="1h">Within 1 hour</option>
+        <option value="4h" selected>Within 4 business hours</option>
+        <option value="1d">Within 1 business day</option>
+        <option value="none">No target set</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <ul class="checks">
+      <li><input type="checkbox" id="cTeamNamed" checked><label for="cTeamNamed"><b>A receiving team is named.</b> Not a queue name, a team with people in it who know they take these handoffs.</label></li>
+      <li><input type="checkbox" id="cOwner" checked><label for="cOwner"><b>A named escalation owner.</b> One person who owns the queue, the rota, and the answer when a handoff goes wrong.</label></li>
+    </ul>
+  </div>
+
+  <h2>What travels with the handoff?</h2>
+  <p class="secnote">The human who takes over should never have to ask the user to repeat themselves. Tick what the assistant hands over with the conversation.</p>
+  <div class="field">
+    <ul class="checks">
+      <li><input type="checkbox" id="xTranscript" checked><label for="xTranscript"><b>Full conversation transcript.</b> Everything the user already said, in order, so nobody asks them to start again.</label></li>
+      <li><input type="checkbox" id="xSources" checked><label for="xSources"><b>Documents and sources used.</b> What the assistant read, and what it quoted, so the human can check the answer instead of redoing it.</label></li>
+      <li><input type="checkbox" id="xTried" checked><label for="xTried"><b>What the assistant already tried.</b> The steps it took and where it failed, so the human does not repeat the dead ends.</label></li>
+      <li><input type="checkbox" id="xConfidence" checked><label for="xConfidence"><b>Confidence score.</b> How sure the assistant was, so the human knows whether to trust the draft answer or start over.</label></li>
+    </ul>
+  </div>
+
+  <button class="runbtn" type="button" id="runBtn">Plan my escalation</button>
+  <button class="printbtn" type="button" id="printBtn">Print</button>
+  <p class="msg" id="runMsg"></p>
+
+  <div id="results"></div>
+
+  <h2>The escalation matrix</h2>
+  <p class="secnote">One row per trigger. A trigger with no row is a conversation the assistant keeps, and the user pays for that.</p>
+  <div id="matrix"></div>
+
+  <h2>What to fix first</h2>
+  <p class="secnote">The gaps are ranked by the points they are worth. Fix the biggest gap first, then run the planner again.</p>
+  <div id="gaps"></div>
+
+  <h2>Escalation checklist</h2>
+  <p class="secnote">Tick these off as the handoff is built. Print the page to keep a copy with the plan.</p>
+  <div id="checklist"></div>
+
+  <div class="howto">
+    <h3>How the planner works</h3>
+    <ol>
+      <li><b>Name the triggers first.</b> The six triggers cover the ways an assistant gets it wrong: it fails, the user asks for a human, it is not sure, the data is sensitive, the stakes are real, or the request belongs elsewhere.</li>
+      <li><b>Name the team, not the queue.</b> A queue with no owner fills up and nobody notices. One named owner, one named team, and cover that matches the hours the assistant answers.</li>
+      <li><b>Hand over the context, not just the question.</b> The transcript, the sources, what was already tried, and the confidence score. The user should never repeat themselves.</li>
+      <li><b>Promise a response time you can keep.</b> Four business hours is a promise most teams can keep. One hour is a promise that needs a rota behind it.</li>
+      <li><b>Check the staffing before launch.</b> Escalations per day come from the volume and the share. If the team cannot take that many cases, the queue grows and the promise breaks.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: the Harness Readiness Check from <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-toy-from-tool-janaki-gattu/" target="_blank" rel="noopener">Harness Engineering</a> (LinkedIn, 24 Nov 2026), including the third failed call fallback and the human in charge; the <a href="../ai-assistant-rollout-planner/index.html">AI Assistant Rollout Planner</a> for the review capacity check; the <a href="../ai-agent-monitoring-dashboard/index.html">AI Agent Monitoring Dashboard</a> for the numbers that show an escalation is coming; the <a href="../ai-assistant-feedback-tracker/index.html">AI Assistant Feedback Tracker</a> for what users say when the handoff fails. Scoring weights, the six triggers, and the staffing figures are planning rules from practice, not vendor numbers.</p>
+  </div>
+</main>
+<footer>
+  <h2>The handoff is the product, not the afterthought</h2>
+  <p>Users do not remember the assistant that answered. They remember the one that handed them to a human who already knew the story. <b>Email Janaki with your assistant name, your escalation score, and your biggest gap</b>, and she will tell you what the fix looks like and what it costs.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Escalation%20Planner">Email Janaki &rarr;</a>
+</footer>
+</div>
+<script>
+var TRIGGERS=[
+ {id:"tFailed",label:"Second failed attempt",who:"the receiving team",note:"The assistant tried twice and still has no answer."},
+ {id:"tHuman",label:"User asks for a human",who:"the receiving team",note:"The user asked in their own words, or tapped the button."},
+ {id:"tConfidence",label:"Low confidence answer",who:"the receiving team",note:"The answer is built, but the confidence is below the line the team set."},
+ {id:"tSensitive",label:"Sensitive or regulated data",who:"the receiving team",note:"The conversation touches personal, health, financial, or otherwise regulated information."},
+ {id:"tConsequence",label:"Money, legal, or safety consequence",who:"the receiving team",note:"The answer changes what the user pays, files, or builds."},
+ {id:"tScope",label:"Outside what the assistant covers",who:"the receiving team",note:"The request belongs to another team or another service."}
+];
+var CONTEXT=[
+ {id:"xTranscript",label:"Full conversation transcript",points:10},
+ {id:"xSources",label:"Documents and sources used",points:5},
+ {id:"xTried",label:"What the assistant already tried",points:5},
+ {id:"xConfidence",label:"Confidence score",points:5}
+];
+var COVER_RANK={business:1,extended:2,"24":3};
+var TARGET_LABEL={"1h":"Within 1 hour","4h":"Within 4 business hours","1d":"Within 1 business day","none":"No target set"};
+
+function num(v,d){var n=parseFloat(v);return isNaN(n)||n<0?d:n;}
+function readInputs(){
+  var triggers=TRIGGERS.map(function(t){return {id:t.id,on:document.getElementById(t.id).checked};});
+  var context=CONTEXT.map(function(c){return {id:c.id,on:document.getElementById(c.id).checked};});
+  return {
+    assistant:document.getElementById("fAssistant").value.trim()||"The assistant",
+    conv:num(document.getElementById("fConv").value,0),
+    share:num(document.getElementById("fShare").value,10),
+    triggers:triggers,
+    team:document.getElementById("fTeam").value.trim(),
+    teamNamed:document.getElementById("cTeamNamed").checked,
+    teamSize:num(document.getElementById("fTeamSize").value,0),
+    casesPerPerson:num(document.getElementById("fCases").value,0),
+    cover:document.getElementById("fCover").value,
+    assistantHours:document.getElementById("fAssistantHours").value,
+    target:document.getElementById("fTarget").value,
+    owner:document.getElementById("cOwner").checked,
+    context:context
+  };
+}
+function computeEscalation(inp){
+  var triggerCount=inp.triggers.filter(function(t){return t.on;}).length;
+  var triggerScore=triggerCount*5;
+  var coverMatch=COVER_RANK[inp.cover]>=COVER_RANK[inp.assistantHours];
+  var teamScore=(inp.teamNamed?10:0)+(inp.owner?5:0)+((coverMatch&&inp.teamNamed)?10:0);
+  var contextScore=0;
+  inp.context.forEach(function(c){
+    if(c.on){var def=CONTEXT.filter(function(x){return x.id===c.id;})[0];contextScore+=def.points;}
+  });
+  var responseScore=0;
+  if(inp.target!=="none"){responseScore+=10;if(inp.target==="1h"||inp.target==="4h"){responseScore+=10;}else if(inp.target==="1d"){responseScore+=5;}}
+  var total=triggerScore+teamScore+contextScore+responseScore;
+  var verdict,cls;
+  if(total>=75){verdict="Ready to hand off";cls="green";}
+  else if(total>=50){verdict="Hand off with gaps";cls="amber";}
+  else{verdict="Do not launch yet";cls="red";}
+  var escalations=Math.round(inp.conv*inp.share/100);
+  var capacity=Math.round(inp.teamSize*inp.casesPerPerson);
+  var shortfall=Math.max(0,escalations-capacity);
+  var gaps=[];
+  TRIGGERS.forEach(function(t){
+    var on=inp.triggers.filter(function(x){return x.id===t.id;})[0].on;
+    if(!on){gaps.push({cls:"cause",points:5,title:"Add the trigger: "+t.label.toLowerCase(),text:"Without this trigger the assistant keeps the conversation when it should hand it off. "+t.note});}
+  });
+  if(!inp.teamNamed){gaps.push({cls:"crit",title:"Name the receiving team",text:"A handoff to no named team is a handoff to nobody. Name the team and tell them they take these handoffs."});}
+  if(!inp.owner){gaps.push({cls:"cause",title:"Name one escalation owner",text:"One person owns the queue, the rota, and the answer when a handoff goes wrong."});}
+  if(!coverMatch){gaps.push({cls:"cause",title:"Close the cover gap",text:"The assistant answers longer than the team covers. Either extend the cover or tell night users their handoff waits until morning."});}
+  CONTEXT.forEach(function(c){
+    var on=inp.context.filter(function(x){return x.id===c.id;})[0].on;
+    if(!on){gaps.push({cls:"cause",points:c.points,title:"Hand over: "+c.label.toLowerCase(),text:"The human who takes over should not have to ask the user to repeat themselves."});}
+  });
+  if(inp.target==="none"){gaps.push({cls:"crit",title:"Set a response time",text:"A handoff with no promised response time is a message in a bottle. Set one the team can keep."});}
+  if(shortfall>0){gaps.push({cls:"crit",title:"Close the staffing shortfall of "+shortfall+" cases a day",text:"The plan expects "+escalations+" escalations a day and the team can take "+capacity+". Add people, raise the cases each person handles, or cut the escalation share by fixing the top failure first."});}
+  gaps.sort(function(a,b){return (b.points||0)-(a.points||0);});
+  var topGaps=gaps.slice(0,3);
+  var effort=2;
+  effort+=(6-triggerCount)*1;
+  effort+=(4-inp.context.filter(function(c){return c.on;}).length)*1;
+  if(!inp.teamNamed){effort+=2;}
+  if(!inp.owner){effort+=1;}
+  if(inp.target==="none"){effort+=1;}
+  if(!coverMatch){effort+=1;}
+  if(shortfall>0){effort+=2;}
+  var weeks=Math.max(1,Math.ceil(effort/5));
+  var contextList=inp.context.filter(function(c){return c.on;}).map(function(c){
+    return CONTEXT.filter(function(x){return x.id===c.id;})[0].label;
+  });
+  return {total:total,triggerScore:triggerScore,teamScore:teamScore,contextScore:contextScore,
+    responseScore:responseScore,verdict:verdict,cls:cls,escalations:escalations,capacity:capacity,
+    shortfall:shortfall,coverMatch:coverMatch,gaps:gaps,topGaps:topGaps,effort:effort,weeks:weeks,
+    contextList:contextList,triggerCount:triggerCount};
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function render(){
+  var inp=readInputs();
+  var r=computeEscalation(inp);
+  var el=document.getElementById("results");
+  var staffNote;
+  if(r.shortfall>0){
+    staffNote="<b>"+r.escalations+" escalations a day</b> against a team that can take <b>"+r.capacity+"</b>. Shortfall: <b>"+r.shortfall+" cases a day</b>. The queue grows and the promised response time breaks.";
+  }else if(r.escalations===0){
+    staffNote="No escalations expected at this volume and share, so the team has spare capacity. Check again when the volume grows.";
+  }else if(r.escalations===r.capacity){
+    staffNote="<b>"+r.escalations+" escalations a day</b> against a team that can take <b>"+r.capacity+"</b>. The team is exactly at capacity, so one sick day breaks the promise.";
+  }else{
+    staffNote="<b>"+r.escalations+" escalations a day</b> against a team that can take <b>"+r.capacity+"</b>. The team has room for a busy day.";
+  }
+  el.innerHTML=
+    '<div class="scorecard">'+
+    '<div class="scoregrid">'+
+    '<div class="stat"><div class="n">'+r.total+' / 100</div><div class="l">escalation readiness</div></div>'+
+    '<div class="stat"><div class="n">'+r.triggerCount+' of 6</div><div class="l">triggers set</div></div>'+
+    '<div class="stat"><div class="n">'+r.escalations+' / day</div><div class="l">expected escalations</div></div>'+
+    '<div class="stat"><div class="n">'+r.effort+' days</div><div class="l">effort to close the gaps</div></div>'+
+    '</div>'+
+    '<p class="verdict '+r.cls+'">'+r.verdict+'</p>'+
+    '<p>Triggers <b>'+r.triggerScore+' of 30</b>, handoff team <b>'+r.teamScore+' of 25</b>, context handed over <b>'+r.contextScore+' of 25</b>, response time <b>'+r.responseScore+' of 20</b>. '+staffNote+'</p>'+
+    '<p>Closing the gaps takes about <b>'+r.effort+' person-days</b>, or <b>'+r.weeks+' week'+(r.weeks>1?"s":"")+'</b> for one person.</p>'+
+    '</div>';
+  var mh='<table><thead><tr><th>Trigger</th><th>Goes to</th><th>Response time</th><th>Travels with it</th></tr></thead><tbody>';
+  TRIGGERS.forEach(function(t){
+    var on=inp.triggers.filter(function(x){return x.id===t.id;})[0].on;
+    var travel=r.contextList.length?esc(r.contextList.join(", ")):"Nothing is handed over yet";
+    if(on){
+      mh+='<tr><td><b>'+esc(t.label)+'</b></td><td>'+esc(inp.team||"the receiving team")+'</td><td>'+esc(TARGET_LABEL[inp.target])+'</td><td class="q">'+travel+'</td></tr>';
+    }else{
+      mh+='<tr><td><b>'+esc(t.label)+'</b></td><td><span class="pill red">Not set</span></td><td>The assistant keeps the conversation</td><td class="q">The user pays for the missing trigger.</td></tr>';
+    }
+  });
+  mh+='</tbody></table>';
+  document.getElementById("matrix").innerHTML=mh;
+  var gh="";
+  if(!r.gaps.length){
+    gh='<div class="card gate"><h3>No gaps to close</h3><p>Every trigger is set, the team is named, the context travels, and the staffing holds. The handoff is ready to test with real users.</p></div>';
+  }else{
+    r.topGaps.forEach(function(g){
+      gh+='<div class="card '+g.cls+'"><h3>'+esc(g.title)+'</h3><p>'+esc(g.text)+'</p></div>';
+    });
+    if(r.gaps.length>3){
+      gh+='<p class="secnote" style="margin-top:12px">'+(r.gaps.length-3)+' more gap'+(r.gaps.length-3>1?"s":"")+' after these three. Fix the top three first, then run the planner again.</p>';
+    }
+  }
+  document.getElementById("gaps").innerHTML=gh;
+  var items=[
+    "All six triggers are written into the assistant, not just into this plan",
+    "The receiving team is named and knows it takes these handoffs",
+    "One escalation owner is named, with the rota behind them",
+    "The cover matches the hours the assistant answers, or night users are told the wait",
+    "The transcript, sources, what was tried, and the confidence score travel with every handoff",
+    "The response time is written where the user can see it before they escalate",
+    "The team can take the expected escalations a day, with room for a busy day",
+    "A test handoff runs end to end with a real user before launch",
+    "Escalations are logged, so the feedback tracker can say which trigger fires most",
+    "The matrix is reviewed after the first month of real escalations"
+  ];
+  var ch='<ul class="checklist">';
+  items.forEach(function(it){
+    ch+='<li><input type="checkbox"><span>'+esc(it)+'</span></li>';
+  });
+  ch+='</ul>';
+  document.getElementById("checklist").innerHTML=ch;
+}
+function applyPreset(name){
+  var set=function(id,v){document.getElementById(id).checked=!!v;};
+  var setVal=function(id,v){document.getElementById(id).value=v;};
+  if(name==="small"){
+    setVal("fAssistant","Permit Questions");setVal("fConv",40);setVal("fShare",10);
+    ["tFailed","tHuman","tConfidence","tSensitive","tConsequence","tScope"].forEach(function(id){set(id,true);});
+    setVal("fTeam","Permit support team");setVal("fTeamSize",2);setVal("fCases",12);
+    setVal("fCover","business");setVal("fAssistantHours","business");setVal("fTarget","4h");
+    set("cTeamNamed",true);set("cOwner",true);
+    ["xTranscript","xSources","xTried","xConfidence"].forEach(function(id){set(id,true);});
+  }else if(name==="dept"){
+    setVal("fAssistant","Document Intake");setVal("fConv",200);setVal("fShare",15);
+    set("tFailed",true);set("tHuman",true);set("tConfidence",false);set("tSensitive",true);set("tConsequence",false);set("tScope",true);
+    setVal("fTeam","Operations support");setVal("fTeamSize",3);setVal("fCases",10);
+    setVal("fCover","business");setVal("fAssistantHours","extended");setVal("fTarget","1d");
+    set("cTeamNamed",true);set("cOwner",true);
+    set("xTranscript",true);set("xSources",true);set("xTried",true);set("xConfidence",false);
+  }else if(name==="regulated"){
+    setVal("fAssistant","Benefits Questions");setVal("fConv",120);setVal("fShare",20);
+    set("tFailed",false);set("tHuman",true);set("tConfidence",false);set("tSensitive",true);set("tConsequence",false);set("tScope",false);
+    setVal("fTeam","");setVal("fTeamSize",1);setVal("fCases",8);
+    setVal("fCover","business");setVal("fAssistantHours","24");setVal("fTarget","none");
+    set("cTeamNamed",false);set("cOwner",false);
+    set("xTranscript",true);set("xSources",false);set("xTried",false);set("xConfidence",false);
+  }else if(name==="clear"){
+    setVal("fAssistant","");setVal("fConv",0);setVal("fShare",0);
+    ["tFailed","tHuman","tConfidence","tSensitive","tConsequence","tScope"].forEach(function(id){set(id,false);});
+    setVal("fTeam","");setVal("fTeamSize",0);setVal("fCases",0);
+    setVal("fCover","business");setVal("fAssistantHours","business");setVal("fTarget","none");
+    set("cTeamNamed",false);set("cOwner",false);
+    ["xTranscript","xSources","xTried","xConfidence"].forEach(function(id){set(id,false);});
+  }
+  document.querySelectorAll("#presetRow .pbtn").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-preset")===name);});
+  render();
+}
+document.querySelectorAll("#presetRow .pbtn").forEach(function(b){
+  b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+});
+document.getElementById("runBtn").addEventListener("click",function(){
+  render();
+  document.getElementById("runMsg").textContent="Plan built. The score, the matrix, and the gaps are below.";
+  document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+document.getElementById("checklist").addEventListener("change",function(e){
+  if(e.target&&e.target.tagName==="INPUT"){e.target.closest("li").classList.toggle("done",e.target.checked);}
+});
+render();
+</script>
+</body>
+</html>
