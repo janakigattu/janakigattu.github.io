@@ -265,7 +265,7 @@ function render(){
     "<p><span class=\"pill "+pill+"\">"+r.verdict+"</span></p>"+
     "<p class=\"score "+(r.totalGB<1?"":r.totalGB<=50?"amber":"red")+"\">"+fmtSize(r.totalKB)+"</p>"+
     "<h2>"+fmtInt(r.totalTiles)+" tiles across levels "+r.minL+" to "+r.maxL+"</h2>"+
-    "<p>"+fmt(r.area)+" sq km at latitude "+fmt(inp.lat)+", "+CONTENT_LABEL[inp.content].toLowerCase()+", "+FORMAT_LABEL[inp.format]+" at "+fmt(inp.kb)+" KB a tile. "+rec+"</p>"+
+    "<p>"+fmt(inp.area)+" sq km at latitude "+fmt(inp.lat)+", "+CONTENT_LABEL[inp.content].toLowerCase()+", "+FORMAT_LABEL[inp.format]+" at "+fmt(inp.kb)+" KB a tile. "+rec+"</p>"+
     "<div class=\"grid3\">"+
     "<div class=\"stat\"><p>Total tiles</p><p class=\"big\">"+fmtInt(r.totalTiles)+"</p></div>"+
     "<div class=\"stat\"><p>Plan for, with overhead</p><p class=\"big\">"+fmt(r.planGB)+" GB</p></div>"+
