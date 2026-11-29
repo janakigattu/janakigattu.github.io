@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Content Promotion Planner: move maps and apps from DEV to TEST to PROD without breaking them, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Content Promotion Planner by Janaki Gattu. Describe up to three content sets and get the promotion method, the order to move them in, a readiness score out of 100, and the build effort in person-days. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .deplo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+  @media(max-width:760px){.deplo{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select,.field input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:7px 10px;margin-top:4px}
+  .field .checkline{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:700;font-size:1rem;color:var(--text);margin-top:6px}
+  .field .checkline input{width:18px;height:18px;accent-color:var(--accent);flex:none;margin-top:4px}
+  .field .checkline small{display:block;color:var(--muted);font-weight:400;margin-top:2px;line-height:1.45}
+  .sets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+  @media(max-width:760px){.sets{grid-template-columns:1fr}}
+  .set{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .set.off{opacity:.5}
+  .sethead{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:700;font-size:1rem}
+  .sethead input[type="checkbox"]{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .sethead input[type="text"]{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:1rem;font-weight:700;padding:6px 10px;width:100%}
+  .set .q{margin-top:14px}
+  .set .q label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .set .q label b{color:#d4d4d4}
+  .set .q select,.set .q input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.92rem;padding:7px 8px}
+  .set .checkline{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:700;font-size:.95rem;color:var(--text);margin-top:14px}
+  .set .checkline input{width:18px;height:18px;accent-color:var(--accent);flex:none;margin-top:4px}
+  .set .checkline small{display:block;color:var(--muted);font-weight:400;margin-top:2px;line-height:1.45}
+  .checks{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:8px}
+  .checks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checks label:last-child{border-bottom:none}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checks label b{color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.deplo,.sets,.checks,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise Content Promotion Planner</h1>
+  <p class="lede">The map looks right in DEV. In PROD it breaks, because the service URL still points at DEV. Describe up to three content sets and this planner gives you <b>the promotion method, the order to move them in, a readiness score out of 100, and the build effort in person-days</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The methods on this page are Esri's own: export and import group content from ArcGIS Enterprise 10.8.1, clone_items in the ArcGIS API for Python, and distributed collaboration. Effort and score figures are planning rules from practice, not Esri numbers, and the page says so wherever they are used. Nothing you type is sent or stored anywhere.</p>
+</header>
+<main>
+  <h2>Start with a preset, or plan your own promotion</h2>
+  <p class="secnote">A preset fills in every set so you can see how the planner works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="small">Small team, DEV to TEST<small>Two sets, 18 items, 90 out of 100, Ready to promote, 3.5 person-days. The export and import group package keeps the item IDs, and the only work left is the URL fix run.</small></button>
+    <button class="pick" type="button" data-preset="typical">Typical release, TEST to PROD<small>Three sets, 27 items, 85 out of 100, Ready to promote, 10 person-days. The clone creates new item IDs, so the maps need relinking, and the rollback plan is still open.</small></button>
+    <button class="pick" type="button" data-preset="risky">Risky jump, DEV to PROD, no backup<small>Two sets, 30 items, 45 out of 100, Do not promote yet, 15.5 person-days. No backup, no rollback, and the URLs still point at DEV.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>The promotion</h2>
+  <p class="secnote">Answer from the environments you have, not the ones you wish you had. A promotion moves content between two different environments.</p>
+  <div class="deplo">
+    <div class="field">
+      <label><b>ArcGIS Enterprise version</b></label>
+      <select id="depVersion">
+        <option value="10.7.1">10.7.1</option>
+        <option value="10.8">10.8</option>
+        <option value="10.8.1">10.8.1</option>
+        <option value="10.9">10.9</option>
+        <option value="10.9.1">10.9.1</option>
+        <option value="11.0">11.0</option>
+        <option value="11.1">11.1</option>
+        <option value="11.2">11.2</option>
+        <option value="11.3">11.3</option>
+        <option value="11.4">11.4</option>
+        <option value="11.5" selected>11.5</option>
+        <option value="12.0">12.0</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><b>Source environment</b></label>
+      <select id="depSource">
+        <option value="DEV" selected>DEV, development</option>
+        <option value="TEST">TEST, staging</option>
+        <option value="PROD">PROD, production</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><b>Target environment</b></label>
+      <select id="depTarget">
+        <option value="TEST" selected>TEST, staging</option>
+        <option value="PROD">PROD, production</option>
+        <option value="AGOL">ArcGIS Online</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><b>Promotion method</b></label>
+      <select id="depMethod">
+        <option value="auto" selected>Recommend for me</option>
+        <option value="package">Export and import group content</option>
+        <option value="clone">clone_items, ArcGIS API for Python</option>
+        <option value="collab">Distributed collaboration</option>
+        <option value="manual">Manual rebuild in the target</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><b>How many environments</b></label>
+      <select id="depTiers">
+        <option value="two" selected>Two environments, DEV and TEST, or TEST and PROD</option>
+        <option value="three">Three environments, DEV, TEST, and PROD</option>
+        <option value="one">One environment, groups separate the tiers</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="checkline"><input type="checkbox" id="depFederated"> <span>A federated service is in the move<small>A referenced service is not exported with the package. It is re-registered in the target, and the maps point at the new registration.</small></span></label>
+    </div>
+  </div>
+
+  <h2>The content sets</h2>
+  <p class="secnote">Tick a set to include it. One set is one group of items that moves together: the maps, the apps, and the layers they point at. Three sets is three groups, not one big export.</p>
+  <div class="sets" id="setGrid">
+    <div class="set" data-set="0">
+      <label class="sethead"><input type="checkbox" id="s0On" checked> <input type="text" id="s0Name" value="Public safety maps"></label>
+      <div class="q"><label><b>Primary item type</b></label><select id="s0Type"><option value="map" selected>Web map</option><option value="app">Web app</option><option value="layer">Hosted feature layer</option><option value="dashboard">Dashboard</option><option value="notebook">Notebook</option></select></div>
+      <div class="q"><label><b>Items in this set</b></label><input type="number" id="s0Count" value="12" min="0" step="1"></div>
+      <label class="checkline"><input type="checkbox" id="s0Urls" checked> <span>Service URLs differ between environments<small>The maps and apps point at a DEV service URL that does not exist in the target.</small></span></label>
+      <label class="checkline"><input type="checkbox" id="s0Ids" checked> <span>Item IDs must stay the same<small>Other maps, apps, or bookmarks reference these items by their ID, so a new ID breaks them.</small></span></label>
+    </div>
+    <div class="set" data-set="1">
+      <label class="sethead"><input type="checkbox" id="s1On" checked> <input type="text" id="s1Name" value="Field apps"></label>
+      <div class="q"><label><b>Primary item type</b></label><select id="s1Type"><option value="map">Web map</option><option value="app" selected>Web app</option><option value="layer">Hosted feature layer</option><option value="dashboard">Dashboard</option><option value="notebook">Notebook</option></select></div>
+      <div class="q"><label><b>Items in this set</b></label><input type="number" id="s1Count" value="6" min="0" step="1"></div>
+      <label class="checkline"><input type="checkbox" id="s1Urls" checked> <span>Service URLs differ between environments<small>The maps and apps point at a DEV service URL that does not exist in the target.</small></span></label>
+      <label class="checkline"><input type="checkbox" id="s1Ids" checked> <span>Item IDs must stay the same<small>Other maps, apps, or bookmarks reference these items by their ID, so a new ID breaks them.</small></span></label>
+    </div>
+    <div class="set" data-set="2">
+      <label class="sethead"><input type="checkbox" id="s2On"> <input type="text" id="s2Name" value="Third set"></label>
+      <div class="q"><label><b>Primary item type</b></label><select id="s2Type"><option value="map">Web map</option><option value="app">Web app</option><option value="layer">Hosted feature layer</option><option value="dashboard" selected>Dashboard</option><option value="notebook">Notebook</option></select></div>
+      <div class="q"><label><b>Items in this set</b></label><input type="number" id="s2Count" value="0" min="0" step="1"></div>
+      <label class="checkline"><input type="checkbox" id="s2Urls"> <span>Service URLs differ between environments<small>The maps and apps point at a DEV service URL that does not exist in the target.</small></span></label>
+      <label class="checkline"><input type="checkbox" id="s2Ids"> <span>Item IDs must stay the same<small>Other maps, apps, or bookmarks reference these items by their ID, so a new ID breaks them.</small></span></label>
+    </div>
+  </div>
+
+  <h2>Five ready checks</h2>
+  <p class="secnote">Tick what is already true. Every open check adds a day to the build and shows up in the gaps below.</p>
+  <div class="checks" id="checks">
+    <label><input type="checkbox" id="c0" checked> <span><b>Backup taken in the target.</b> A webgisdr backup of the target exists from before the promotion, so a bad import can be undone.</span></label>
+    <label><input type="checkbox" id="c1" checked> <span><b>Change ticket approved.</b> The promotion is on the change calendar, and the people who use the target know it is coming.</span></label>
+    <label><input type="checkbox" id="c2" checked> <span><b>URL map written for the target.</b> Every service URL that changes between environments is listed, old and new, before the import starts.</span></label>
+    <label><input type="checkbox" id="c3" checked> <span><b>Target groups and members ready.</b> The groups the content lands in exist in the target, with the right members and sharing.</span></label>
+    <label><input type="checkbox" id="c4" checked> <span><b>Rollback plan written.</b> The steps to take the target back to how it was are written down, and somebody has read them.</span></label>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my promotion</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the planner works</h3>
+    <ol>
+      <li><b>One set is one group.</b> The export and import group content operations move a whole group at once, so the set is the group: the maps, the apps, and the layers they point at, shared to one group in the source and imported into a group in the target. That is the workflow in Esri's blog on tiered environments.</li>
+      <li><b>Method by what has to survive.</b> Export and import group content keeps the item IDs and the configuration, which is why it is the pick when IDs must stay the same. clone_items in the ArcGIS API for Python creates new items with new IDs, so maps that reference the old IDs need relinking. Distributed collaboration keeps two portals in sync over time, which fits an ongoing feed of changes better than a one-off release.</li>
+      <li><b>Order by dependency.</b> Services and hosted layers move first, because the maps point at them. Web maps move second, web apps third, dashboards and notebooks last, because each one points at the one before it. Groups and sharing are set last, after the content exists to share.</li>
+      <li><b>Hosted feature layers are the weak spot.</b> Export and import of feature layers is the operation teams report failing, sometimes with no error. The planner flags any set of hosted layers moved by group package and prices in a republish from ArcGIS Pro instead.</li>
+      <li><b>URLs are the usual breakage.</b> A map that points at a DEV service URL opens in PROD with broken layers. The fix is a URL map written before the import, then a find and replace on the imported items, then an open of every map and app in the target. The planner scores that work as zero when the URL map is missing.</li>
+      <li><b>Version floor.</b> Export and import group content needs ArcGIS Enterprise 10.8.1 or later in both environments. Below that, the method is not available, and the plan falls back to clone_items or a manual rebuild.</li>
+      <li><b>Readiness score.</b> Sets defined count 30, the environment path counts 10, the method fit counts 15, URL and ID handling counts 10, the version floor counts 10, and the five ready checks count 25. Verdict: 75 or higher is Ready to promote, 50 to 74 is Fix the gaps first, below 50 is Do not promote yet.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: <a href="https://www.esri.com/arcgis-blog/products/arcgis-enterprise/administration/moving-content-across-tiered-arcgis-enterprise-environments/" target="_blank" rel="noopener">Moving content across tiered ArcGIS Enterprise environments</a> (Esri blog, Hilary Curtis and Kenyon Wilker) and <a href="https://community.esri.com/t5/arcgis-enterprise-questions/enterprise-migration-dev-to-test-to-prod-10-8-1/td-p/1084042" target="_blank" rel="noopener">Enterprise Migration Dev to Test to Prod</a> (Esri Community, on the feature layer export problem and the URL fix). Next steps on this site: the <a href="https://janakigattu.github.io/projects/webgisdr-backup-recovery-planner/">WebGISDR Backup and Recovery Planner</a> takes the backup this plan depends on, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a> covers the version floor, and the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-incident-response-playbook/">ArcGIS Enterprise Incident Response Playbook</a> covers what to do when a promotion goes wrong.</p>
+</main>
+<footer>
+  <h2>Talk to Janaki about the promotion</h2>
+  <p>Send the source and target environments, the sets, and the readiness score, and she will tell you which method fits and what to fix first. Or book a session and plan the release together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Content%20promotion%20planning">Email Janaki &rarr;</a>
+</footer>
+</div>
+<script>
+var TYPES={
+  map:{label:"Web map",order:2,note:"Maps carry the layer references, so they move after the services and hosted layers they point to."},
+  app:{label:"Web app",order:3,note:"Apps carry the map and the service URLs, so they move after the maps."},
+  layer:{label:"Hosted feature layer",order:1,note:"Hosted layers move first, because the maps point at them. Export and import of feature layers is the known weak spot: test one layer before the whole set."},
+  dashboard:{label:"Dashboard",order:4,note:"Dashboards read the maps and layers, so they move last among the content."},
+  notebook:{label:"Notebook",order:4,note:"Notebooks move with the items they read and write, and the scheduled runs are re-created in the target."}
+};
+var METHODS={
+  package:{label:"Export and import group content",rate:0.5,note:"The group package keeps the item IDs and the configuration, so maps, apps, and bookmarks that reference the IDs keep working."},
+  clone:{label:"clone_items, ArcGIS API for Python",rate:1,note:"A script clones the items into the target. It is repeatable, which fits a release that runs every month, but it creates new item IDs."},
+  collab:{label:"Distributed collaboration",rate:1.5,note:"The two portals stay in sync over time, so new and changed content flows across on a schedule. It fits an ongoing feed of changes, not a one-off release."},
+  manual:{label:"Manual rebuild in the target",rate:2,note:"Rebuild each item by hand in the target. Slow, and the item IDs change, but it works on any version and any item type."}
+};
+var PATH_SCORES={"DEV>TEST":10,"TEST>PROD":10,"DEV>PROD":0,"DEV>AGOL":5,"TEST>AGOL":10,"PROD>AGOL":5,"PROD>TEST":0,"TEST>DEV":0,"PROD>DEV":0};
+var VERSIONS=["10.7.1","10.8","10.8.1","10.9","10.9.1","11.0","11.1","11.2","11.3","11.4","11.5","12.0"];
+var CHECKS=[
+  {label:"Backup taken in the target",fix:"Take a webgisdr backup of the target before the promotion, and confirm it restores."},
+  {label:"Change ticket approved",fix:"Put the promotion on the change calendar and tell the people who use the target it is coming."},
+  {label:"URL map written for the target",fix:"List every service URL that changes between environments, old and new, before the import starts."},
+  {label:"Target groups and members ready",fix:"Create the target groups with the right members and sharing before the import, not after."},
+  {label:"Rollback plan written",fix:"Write down the steps that take the target back to how it was, and name the person who runs them."}
+];
+var METHOD_DAYS={package:0.5,clone:1,collab:1.5,manual:2};
+
+function verdictOf(score){
+  if(score>=75)return {label:"Ready to promote",cls:"green"};
+  if(score>=50)return {label:"Fix the gaps first",cls:"amber"};
+  return {label:"Do not promote yet",cls:"red"};
+}
+function roundHalf(n){return Math.round(n*2)/2;}
+function versionOk(v){return VERSIONS.indexOf(v)>=VERSIONS.indexOf("10.8.1");}
+function recommendMethod(inp,sets){
+  if(inp.target==="AGOL")return "clone";
+  var anyIds=sets.some(function(s){return s.ids;});
+  if(anyIds)return "package";
+  var total=0;
+  sets.forEach(function(s){total+=s.count;});
+  if(total>50)return "clone";
+  return "package";
+}
+function pathLabel(source,target){
+  if(target==="AGOL")return source+" to ArcGIS Online";
+  return source+" to "+target;
+}
+
+function planPromotion(inp){
+  var sets=inp.sets.filter(function(s){return s.on;});
+  var totalItems=0;
+  sets.forEach(function(s){totalItems+=s.count;});
+  var methodKey=inp.method==="auto"?recommendMethod(inp,sets):inp.method;
+  var method=METHODS[methodKey];
+  var methodValid=true;
+  var methodWhy=method.note;
+  if(methodKey==="package"&&!versionOk(inp.version)){methodValid=false;methodWhy="Export and import group content needs ArcGIS Enterprise 10.8.1 or later in both environments, and this deployment is on "+inp.version+".";}
+  if(methodKey==="package"&&inp.target==="AGOL"){methodValid=false;methodWhy="Export and import group content moves content between ArcGIS Enterprise deployments. ArcGIS Online is not an Enterprise deployment, so clone_items is the method for this target.";}
+  if(methodKey==="collab"&&inp.target==="AGOL"){methodValid=false;methodWhy="Distributed collaboration syncs two ArcGIS Enterprise portals. It does not sync to ArcGIS Online.";}
+  var pathKey=inp.source+">"+inp.target;
+  var pathScore=PATH_SCORES[pathKey]||0;
+  var sameEnv=inp.source===inp.target;
+  var checksOn=inp.checks.filter(function(c){return c;}).length;
+  var urlScore=10;
+  var anyUrls=sets.some(function(s){return s.urls;});
+  var anyIds=sets.some(function(s){return s.ids;});
+  if(anyUrls&&!inp.checks[2])urlScore=0;
+  else if(anyIds&&methodKey==="clone")urlScore=5;
+  var score=0;
+  score+=Math.min(sets.length,3)*10;
+  score+=sameEnv?0:pathScore;
+  score+=methodValid?(methodKey==="manual"?10:15):0;
+  score+=urlScore;
+  score+=versionOk(inp.version)?10:0;
+  score+=checksOn*5;
+  var verdict=verdictOf(score);
+  var gaps=[];
+  if(sameEnv)gaps.push({text:"Source and target are the same environment.",fix:"Pick a different target. A promotion moves content between two different environments.",crit:true});
+  if(!sameEnv&&(inp.source==="DEV"&&inp.target==="PROD"))gaps.push({text:"DEV straight to PROD skips TEST.",fix:"Promote DEV to TEST first, test there, then promote TEST to PROD. A direct jump leaves no place to catch a broken map.",crit:true});
+  if(!sameEnv&&(inp.source==="PROD"&&(inp.target==="TEST"||inp.target==="DEV")))gaps.push({text:"PROD is the source, and the target is a lower environment.",fix:"Check this is a deliberate refresh of the lower environment, not a promotion. Promotions run from lower to higher, not the other way.",crit:true});
+  if(sets.length===0)gaps.push({text:"No content sets defined yet.",fix:"Describe at least one set: its item type, how many items, and whether the URLs and IDs matter."});
+  if(!methodValid)gaps.push({text:"The chosen method does not fit this promotion.",fix:methodWhy});
+  var hostedPackage=sets.some(function(s){return s.type==="layer";})&&methodKey==="package";
+  if(hostedPackage)gaps.push({text:"Hosted feature layers move by export and import.",fix:"Export and import of feature layers is the operation teams report failing, sometimes with no error. Test one layer first, and plan to republish from ArcGIS Pro if it fails."});
+  if(anyIds&&methodKey==="clone")gaps.push({text:"Item IDs must stay the same, but clone_items creates new IDs.",fix:"Relink every map, app, and bookmark that references the old IDs, or switch to export and import group content, which keeps the IDs."});
+  if(anyUrls&&!inp.checks[2])gaps.push({text:"Service URLs differ, and no URL map is written.",fix:"List every service URL that changes between environments, old and new, before the import starts. A map that points at a DEV URL opens in the target with broken layers."});
+  if(anyUrls&&inp.checks[2])gaps.push({text:"Service URLs differ between environments.",fix:"Run the find and replace on the imported items from the URL map, then open every map and app in the target to check the layers load."});
+  if(inp.federated)gaps.push({text:"A federated service is in the move.",fix:"Re-register the federated service in the target before the maps move. It is not exported with the package."});
+  inp.checks.forEach(function(c,i){if(!c)gaps.push({text:CHECKS[i].label+" is still open.",fix:CHECKS[i].fix});});
+  if(!versionOk(inp.version))gaps.push({text:"The deployment is on "+inp.version+", below the 10.8.1 floor.",fix:"Export and import group content is not available below 10.8.1. Use clone_items or a manual rebuild, or upgrade first."});
+  if(inp.tiers==="one")gaps.push({text:"One environment, with groups separating the tiers.",fix:"Groups can separate DEV, TEST, and PROD inside one portal, but the sharing and the members have to be right for each tier, or test content leaks into production."});
+  var rate=METHOD_DAYS[methodKey];
+  var effort=0;
+  sets.forEach(function(s){effort+=Math.ceil(s.count/10)*rate;});
+  if(!sameEnv&&inp.source==="DEV"&&inp.target==="PROD")effort+=2;
+  if(!sameEnv&&inp.target==="PROD")effort+=1;
+  if(inp.federated)effort+=1;
+  effort+=(5-checksOn);
+  sets.forEach(function(s){if(s.urls)effort+=inp.checks[2]?1:2;});
+  if(hostedPackage)effort+=2;
+  effort=roundHalf(effort);
+  var weeksOne=roundHalf(effort/5);
+  var weeksTwo=roundHalf(effort/10);
+  var ordered=sets.slice().sort(function(a,b){return TYPES[a.type].order-TYPES[b.type].order;});
+  var orderRows=ordered.map(function(s,i){
+    return {step:i+1,name:s.name,type:TYPES[s.type],count:s.count};
+  });
+  var phases=[
+    {name:"Scope and package",share:20,desc:"Sets, groups, and the URL map, all written down."},
+    {name:"Export and import",share:30,desc:"One set at a time, in dependency order, with the IDs checked after each one."},
+    {name:"URL and ID fixes",share:20,desc:"Find and replace from the URL map, then relink anything the method changed."},
+    {name:"Validate in target",share:20,desc:"Open every map and app in the target, and run the workflows the users run."},
+    {name:"Go-live and handover",share:10,desc:"Sharing set, change ticket closed, and the rollback plan filed with the backup."}
+  ].map(function(p){return {name:p.name,days:roundHalf(effort*p.share/100),desc:p.desc};});
+  var phaseSum=0;
+  phases.forEach(function(p,i){if(i<phases.length-1)phaseSum+=p.days;});
+  phases[phases.length-1].days=roundHalf(effort-phaseSum);
+  var checklist=[
+    "Take a webgisdr backup of the target and confirm it restores",
+    "Share every item in each set to one group in the source",
+    "Create the matching groups in the target, with the right members",
+    "Write the URL map: every service URL, old and new",
+    "Export the first set, import it, and open every map in the target before the next set",
+    "Run the find and replace on the imported items from the URL map",
+    "Relink anything the method changed, and check the item IDs",
+    "Re-register any federated service in the target before the maps move",
+    "Test the workflows the users actually run, not just the map load",
+    "Set the sharing last, close the change ticket, and file the rollback plan with the backup"
+  ];
+  return {sets:sets,totalItems:totalItems,methodKey:methodKey,method:method,methodValid:methodValid,
+    pathLabel:pathLabel(inp.source,inp.target),sameEnv:sameEnv,score:score,verdict:verdict,
+    effort:effort,weeksOne:weeksOne,weeksTwo:weeksTwo,gaps:gaps,orderRows:orderRows,
+    phases:phases,checklist:checklist,checksOn:checksOn,urlScore:urlScore};
+}
+
+function readInputs(){
+  var sets=[];
+  for(var i=0;i<3;i++){
+    sets.push({
+      on:document.getElementById("s"+i+"On").checked,
+      name:document.getElementById("s"+i+"Name").value.trim()||("Set "+(i+1)),
+      type:document.getElementById("s"+i+"Type").value,
+      count:parseInt(document.getElementById("s"+i+"Count").value,10)||0,
+      urls:document.getElementById("s"+i+"Urls").checked,
+      ids:document.getElementById("s"+i+"Ids").checked
+    });
+  }
+  var checks=[];
+  for(var j=0;j<5;j++)checks.push(document.getElementById("c"+j).checked);
+  return {version:document.getElementById("depVersion").value,
+    source:document.getElementById("depSource").value,
+    target:document.getElementById("depTarget").value,
+    method:document.getElementById("depMethod").value,
+    tiers:document.getElementById("depTiers").value,
+    federated:document.getElementById("depFederated").checked,
+    sets:sets,checks:checks};
+}
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function fmt(n){return n.toLocaleString("en-US");}
+function render(res){
+  var h='<div class="scorecard"><div class="verdict '+res.verdict.cls+'">'+res.score+' / 100: '+esc(res.verdict.label)+'</div>';
+  h+='<p><b>'+res.pathLabel+'</b>, '+res.sets.length+' set'+(res.sets.length===1?'':'s')+', <b>'+fmt(res.totalItems)+' items</b>.</p>';
+  h+='<p><b>Method:</b> '+esc(res.method.label)+'.</p>';
+  h+='<p><b>Build effort:</b> '+res.effort+' person-days, '+res.weeksOne+' weeks for one person, '+res.weeksTwo+' weeks for a team of two.</p></div>';
+  h+='<div class="card gate"><h3>'+esc(res.method.label)+'</h3><p>'+esc(res.method.note)+'</p></div>';
+  if(!res.orderRows.length){
+    h+='<h2>Promotion order</h2><p class="secnote">No sets ticked. Tick at least one set to plan the order.</p>';
+  } else {
+    h+='<h2>Promotion order</h2><p class="secnote">Services and hosted layers first, then maps, then apps, then dashboards and notebooks. Groups and sharing are set last, after the content exists to share.</p>';
+    h+='<table><tr><th>Step</th><th>Set</th><th>Item type</th><th>Items</th><th>Why this step</th></tr>';
+    res.orderRows.forEach(function(r){
+      h+='<tr><td><b>'+r.step+'</b></td><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.type.label)+'</td><td><b>'+fmt(r.count)+'</b></td><td>'+esc(r.type.note)+'</td></tr>';
+    });
+    h+='</table>';
+  }
+  if(res.gaps.length){
+    h+='<h2>Gaps to close</h2><p class="secnote">Each gap adds a day to the build or a risk to go-live. Close them in this order.</p>';
+    res.gaps.forEach(function(g){
+      h+='<div class="card '+(g.crit?'crit':'cause')+'"><h3>'+esc(g.text)+'</h3><p>'+esc(g.fix)+'</p></div>';
+    });
+  }
+  h+='<h2>Five phases, sized to the estimate</h2><p class="secnote">'+res.effort+' person-days in total.</p>';
+  h+='<table><tr><th>Phase</th><th>Days</th><th>What happens</th></tr>';
+  res.phases.forEach(function(p,i){h+='<tr><td><b>'+(i+1)+'. '+esc(p.name)+'</b></td><td><b>'+p.days+'</b></td><td>'+esc(p.desc)+'</td></tr>';});
+  h+='</table>';
+  h+='<h2>Checklist</h2><ul class="checklist">';
+  res.checklist.forEach(function(c,i){h+='<li><input type="checkbox" id="cl'+i+'"><label for="cl'+i+'">'+esc(c)+'</label></li>';});
+  h+='</ul>';
+  document.getElementById("results").innerHTML=h;
+  document.querySelectorAll(".checklist input").forEach(function(cb){cb.addEventListener("change",function(){cb.closest("li").classList.toggle("done",cb.checked);});});
+  document.getElementById("msg").textContent="";
+}
+
+var PRESETS={
+  small:{
+    version:"11.5",source:"DEV",target:"TEST",method:"auto",tiers:"two",federated:false,
+    sets:[
+      {on:true,name:"Public safety maps",type:"map",count:12,urls:true,ids:true},
+      {on:true,name:"Field apps",type:"app",count:6,urls:true,ids:true},
+      {on:false,name:"Third set",type:"dashboard",count:0,urls:false,ids:false}
+    ],
+    checks:[true,true,true,true,true]
+  },
+  typical:{
+    version:"11.4",source:"TEST",target:"PROD",method:"clone",tiers:"three",federated:true,
+    sets:[
+      {on:true,name:"Hosted layers",type:"layer",count:8,urls:false,ids:false},
+      {on:true,name:"Operations maps",type:"map",count:15,urls:true,ids:true},
+      {on:true,name:"Ops dashboards",type:"dashboard",count:4,urls:true,ids:false}
+    ],
+    checks:[true,false,true,true,false]
+  },
+  risky:{
+    version:"10.9.1",source:"DEV",target:"PROD",method:"package",tiers:"two",federated:false,
+    sets:[
+      {on:true,name:"Public maps",type:"map",count:20,urls:true,ids:true},
+      {on:true,name:"Hosted layers",type:"layer",count:10,urls:true,ids:false},
+      {on:false,name:"Third set",type:"dashboard",count:0,urls:false,ids:false}
+    ],
+    checks:[false,false,false,false,false]
+  }
+};
+function applyPreset(p){
+  document.getElementById("depVersion").value=p.version;
+  document.getElementById("depSource").value=p.source;
+  document.getElementById("depTarget").value=p.target;
+  document.getElementById("depMethod").value=p.method;
+  document.getElementById("depTiers").value=p.tiers;
+  document.getElementById("depFederated").checked=p.federated;
+  p.sets.forEach(function(s,i){
+    document.getElementById("s"+i+"On").checked=s.on;
+    document.getElementById("s"+i+"Name").value=s.name;
+    document.getElementById("s"+i+"Type").value=s.type;
+    document.getElementById("s"+i+"Count").value=s.count;
+    document.getElementById("s"+i+"Urls").checked=s.urls;
+    document.getElementById("s"+i+"Ids").checked=s.ids;
+    document.querySelector('.set[data-set="'+i+'"]').classList.toggle("off",!s.on);
+  });
+  p.checks.forEach(function(c,j){document.getElementById("c"+j).checked=c;});
+  document.querySelectorAll("#presetRow .pick").forEach(function(b){b.classList.remove("active");});
+  document.getElementById("results").innerHTML="";
+  document.getElementById("msg").textContent="";
+}
+function clearAll(){
+  var blank={
+    version:"11.5",source:"DEV",target:"TEST",method:"auto",tiers:"two",federated:false,
+    sets:[
+      {on:false,name:"Public safety maps",type:"map",count:0,urls:false,ids:false},
+      {on:false,name:"Field apps",type:"app",count:0,urls:false,ids:false},
+      {on:false,name:"Third set",type:"dashboard",count:0,urls:false,ids:false}
+    ],
+    checks:[false,false,false,false,false]
+  };
+  applyPreset(blank);
+}
+if(typeof document!=="undefined"&&document.getElementById){
+  document.querySelectorAll("#presetRow .pick").forEach(function(b){
+    b.addEventListener("click",function(){applyPreset(PRESETS[b.dataset.preset]);b.classList.add("active");});
+  });
+  document.getElementById("clearBtn").addEventListener("click",clearAll);
+  document.querySelectorAll(".sethead input[type='checkbox']").forEach(function(cb){
+    cb.addEventListener("change",function(){cb.closest(".set").classList.toggle("off",!cb.checked);});
+  });
+  document.getElementById("runBtn").addEventListener("click",function(){
+    var inp=readInputs();
+    if(inp.source===inp.target){document.getElementById("msg").textContent="Source and target are the same environment. Pick a different target.";return;}
+    if(!inp.sets.some(function(s){return s.on;})){document.getElementById("msg").textContent="Tick at least one content set first.";return;}
+    render(planPromotion(inp));
+  });
+  document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+  applyPreset(PRESETS.small);
+  render(planPromotion(readInputs()));
+}
+</script>
+</body>
+</html>
