@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent Tool Design Reviewer: review the tools before the assistant goes live, by Janaki Gattu</title>
+<meta name="description" content="A working AI Agent Tool Design Reviewer by Janaki Gattu. List the tools your assistant can call and get a score out of 100, a verdict, a gate-by-gate table for every tool, and the fixes that matter most. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .secnote b{color:#d4d4d4}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .addbtn{background:none;border:1px dashed var(--line);border-radius:12px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;padding:12px 20px;margin-top:12px;width:100%}
+  .addbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .addbtn:disabled{opacity:.4;cursor:default}
+  .tool{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:12px}
+  .toolhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .toolhead h3{font-size:1.05rem}
+  .toolhead button{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.85rem;font-weight:700;padding:5px 14px}
+  .toolhead button:hover{color:var(--red);border-color:var(--red)}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  @media(max-width:640px){.frow{grid-template-columns:1fr}}
+  .field label{display:block;color:var(--muted);font-size:.88rem;font-weight:700;margin-bottom:5px}
+  .field input,.field select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:9px 11px}
+  .field input:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .field.full{grid-column:1 / -1}
+  .radiorow{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  .radio{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;cursor:pointer;font-weight:700;font-size:.95rem;flex:1;min-width:200px}
+  .radio input{margin-right:8px;accent-color:var(--accent);width:18px;height:18px;vertical-align:-3px}
+  .radio small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .radio:has(input:checked){border-color:var(--accent);background:#052e16}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .pill.grey{background:#262626;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .gates{list-style:none;margin-top:10px}
+  .gates li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .gates li:last-child{border-bottom:none}
+  .gates b{color:#d4d4d4}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--faint);font-size:.9rem}
+  .sources a{color:var(--muted)}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted)}
+  .cta p b{color:#d4d4d4}
+  footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--faint);font-size:.9rem}
+  @media print{
+    header .back,.pickrow,.clearbtn,.addbtn,.runbtn,.printbtn,.toolhead button{display:none!important}
+    body{background:#fff;color:#111}
+    .tool,.scorecard,.card,.cta{border-color:#ccc;background:#fff}
+    .lede,.secnote,.scorecard p,.card p,.cta p{color:#333}
+    a{color:#065f46}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Tool design review</p>
+  <h1>AI Agent Tool Design Reviewer</h1>
+  <p class="lede"><b>An agent is only as safe as the tools it can call.</b> List every tool your assistant can use, answer six questions about each one, and get a score out of 100, a verdict, and the fixes that matter most, before the assistant goes live.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. Scores are planning rules from practice, not vendor numbers. The six gates come from Janaki&rsquo;s Harness Engineering article.</p>
+</header>
+<main>
+  <h2>The six gates</h2>
+  <p class="secnote">The Harness Readiness Check, from the article: build the harness around one small task, and judge the assistant on a verifiable outcome. This review tests the tool gates of that check.</p>
+  <ul class="gates">
+    <li><b>1. Tools and data list.</b> Every tool the assistant can call is written down, with the data it touches.</li>
+    <li><b>2. Write access scoped.</b> A tool that changes data can only touch the records its task needs.</li>
+    <li><b>3. Third failed call.</b> After the third failed call, the tool stops and hands the work to a human.</li>
+    <li><b>4. Isolated execution.</b> Each tool runs in its own isolated environment, not in the same process as the assistant.</li>
+    <li><b>5. Cost ceiling.</b> A run has a cost ceiling that bites before the bill does.</li>
+    <li><b>6. Full logging.</b> Every call is logged with its inputs and outputs, so a wrong answer can be traced back to the call that produced it.</li>
+  </ul>
+
+  <h2>Your tools</h2>
+  <p class="secnote">Up to six tools. Start from a preset, or fill in your own. The scope and retry questions only count for tools that change data; a read-only tool passes those gates automatically.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+  <div id="tools"></div>
+  <button class="addbtn" type="button" id="addBtn">+ Add another tool</button>
+
+  <h2>Cost ceiling</h2>
+  <p class="secnote">Gate 5 is a property of the run, not of one tool. Does a run have a cost ceiling that stops it before the bill grows?</p>
+  <div class="radiorow" id="ceilingRow">
+    <label class="radio"><input type="radio" name="ceiling" value="yes" checked> Yes, a ceiling per run<small>The run stops when the ceiling is reached, and someone is told.</small></label>
+    <label class="radio"><input type="radio" name="ceiling" value="no"> No<small>There is no ceiling. A looping run bills until someone notices.</small></label>
+    <label class="radio"><input type="radio" name="ceiling" value="unsure"> Not sure<small>Nobody has checked, or the ceiling exists in one place and not in another.</small></label>
+  </div>
+
+  <button class="runbtn" type="button" id="runBtn">Review my tools</button>
+  <button class="printbtn" type="button" id="printBtn">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>What a production version adds</h2>
+  <p class="secnote">This review is a design check, done before the assistant ships. A production version adds the same checks as live guardrails: the tool list enforced in code, not in a document; scoped credentials issued per tool, not shared; a real cost ceiling that cuts the run off; and the eval harness run against the tools after every change, so a new tool cannot quietly widen what the assistant can do.</p>
+
+  <div class="sources">
+    <p>Sources: <a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">Harness Engineering, the discipline that separates a demo from a production agent (LinkedIn, 24 Nov 2026)</a> &middot; <a href="../ai-agent-eval-harness/index.html">AI Agent Eval Harness</a> &middot; <a href="../ai-agent-failure-review/index.html">AI Agent Failure Review</a> &middot; <a href="../ai-risk-register-builder/index.html">AI Risk Register Builder</a> &middot; <a href="../ai-acceptable-use-policy-builder/index.html">AI Acceptable Use Policy Builder</a></p>
+  </div>
+
+  <div class="cta">
+    <h2>Your tools are the harness. Review them before the assistant goes live.</h2>
+    <p>Email Janaki with your tool list and your score, or <a href="mailto:gjanaki360@gmail.com?subject=AI%20agent%20tool%20review">book a session</a> and bring the tool that worries you most. She builds production AI agents for GIS teams and small businesses, and the harness is where that work starts.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant &amp; GIS Solutions Architect. <a href="../../index.html">janakigattu.github.io</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+function toolDeductions(t){
+  var d=[];
+  if(!t.name.trim() || !t.purpose.trim()){ d.push({points:5,label:'A tool has no name or purpose written down',gate:'Listed'}); }
+  var isWrite = t.access==='write' || t.access==='delete';
+  if(isWrite){
+    if(t.scope==='any'){
+      d.push({points:15,label:t.name+': write access reaches any record in the system',gate:'Write scoped'});
+      if(t.access==='delete'){ d.push({points:5,label:t.name+': delete access with no scope limit',gate:'Write scoped'}); }
+    } else if(t.scope==='unsure'){
+      d.push({points:10,label:t.name+': write scope is not confirmed',gate:'Write scoped'});
+      if(t.access==='delete'){ d.push({points:3,label:t.name+': delete access with unconfirmed scope',gate:'Write scoped'}); }
+    }
+    if(t.idem==='no'){ d.push({points:10,label:t.name+': repeating the call duplicates the change',gate:'Safe to retry'}); }
+    else if(t.idem==='unsure'){ d.push({points:5,label:t.name+': nobody has checked whether the call is safe to retry',gate:'Safe to retry'}); }
+  }
+  if(t.fallback==='retry'){ d.push({points:10,label:t.name+': keeps retrying after failures instead of stopping',gate:'Fails safely'}); }
+  else if(t.fallback==='unsure'){ d.push({points:5,label:t.name+': no fallback is defined for failed calls',gate:'Fails safely'}); }
+  if(t.isolated==='no'){ d.push({points:5,label:t.name+': runs in the same process as the assistant',gate:'Runs isolated'}); }
+  else if(t.isolated==='unsure'){ d.push({points:2,label:t.name+': isolation is not confirmed',gate:'Runs isolated'}); }
+  if(t.logged==='none'){ d.push({points:5,label:t.name+': calls are not logged',gate:'Fully logged'}); }
+  else if(t.logged==='partial'){ d.push({points:2,label:t.name+': calls are only partly logged',gate:'Fully logged'}); }
+  else if(t.logged==='unsure'){ d.push({points:2,label:t.name+': logging is not confirmed',gate:'Fully logged'}); }
+  return d;
+}
+function scoreTools(tools, ceiling){
+  var score=100, all=[];
+  tools.forEach(function(t){
+    toolDeductions(t).forEach(function(x){ score-=x.points; all.push(x); });
+  });
+  if(ceiling==='no'){ score-=10; all.push({points:10,label:'No cost ceiling on a run',gate:'Cost ceiling'}); }
+  else if(ceiling==='unsure'){ score-=5; all.push({points:5,label:'Cost ceiling is not confirmed',gate:'Cost ceiling'}); }
+  return {score:Math.max(0,score), deductions:all};
+}
+function verdictOf(s){
+  if(s>=85){ return {v:'Ship it',cls:'green',line:'Every tool clears the gates that matter. Keep the review on file and re-run it whenever a tool changes.'}; }
+  if(s>=60){ return {v:'Fix the tools first',cls:'amber',line:'The assistant is close, but at least one tool can still do damage a human would have to undo. Close the gaps below before it goes live.'}; }
+  return {v:'Do not ship the agent',cls:'red',line:'At least one tool can change or delete data it was never meant to touch, with no fallback and no record of the call. Fix the tools before the assistant meets a user.'};
+}
+function gateStatus(t){
+  var isWrite = t.access==='write' || t.access==='delete';
+  return [
+    (t.name.trim() && t.purpose.trim()) ? 'pass' : 'fail',
+    !isWrite ? 'na' : (t.scope==='scoped' ? 'pass' : 'fail'),
+    !isWrite ? 'na' : (t.idem==='yes' ? 'pass' : 'fail'),
+    t.fallback==='stop' ? 'pass' : 'fail',
+    t.isolated==='yes' ? 'pass' : 'fail',
+    t.logged==='full' ? 'pass' : 'fail'
+  ];
+}
+var PRESETS=[
+  {name:'GIS read-only helper',desc:'Three read-only tools, all isolated, logged, and stopping after the third failed call. Score 100, Ship it.',tools:[
+    {name:'Search parcels',purpose:'Look up parcel records by address or APN and return the attributes',access:'read',scope:'scoped',idem:'yes',fallback:'stop',isolated:'yes',logged:'full'},
+    {name:'Read service status',purpose:'Return the current status of a hosted feature service',access:'read',scope:'scoped',idem:'yes',fallback:'stop',isolated:'yes',logged:'full'},
+    {name:'Summarise a document',purpose:'Summarise a policy document the user names',access:'read',scope:'scoped',idem:'yes',fallback:'stop',isolated:'yes',logged:'full'}
+  ],ceiling:'yes'},
+  {name:'Mixed pilot assistant',desc:'Four tools. One update is not safe to retry, one email tool keeps retrying and shares the assistant process. Score 71, Fix the tools first.',tools:[
+    {name:'Search parcels',purpose:'Look up parcel records by address or APN and return the attributes',access:'read',scope:'scoped',idem:'yes',fallback:'stop',isolated:'yes',logged:'full'},
+    {name:'Update asset status',purpose:'Change the status of an asset record in the work order system',access:'write',scope:'scoped',idem:'no',fallback:'stop',isolated:'yes',logged:'partial'},
+    {name:'Send email to resident',purpose:'Send a status email to the resident who filed the request',access:'write',scope:'scoped',idem:'yes',fallback:'retry',isolated:'no',logged:'full'},
+    {name:'Create work order',purpose:'Create a work order in the maintenance system',access:'write',scope:'scoped',idem:'yes',fallback:'stop',isolated:'yes',logged:'partial'}
+  ],ceiling:'yes'},
+  {name:'Broad write access',desc:'Three tools with unscoped write and delete access, no fallback, no isolation, no logging, and no cost ceiling. Score 0, Do not ship the agent.',tools:[
+    {name:'Delete old records',purpose:'Delete records older than five years from the asset register',access:'delete',scope:'any',idem:'no',fallback:'retry',isolated:'no',logged:'none'},
+    {name:'Update billing',purpose:'Change billing amounts on customer accounts',access:'write',scope:'any',idem:'no',fallback:'retry',isolated:'no',logged:'partial'},
+    {name:'Publish to open data',purpose:'Publish selected layers to the public open data portal',access:'write',scope:'any',idem:'yes',fallback:'stop',isolated:'yes',logged:'none'}
+  ],ceiling:'no'}
+];
+var CHECKLIST=[
+  'Write down every tool the assistant can call and the data each one touches.',
+  'Scope write access to only the records the task needs, and delete access tighter still.',
+  'Make every write safe to retry, or guard it with a unique key so a repeat cannot duplicate the change.',
+  'Stop after the third failed call and hand the work to a human.',
+  'Run each tool in its own isolated environment, not in the same process as the assistant.',
+  'Log every call with its inputs and outputs, so a wrong answer can be traced back to the call that produced it.',
+  'Set a cost ceiling on every run that stops the run before the bill grows.',
+  'Re-run this review after any tool is added, changed, or given new access.'
+];
+var GATE_NAMES=['Listed','Write scoped','Safe to retry','Fails safely','Runs isolated','Fully logged'];
+if(typeof document !== 'undefined'){
+  var tools=[];
+  var emptyTool=function(){ return {name:'',purpose:'',access:'read',scope:'scoped',idem:'yes',fallback:'unsure',isolated:'unsure',logged:'unsure'}; };
+  var esc=function(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  var opt=function(v,cur,label){ return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+label+'</option>'; };
+  function renderTools(){
+    var html='';
+    tools.forEach(function(t,i){
+      html+='<div class="tool"><div class="toolhead"><h3>Tool '+(i+1)+'</h3>'+(tools.length>1?'<button type="button" data-remove="'+i+'">Remove</button>':'')+'</div>'
+        +'<div class="frow"><div class="field"><label>Tool name</label><input type="text" data-i="'+i+'" data-f="name" value="'+esc(t.name)+'" placeholder="e.g. Update asset status"></div>'
+        +'<div class="field"><label>What it does</label><input type="text" data-i="'+i+'" data-f="purpose" value="'+esc(t.purpose)+'" placeholder="e.g. Change the status of an asset record"></div>'
+        +'<div class="field"><label>Can it change data?</label><select data-i="'+i+'" data-f="access">'+opt('read',t.access,'Read only')+opt('write',t.access,'Create or update')+opt('delete',t.access,'Delete')+'</select></div>'
+        +'<div class="field"><label>Write scope (write tools only)</label><select data-i="'+i+'" data-f="scope">'+opt('scoped',t.scope,'Only the records it needs')+opt('any',t.scope,'Any record in the system')+opt('unsure',t.scope,'Not sure')+'</select></div>'
+        +'<div class="field"><label>Safe to retry? (write tools only)</label><select data-i="'+i+'" data-f="idem">'+opt('yes',t.idem,'Safe to retry')+opt('no',t.idem,'Repeating it duplicates the change')+opt('unsure',t.idem,'Not sure')+'</select></div>'
+        +'<div class="field"><label>What happens on the third failed call?</label><select data-i="'+i+'" data-f="fallback">'+opt('stop',t.fallback,'Stops and hands to a human')+opt('retry',t.fallback,'Keeps retrying')+opt('unsure',t.fallback,'Not sure')+'</select></div>'
+        +'<div class="field"><label>Where does it run?</label><select data-i="'+i+'" data-f="isolated">'+opt('yes',t.isolated,'Its own isolated environment')+opt('no',t.isolated,'Same process as the assistant')+opt('unsure',t.isolated,'Not sure')+'</select></div>'
+        +'<div class="field"><label>Logging</label><select data-i="'+i+'" data-f="logged">'+opt('full',t.logged,'Every call, inputs and outputs')+opt('partial',t.logged,'Partly logged')+opt('none',t.logged,'Not logged')+opt('unsure',t.logged,'Not sure')+'</select></div></div></div>';
+    });
+    document.getElementById('tools').innerHTML=html;
+    document.getElementById('addBtn').disabled = tools.length>=6;
+    document.querySelectorAll('#tools input, #tools select').forEach(function(el){
+      el.addEventListener('input',function(){
+        var i=parseInt(el.getAttribute('data-i'),10), f=el.getAttribute('data-f');
+        tools[i][f]=el.value;
+      });
+    });
+    document.querySelectorAll('[data-remove]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        tools.splice(parseInt(btn.getAttribute('data-remove'),10),1);
+        renderTools();
+      });
+    });
+  }
+  function loadPreset(p){
+    tools=p.tools.map(function(t){ return Object.assign({},t); });
+    document.querySelectorAll('input[name="ceiling"]').forEach(function(r){ r.checked=(r.value===p.ceiling); });
+    document.getElementById('results').innerHTML='';
+    document.getElementById('msg').textContent='';
+    document.querySelectorAll('#presets .pick').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-p')===p.name); });
+    renderTools();
+  }
+  var presetsEl=document.getElementById('presets');
+  PRESETS.forEach(function(p){
+    var b=document.createElement('button');
+    b.type='button'; b.className='pick'; b.setAttribute('data-p',p.name);
+    b.innerHTML=esc(p.name)+'<small>'+esc(p.desc)+'</small>';
+    b.addEventListener('click',function(){ loadPreset(p); });
+    presetsEl.appendChild(b);
+  });
+  document.getElementById('addBtn').addEventListener('click',function(){
+    if(tools.length<6){ tools.push(emptyTool()); renderTools(); }
+  });
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    tools=[emptyTool()];
+    document.querySelectorAll('input[name="ceiling"]').forEach(function(r){ r.checked=(r.value==='unsure'); });
+    document.getElementById('results').innerHTML='';
+    document.getElementById('msg').textContent='';
+    document.querySelectorAll('#presets .pick').forEach(function(b){ b.classList.remove('active'); });
+    renderTools();
+  });
+  document.getElementById('printBtn').addEventListener('click',function(){ window.print(); });
+  document.getElementById('runBtn').addEventListener('click',function(){
+    var ceiling=(document.querySelector('input[name="ceiling"]:checked')||{}).value||'unsure';
+    var named=tools.filter(function(t){ return t.name.trim() || t.purpose.trim(); });
+    if(named.length===0){ document.getElementById('msg').textContent='Name at least one tool first.'; return; }
+    document.getElementById('msg').textContent='';
+    var r=scoreTools(tools,ceiling);
+    var vd=verdictOf(r.score);
+    var fixes=r.deductions.slice().sort(function(a,b){ return b.points-a.points; }).slice(0,3);
+    var html='<div class="scorecard"><div class="score '+vd.cls+'">'+r.score+' / 100</div><div class="verdict '+vd.cls+'">'+vd.v+'</div><p>'+vd.line+'</p>'
+      +'<p><b>'+tools.length+' tool'+(tools.length>1?'s':'')+' reviewed.</b> '+r.deductions.length+' deduction'+(r.deductions.length===1?'':'s')+' applied. A read-only tool passes the write gates automatically.</p></div>';
+    html+='<div class="card"><h3>Gate by gate, per tool</h3><table><thead><tr><th>Tool</th>';
+    GATE_NAMES.forEach(function(g){ html+='<th>'+g+'</th>'; });
+    html+='</tr></thead><tbody>';
+    tools.forEach(function(t){
+      var gs=gateStatus(t);
+      html+='<tr><td><b>'+(esc(t.name)||'Unnamed tool')+'</b></td>';
+      gs.forEach(function(s){
+        if(s==='pass'){ html+='<td><span class="pill green">Pass</span></td>'; }
+        else if(s==='na'){ html+='<td><span class="pill grey">N/A</span></td>'; }
+        else { html+='<td><span class="pill red">Fail</span></td>'; }
+      });
+      html+='</tr>';
+    });
+    html+='</tbody></table>';
+    var ceilPass = ceiling==='yes';
+    html+='<p style="margin-top:12px">Cost ceiling: '+(ceilPass?'<span class="pill green">Pass</span>':'<span class="pill red">Fail</span>')+'</p></div>';
+    if(fixes.length){
+      html+='<div class="card crit"><h3>The fixes that matter most</h3>';
+      fixes.forEach(function(f,i){ html+='<p style="margin-top:8px"><b>'+(i+1)+'. '+f.label+'</b> ('+f.points+' points, '+f.gate+' gate)</p>'; });
+      html+='</div>';
+    }
+    html+='<div class="card gate"><h3>Checklist: take this to the build</h3><ul class="checklist">';
+    CHECKLIST.forEach(function(c){ html+='<li><input type="checkbox"> '+esc(c)+'</li>'; });
+    html+='</ul></div>';
+    document.getElementById('results').innerHTML=html;
+    document.getElementById('results').scrollIntoView({behavior:'smooth'});
+  });
+  loadPreset(PRESETS[0]);
+}
+</script>
+</body>
+</html>
