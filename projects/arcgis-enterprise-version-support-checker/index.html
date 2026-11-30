@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Version Support Checker: is your version still supported, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Version Support Checker by Janaki Gattu. Pick your version and target, tick what the deployment still uses, and get the support status, the days left, the retired features that force the 11.5 stop, and the exact upgrade path. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem;margin-top:6px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:8px}
+  .checkrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .checkrow:last-child{border-bottom:none}
+  .checkrow input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checkrow b{color:#d4d4d4;display:block}
+  .checkrow span{color:var(--muted);font-size:.92rem}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .pathstep{font-size:1.05rem;font-weight:700;color:#d4d4d4;margin-top:10px}
+  .pathstep span{color:var(--accent)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise Version Support Checker</h1>
+  <p class="lede">Two ArcGIS Enterprise versions retire on <b>December 1, 2026</b>. This checker tells you whether yours is one of them, how many days of support you have left, which retired features force the 11.5 stop on your upgrade, and the exact path to a supported release.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. Dates are from Esri's Product Life Cycle Support Policy, checked 29 Nov 2026. The end dates for 12.1 and 12.2 come from Esri's lifecycle rule, long-term support for four years and short-term support for one year, not from a published date, so confirm them on Esri's lifecycle page before you plan around them.</p>
+</header>
+<main>
+  <h2>Start with a preset, or pick your version yourself</h2>
+  <p class="secnote">Three deployments, as they stand on 29 Nov 2026. Still on 11.2 is the urgent one: it retires in two days, and it still runs Web AppBuilder apps.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="still112">Still on 11.2<small>Version 11.2, target 12.2, Web AppBuilder apps in use. Retires 1 Dec 2026, and the path stops at 11.5 first.</small></button>
+    <button class="pick" type="button" data-preset="safe115">On 11.5, the safe LTS<small>Version 11.5, target 12.2, nothing retired in use. In general availability until 31 May 2027, direct to 12.2.</small></button>
+    <button class="pick" type="button" data-preset="old1091">On 10.9.1<small>Version 10.9.1, target 12.2, hosted scene layers in the tile cache data store. Mature support, retires 1 Dec 2027.</small></button>
+  </div>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+
+  <h2>1. Your version, and where you want to go</h2>
+  <p class="secnote">The target matters as much as the version. 11.5 is the safe long-term release. 12.1 is the current long-term release. 12.2 is the latest release, short-term support.</p>
+  <div class="field">
+    <label for="versionSel"><b>Version running today</b></label>
+    <select id="versionSel">
+      <option value="12.2">12.2 (latest, released 17 Nov 2026)</option>
+      <option value="12.1">12.1 (current long-term release, released 21 May 2026)</option>
+      <option value="12.0">12.0 (released 18 Nov 2025)</option>
+      <option value="11.5" selected>11.5 (long-term release, released 22 May 2025)</option>
+      <option value="11.4">11.4 (released 7 Nov 2024)</option>
+      <option value="11.3">11.3 (long-term release, released 23 May 2024)</option>
+      <option value="11.2">11.2 (released 9 Nov 2023)</option>
+      <option value="11.1">11.1 (long-term release, released 20 Apr 2023)</option>
+      <option value="11.0">11.0 (released 2022)</option>
+      <option value="10.9.1">10.9.1 (long-term release, released 18 Nov 2021)</option>
+      <option value="10.8">10.8 or 10.9</option>
+      <option value="10.7.1">10.7.1 or earlier</option>
+    </select>
+    <label for="targetSel" style="margin-top:16px"><b>Target version</b></label>
+    <select id="targetSel">
+      <option value="11.5">11.5, the safe long-term release</option>
+      <option value="12.1">12.1, the current long-term release</option>
+      <option value="12.2" selected>12.2, the latest release</option>
+    </select>
+    <p class="hint">Esri's direct-upgrade table for 12.2: 11.1, 11.3, 11.5, 12.0, and 12.1 upgrade directly to 12.2. 11.0, 11.2, and 11.4 upgrade to 12.1 first. 10.8 to 10.9.1 upgrade to 11.5 first. 10.7 to 10.7.1 upgrade to 11.3 first.</p>
+  </div>
+
+  <h2>2. What the deployment still uses</h2>
+  <p class="secnote">Tick what is still in use. The five items retired at 12.0 force the 11.5 stop: you upgrade to 11.5, migrate them there, and only then move to 12. The rest are warnings with the version where each one retired.</p>
+  <div class="field">
+    <label><b>Retired at 12.0, these force the 11.5 stop</b></label>
+    <div class="checkrow"><input type="checkbox" id="feat-wab"><label for="feat-wab"><b>Web AppBuilder apps</b><span>Retired at 12.0. Last supported at 11.5. Rebuild in Experience Builder.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-mvc"><label for="feat-mvc"><b>Map Viewer Classic maps</b><span>Retired at 12.0. Last supported at 11.5. Move to Map Viewer.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-config"><label for="feat-config"><b>Configurable Apps</b><span>Retired at 12.0. Last supported at 11.5. Move to Instant Apps.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-tilecache"><label for="feat-tilecache"><b>Hosted scene layers in the tile cache data store</b><span>Retired at 12.0. Last supported at 11.5. Migrate the caches to the object store at 11.5, then remove the tile cache data store.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-insights"><label for="feat-insights"><b>ArcGIS Insights</b><span>Retired at 12.0. Last supported at 11.5.</span></label></div>
+  </div>
+  <div class="field">
+    <label><b>Retired at an earlier version</b></label>
+    <div class="checkrow"><input type="checkbox" id="feat-geoanalytics"><label for="feat-geoanalytics"><b>GeoAnalytics Server</b><span>Retired at 11.4. Last supported at 11.3. Delete the big data file share items and unfederate the site before upgrading to 11.4 or later.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-dashclassic"><label for="feat-dashclassic"><b>Dashboards Classic</b><span>Retired at 11.0. Last supported at 10.9.1. Existing dashboards keep working in the new Dashboards app after the upgrade.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-arcmap"><label for="feat-arcmap"><b>ArcMap-based publishing or ArcMap services</b><span>Retired at 11.0. Last supported at 10.9.1. Republish the services from ArcGIS Pro before upgrading.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-storyclassic"><label for="feat-storyclassic"><b>Classic Story Maps templates</b><span>Retired at 11.0. Last supported at 10.9.1. Rebuild in ArcGIS StoryMaps.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-dotnet"><label for="feat-dotnet"><b>.NET Framework extensions built with the Enterprise SDK</b><span>Retired at 11.0. Last supported at 10.9.1.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-wfmclassic"><label for="feat-wfmclassic"><b>Workflow Manager (Classic)</b><span>Retired at 11.5. Last supported at 11.4. Move to Workflow Manager before upgrading to 11.5.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-geoplan"><label for="feat-geoplan"><b>GeoPlanner</b><span>Retired at 11.3. Last supported at 11.2.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-js3"><label for="feat-js3"><b>Apps on ArcGIS API for JavaScript 3.x</b><span>Retired at 11.5. Last supported at 11.4. Rebuild on the 4.x API.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="feat-geoevent"><label for="feat-geoevent"><b>GeoEvent Server</b><span>Deprecated at 12.1, planned retirement at 12.4. Not a blocker yet, but plan the replacement now.</span></label></div>
+  </div>
+
+  <div>
+    <button class="runbtn" type="button" id="runBtn">Check my version</button>
+    <button class="printbtn" type="button" id="printBtn">Print the results</button>
+  </div>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the checker works, in four steps</h3>
+    <ol>
+      <li><b>Pick your version and target.</b> The checker reads the support dates Esri published for that version: release, end of general availability, end of extended support, and end of life.</li>
+      <li><b>Tick what the deployment still uses.</b> The five items retired at 12.0 force the 11.5 stop. The rest are warnings, each with the version where it retired.</li>
+      <li><b>Read the status and the path.</b> The status names where your version stands today, the days left count down to the end of life, and the path lists every upgrade step in order, using Esri's direct-upgrade table for 12.2.</li>
+      <li><b>Work the checklist.</b> The stop comes first: migrate at 11.5, then move on. The checklist is the same order the upgrade planner uses.</li>
+    </ol>
+    <h3 style="margin-top:22px">What a production version adds</h3>
+    <ol>
+      <li><b>A live read of Esri's lifecycle feed.</b> This checker carries the dates as published on 29 Nov 2026. A production version reads Esri's lifecycle data when you open it, so a new retirement date shows up the day Esri publishes it.</li>
+      <li><b>Your actual inventory.</b> This checker trusts the tick boxes. A production version reads the Portal, lists the Web AppBuilder apps, the Classic maps, and the tile cache stores itself, and ticks the boxes for you.</li>
+      <li><b>Patch levels, not just versions.</b> A version in general availability still needs its patches. A production version checks the patch level against the patches Esri has issued for that version.</li>
+      <li><b>A dated plan.</b> The path here is the order of the upgrades. A production version puts dates on it: the maintenance windows, the test time at each interim version, and the cutover date.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: Esri, <a href="https://www.esri.com/arcgis-blog/products/arcgis-enterprise/announcements/update-to-arcgis-enterprise-product-lifecycle-2" target="_blank" rel="noopener">Update to ArcGIS Enterprise Product Lifecycle</a> (Esri blog, long-term support four years, short-term support one year from 12.0; 11.5 and earlier: long-term six years, short-term three years); Esri, <a href="https://enterprise.arcgis.com/en/get-started/latest/windows/upgrade-arcgis-enterprise.htm" target="_blank" rel="noopener">Upgrade ArcGIS Enterprise</a> (direct-upgrade table for 12.2); Esri, <a href="https://doc.esri.com/en/arcgis-enterprise/latest/introduction/deprecations-and-retirements.html" target="_blank" rel="noopener">Deprecations and retirements</a> (what retired at each release). Release and end-of-life dates as published by Esri in the Product Life Cycle Support Policy, via the table retrieved 27 Nov 2026. On this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a> prices the move, the <a href="https://janakigattu.github.io/projects/webgisdr-backup-recovery-planner/">WebGISDR Backup and Recovery Planner</a> plans the backup before you upgrade, and the <a href="https://janakigattu.github.io/projects/arcgis-monitor-deployment-planner/">ArcGIS Monitor Deployment Planner</a> watches the deployment after it.</p>
+  </div>
+</main>
+<footer>
+  <h2>A version retiring next week, or a path with three steps in it?</h2>
+  <p>Email Janaki Gattu with your version, your target, and the retired features you ticked. She will tell you whether the 11.5 stop applies to you and what the upgrade costs before you start it.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Enterprise%20version%20support%20check">Email Janaki about the version &rarr;</a>
+</footer>
+</div>
+<script>
+var VERSIONS={
+ '10.7.1':{label:'10.7.1 or earlier',released:'Not listed',type:'Retired',ga:'Ended',ext:'Ended',eol:null,eolText:'Retired',approx:false,status:'retired',statusText:'Retired',verdict:'now',note:'10.7.1 and earlier are retired. Upgrading from 10.7.1 needs two interim upgrades, and 10.6.1 and earlier need one more step first, to 10.9.1.'},
+ '10.8':{label:'10.8 or 10.9',released:'Not listed',type:'Retired',ga:'Ended',ext:'Ended',eol:null,eolText:'Retired',approx:false,status:'retired',statusText:'Retired',verdict:'now',note:'10.9 retired 1 Jun 2024. 10.8.1 and earlier were in mature support or retired by July 2024.'},
+ '10.9.1':{label:'10.9.1',released:'18 Nov 2021',type:'LTS',ga:'30 Nov 2023',ext:'30 Nov 2025',eol:'2027-12-01',eolText:'1 Dec 2027',approx:false,status:'mature',statusText:'Mature support, no patches',verdict:'quarter',note:'Extended support ended 30 Nov 2025. Retires 1 Dec 2027.'},
+ '11.0':{label:'11.0',released:'2022',type:'STS',ga:'Feb 2024',ext:'None',eol:null,eolText:'Retired',approx:false,status:'retired',statusText:'Retired',verdict:'now',note:'General availability ended Feb 2024. Esri no longer lists 11.0 on its lifecycle table, and no patches are issued for it.'},
+ '11.1':{label:'11.1',released:'20 Apr 2023',type:'LTS',ga:'30 Apr 2025',ext:'30 Apr 2027',eol:'2029-05-01',eolText:'1 May 2029',approx:false,status:'extended',statusText:'Extended support',verdict:'plan',note:'Patches ended 30 Apr 2025. Extended support ends 30 Apr 2027.'},
+ '11.2':{label:'11.2',released:'9 Nov 2023',type:'STS',ga:'31 May 2025',ext:'None',eol:'2026-12-01',eolText:'1 Dec 2026',approx:false,status:'urgent',statusText:'Retires 1 Dec 2026',verdict:'now',note:'Short-term support. General availability ended 31 May 2025.'},
+ '11.3':{label:'11.3',released:'23 May 2024',type:'LTS',ga:'31 May 2026',ext:'31 May 2028',eol:'2030-06-01',eolText:'1 Jun 2030',approx:false,status:'extended',statusText:'Extended support',verdict:'plan',note:'Patches ended 31 May 2026. Extended support ends 31 May 2028.'},
+ '11.4':{label:'11.4',released:'7 Nov 2024',type:'STS',ga:'30 Apr 2026',ext:'None',eol:'2027-12-01',eolText:'1 Dec 2027',approx:false,status:'mature',statusText:'Mature support, no patches',verdict:'quarter',note:'General availability ended 30 Apr 2026. Retires 1 Dec 2027.'},
+ '11.5':{label:'11.5',released:'22 May 2025',type:'LTS',ga:'31 May 2027',ext:'31 May 2029',eol:'2031-06-01',eolText:'1 Jun 2031',approx:false,status:'ga',statusText:'In general availability',verdict:'safe',note:'The safe long-term release. General availability until 31 May 2027.'},
+ '12.0':{label:'12.0',released:'18 Nov 2025',type:'STS',ga:'20 May 2026',ext:'None',eol:'2026-12-01',eolText:'1 Dec 2026',approx:false,status:'urgent',statusText:'Retires 1 Dec 2026',verdict:'now',note:'Short-term support. General availability ended 20 May 2026.'},
+ '12.1':{label:'12.1',released:'21 May 2026',type:'LTS',ga:'Until the next LTS release (12.3)',ext:'None',eol:'2030-05-21',eolText:'About May 2030',approx:true,status:'ga',statusText:'In general availability',verdict:'safe',note:'The current long-term release. Four-year long-term support from release, so about May 2030. The end date comes from the lifecycle rule, not a published date.'},
+ '12.2':{label:'12.2',released:'17 Nov 2026',type:'STS',ga:'About Nov 2027',ext:'None',eol:'2027-11-17',eolText:'About Nov 2027',approx:true,status:'current',statusText:'Current, the latest release',verdict:'latest',note:'Released 17 Nov 2026. Short-term support: about one year from release. The end date comes from the lifecycle rule, not a published date.'}
+};
+var ORDER=['10.7.1','10.8','10.9.1','11.0','11.1','11.2','11.3','11.4','11.5','12.0','12.1','12.2'];
+var STOP_FEATURES=[
+ {id:'wab',label:'Web AppBuilder apps',fix:'Rebuild the apps in Experience Builder at 11.5, before you move to 12.'},
+ {id:'mvc',label:'Map Viewer Classic maps',fix:'Move the maps to Map Viewer at 11.5, before you move to 12.'},
+ {id:'config',label:'Configurable Apps',fix:'Move the apps to Instant Apps at 11.5, before you move to 12.'},
+ {id:'tilecache',label:'Hosted scene layers in the tile cache data store',fix:'Migrate the scene layer caches to the object store at 11.5, then remove the tile cache data store, before you move to 12.'},
+ {id:'insights',label:'ArcGIS Insights',fix:'Move the Insights workbooks off the deployment at 11.5, before you move to 12.'}
+];
+var WARN_FEATURES=[
+ {id:'geoanalytics',label:'GeoAnalytics Server',retiredAt:'11.4',minVersion:'11.4',fix:'Delete the big data file share items and unfederate the site before upgrading to 11.4 or later.'},
+ {id:'dashclassic',label:'Dashboards Classic',retiredAt:'11.0',minVersion:'11.0',fix:'Existing dashboards keep working in the new Dashboards app after the upgrade to 11.0 or later.'},
+ {id:'arcmap',label:'ArcMap-based publishing or ArcMap services',retiredAt:'11.0',minVersion:'11.0',fix:'Republish the services from ArcGIS Pro before upgrading to 11.0 or later.'},
+ {id:'storyclassic',label:'Classic Story Maps templates',retiredAt:'11.0',minVersion:'11.0',fix:'Rebuild the stories in ArcGIS StoryMaps before upgrading to 11.0 or later.'},
+ {id:'dotnet',label:'.NET Framework extensions built with the Enterprise SDK',retiredAt:'11.0',minVersion:'11.0',fix:'Rebuild the extensions on the supported SDK before upgrading to 11.0 or later.'},
+ {id:'wfmclassic',label:'Workflow Manager (Classic)',retiredAt:'11.5',minVersion:'11.5',fix:'Move to Workflow Manager before upgrading to 11.5.'},
+ {id:'geoplan',label:'GeoPlanner',retiredAt:'11.3',minVersion:'11.3',fix:'Move the GeoPlanner work off the deployment before upgrading to 11.3 or later.'},
+ {id:'js3',label:'Apps on ArcGIS API for JavaScript 3.x',retiredAt:'11.5',minVersion:'11.5',fix:'Rebuild the apps on the 4.x API before upgrading to 11.5.'},
+ {id:'geoevent',label:'GeoEvent Server',retiredAt:'12.1 (deprecated, planned retirement 12.4)',minVersion:'12.1',fix:'Not a blocker yet. Plan the replacement now: GeoEvent Server is deprecated at 12.1 and planned for retirement at 12.4.'}
+];
+var PRESETS={
+ still112:{version:'11.2',target:'12.2',features:['wab']},
+ safe115:{version:'11.5',target:'12.2',features:[]},
+ old1091:{version:'10.9.1',target:'12.2',features:['tilecache']}
+};
+function orderIdx(v){return ORDER.indexOf(v);}
+function daysLeft(eolISO,now){
+  if(!eolISO){return null;}
+  var ms=Date.parse(eolISO+'T00:00:00Z')-now.getTime();
+  return Math.ceil(ms/86400000);
+}
+function basePath(v,target){
+  if(v===target){return [];}
+  if(orderIdx(v)>orderIdx(target)){return null;}
+  if(target==='12.2'){
+    if(['12.1','12.0','11.5','11.3','11.1'].indexOf(v)>=0){return ['12.2'];}
+    if(['11.4','11.2','11.0'].indexOf(v)>=0){return ['12.1','12.2'];}
+    if(['10.9.1','10.8'].indexOf(v)>=0){return ['11.5','12.2'];}
+    if(v==='10.7.1'){return ['11.3','11.5','12.2'];}
+  }
+  if(target==='12.1'){
+    if(['12.0','11.5','11.4','11.3','11.2','11.1','11.0'].indexOf(v)>=0){return ['12.1'];}
+    if(['10.9.1','10.8'].indexOf(v)>=0){return ['11.5','12.1'];}
+    if(v==='10.7.1'){return ['11.3','11.5','12.1'];}
+  }
+  if(target==='11.5'){
+    if(['11.4','11.3','11.2','11.1','11.0','10.9.1','10.8'].indexOf(v)>=0){return ['11.5'];}
+    if(v==='10.7.1'){return ['11.3','11.5'];}
+  }
+  return [];
+}
+function checkVersion(version,target,features,now){
+  var v=VERSIONS[version];
+  var verdictText={
+    latest:['green','Already on the latest','You are on the current release. Nothing to do except keep patching.'],
+    safe:['green','Safe for now','In general availability with patches. Upgrade on your schedule, not in a rush.'],
+    quarter:['amber','Plan the upgrade this quarter','Mature support means technical support but no patches. Put the upgrade on this quarter plan, before the next patch you need does not exist.'],
+    plan:['amber','Plan the upgrade','Extended support, and patches have already ended. The upgrade belongs on the plan, not on the someday list.'],
+    now:['red','Upgrade now','Retired, or retiring within days. After the end date there are no patches and no technical support.']
+  }[v.verdict];
+  var dl=daysLeft(v.eol,now);
+  var dlText=null;
+  if(dl===null){dlText='No support left. The version is retired.';}
+  else if(dl<0){dlText='Retired '+Math.abs(dl)+' days ago.';}
+  else if(dl===0){dlText='Retires today.';}
+  else if(dl===1){dlText='Retires tomorrow, 1 day left.';}
+  else{dlText=(v.approx?'About ':'')+dl+' days left until '+v.eolText+'.';}
+  var path=basePath(version,target);
+  var downgrade=(path===null);
+  var stopList=[];
+  var warnList=[];
+  var i,j;
+  for(i=0;i<STOP_FEATURES.length;i++){
+    if(features.indexOf(STOP_FEATURES[i].id)>=0){stopList.push(STOP_FEATURES[i]);}
+  }
+  for(i=0;i<WARN_FEATURES.length;i++){
+    var w=WARN_FEATURES[i];
+    if(features.indexOf(w.id)>=0&&orderIdx(target)>=orderIdx(w.minVersion)){warnList.push(w);}
+  }
+  var stopApplies=false;
+  var stopNote=null;
+  if(stopList.length&&target!=='11.5'){
+    if(orderIdx(version)<orderIdx('11.5')){
+      var from115=basePath('11.5',target);
+      path=['11.5'].concat(from115);
+      stopApplies=true;
+      stopNote='The 11.5 stop applies: '+stopList.length+' item(s) retired at 12.0 are still in use, so the path stops at 11.5 to migrate them, then moves to '+target+'.';
+    } else if(version==='11.5'){
+      stopApplies=true;
+      stopNote='You are already at the 11.5 stop. Migrate the retired items below before you move to '+target+'.';
+    } else {
+      warnList.unshift({label:'Retired items ticked on a 12.x deployment',retiredAt:'12.0',minVersion:'12.0',fix:'These features were retired at 12.0, so a '+version+' deployment cannot still be using them. If the tick boxes describe an older deployment, pick that version instead.'});
+    }
+  }
+  return {version:version,target:target,v:v,verdict:verdictText,daysLeft:dl,daysText:dlText,path:path,downgrade:downgrade,stopList:stopList,warnList:warnList,stopApplies:stopApplies,stopNote:stopNote};
+}
+
+if(typeof document!=='undefined'){
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+  function readFeatures(){
+    var ids=[];
+    var all=STOP_FEATURES.concat(WARN_FEATURES);
+    for(var i=0;i<all.length;i++){
+      var el=document.getElementById('feat-'+all[i].id);
+      if(el&&el.checked){ids.push(all[i].id);}
+    }
+    return ids;
+  }
+  function render(){
+    var version=document.getElementById('versionSel').value;
+    var target=document.getElementById('targetSel').value;
+    var r=checkVersion(version,target,readFeatures(),new Date());
+    var msg=document.getElementById('msg');
+    var box=document.getElementById('results');
+    var html='';
+    var statusPill=r.v.status==='ga'||r.v.status==='current'?'<span class="pill green">'+esc(r.v.statusText)+'</span>':(r.v.status==='retired'||r.v.status==='urgent'?'<span class="pill red">'+esc(r.v.statusText)+'</span>':'<span class="pill amber">'+esc(r.v.statusText)+'</span>');
+    html+='<div class="scorecard"><p>Version '+esc(r.v.label)+' ('+esc(r.v.type)+')</p><p style="font-size:1.4rem;font-weight:800;color:#f5f5f5">'+statusPill+'</p><p class="verdict '+r.verdict[0]+'">'+r.verdict[1]+'</p><p>'+r.verdict[2]+'</p>';
+    html+='<p><b>'+esc(r.daysText)+'</b></p>';
+    html+='<table><tr><th>Released</th><th>General availability ends</th><th>Extended support ends</th><th>End of life</th></tr>';
+    html+='<tr><td>'+esc(r.v.released)+'</td><td>'+esc(r.v.ga)+'</td><td>'+esc(r.v.ext)+'</td><td><b>'+esc(r.v.eolText)+'</b>'+(r.v.approx?' (from the lifecycle rule)':'')+'</td></tr></table>';
+    html+='<p>'+esc(r.v.note)+'</p></div>';
+    if(r.downgrade){
+      html+='<div class="card crit"><h3>No downgrade path</h3><p>Version '+esc(r.v.label)+' is newer than the target '+esc(r.target)+'. There is no downgrade path in ArcGIS Enterprise. Stay on '+esc(r.v.label)+'.</p></div>';
+    } else if(r.path.length===0){
+      html+='<div class="card gate"><h3>Already on the target</h3><p>Version '+esc(r.v.label)+' is the target. Nothing to upgrade.</p></div>';
+    } else {
+      html+='<div class="card gate"><h3>Upgrade path to '+esc(r.target)+'</h3>';
+      html+='<p class="pathstep">'+esc(r.v.label)+' <span>&rarr;</span> '+r.path.join(' <span>&rarr;</span> ')+'</p>';
+      html+='<p>'+r.path.length+' upgrade'+(r.path.length>1?'s':'')+' in order. '+(r.stopApplies?'The first step is the 11.5 stop, where the retired items get migrated.':'No interim stop is needed for the items you ticked.')+'</p>';
+      if(r.stopNote){html+='<p><b>'+esc(r.stopNote)+'</b></p>';}
+      html+='</div>';
+    }
+    if(r.stopList.length){
+      html+='<div class="card crit"><h3>The 11.5 stop: what to migrate, and where</h3><table><tr><th>Item</th><th>Fix</th></tr>';
+      for(var i=0;i<r.stopList.length;i++){html+='<tr><td><b>'+esc(r.stopList[i].label)+'</b></td><td>'+esc(r.stopList[i].fix)+'</td></tr>';}
+      html+='</table></div>';
+    }
+    if(r.warnList.length){
+      html+='<div class="card cause"><h3>Warnings: retired at an earlier version</h3><table><tr><th>Item</th><th>Retired at</th><th>Fix</th></tr>';
+      for(var j=0;j<r.warnList.length;j++){html+='<tr><td><b>'+esc(r.warnList[j].label)+'</b></td><td>'+esc(r.warnList[j].retiredAt)+'</td><td>'+esc(r.warnList[j].fix)+'</td></tr>';}
+      html+='</table></div>';
+    }
+    html+='<div class="card"><h3>Checklist: print this and work through it</h3><ul class="checklist">';
+    var items=['Confirm the end-of-life date on Esri lifecycle page before you plan around it','Take a WebGISDR backup and test that it restores','List every app, map, and service that uses a retired feature','Migrate Web AppBuilder apps to Experience Builder at 11.5','Migrate hosted scene layer caches to the object store at 11.5','Unfederate GeoAnalytics Server before any upgrade past 11.3','Republish ArcMap-based services from ArcGIS Pro before any upgrade past 10.9.1','Upgrade in Esri component order: Portal, Web Adaptor, hosting Server, Data Store','Reauthorize the software at the target version','Validate the deployment and keep the rollback export'];
+    for(var k=0;k<items.length;k++){html+='<li><input type="checkbox"><span>'+esc(items[k])+'</span></li>';}
+    html+='</ul></div>';
+    box.innerHTML=html;
+    msg.textContent='Version '+r.v.label+': '+r.verdict[1]+'. '+r.daysText;
+    box.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function applyPreset(name){
+    var p=PRESETS[name];if(!p)return;
+    document.getElementById('versionSel').value=p.version;
+    document.getElementById('targetSel').value=p.target;
+    var all=STOP_FEATURES.concat(WARN_FEATURES);
+    for(var i=0;i<all.length;i++){
+      var el=document.getElementById('feat-'+all[i].id);
+      if(el){el.checked=p.features.indexOf(all[i].id)>=0;}
+    }
+    var btns=document.querySelectorAll('.pick[data-preset]');
+    for(var j=0;j<btns.length;j++){btns[j].classList.toggle('active',btns[j].getAttribute('data-preset')===name);}
+    render();
+  }
+  document.getElementById('runBtn').addEventListener('click',render);
+  document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    document.getElementById('versionSel').value='11.5';
+    document.getElementById('targetSel').value='12.2';
+    var all=STOP_FEATURES.concat(WARN_FEATURES);
+    for(var i=0;i<all.length;i++){
+      var el=document.getElementById('feat-'+all[i].id);
+      if(el){el.checked=false;}
+    }
+    document.getElementById('results').innerHTML='';
+    document.getElementById('msg').textContent='';
+    var btns=document.querySelectorAll('.pick[data-preset]');
+    for(var j=0;j<btns.length;j++){btns[j].classList.remove('active');}
+  });
+  var presetBtns=document.querySelectorAll('.pick[data-preset]');
+  for(var s=0;s<presetBtns.length;s++){
+    presetBtns[s].addEventListener('click',function(){applyPreset(this.getAttribute('data-preset'));});
+  }
+  var sels=document.querySelectorAll('select');
+  for(var t=0;t<sels.length;t++){
+    sels[t].addEventListener('change',function(){
+      var btns=document.querySelectorAll('.pick[data-preset]');
+      for(var j=0;j<btns.length;j++){btns[j].classList.remove('active');}
+    });
+  }
+  var checks=document.querySelectorAll('.checkrow input[type="checkbox"]');
+  for(var u=0;u<checks.length;u++){
+    checks[u].addEventListener('change',function(){
+      var btns=document.querySelectorAll('.pick[data-preset]');
+      for(var j=0;j<btns.length;j++){btns[j].classList.remove('active');}
+    });
+  }
+}
+</script>
+</body>
+</html>
