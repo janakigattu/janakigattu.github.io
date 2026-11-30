@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise High Availability Planner: name every single point of failure, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise High Availability Planner by Janaki Gattu. Say how many machines each part of your deployment has and get the single points of failure, the fix for each one, a readiness score out of 100, and a failover test plan. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem;margin-top:6px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:8px}
+  .checkrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .checkrow:last-child{border-bottom:none}
+  .checkrow input[type="checkbox"]{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checkrow b{color:#d4d4d4;display:block}
+  .checkrow span{color:var(--muted);font-size:.92rem}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .pathstep{font-size:1.05rem;font-weight:700;color:#d4d4d4;margin-top:10px}
+  .pathstep span{color:var(--accent)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise High Availability Planner</h1>
+  <p class="lede">One machine is not a deployment, it is a countdown. Say how many machines each part of your ArcGIS Enterprise deployment has, and this planner names the single points of failure, the fix for each one, and what it costs to close them.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. The high availability rules are from Esri's documentation, checked 29 Nov 2026. The effort estimates and the score weights are planning rules from practice, not Esri numbers, and the page says so where they are used.</p>
+</header>
+<main>
+  <h2>Start with a preset, or describe your own deployment</h2>
+  <p class="secnote">Three deployments, as they stand on 29 Nov 2026. The middle one is the common trap: the Server and the data store are doubled, but the Portal is still one machine, so one box takes the whole organisation down.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="small">Small single machine<small>Everything on one box. Portal, hosting Server, and the relational data store, no load balancer, no shared storage, failover never tested. Score 8 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="department">Department base deployment<small>Portal on one machine, hosting Server on two, standby relational store, one load balancer, shared file server, failover tested this year. Score 68 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="enterprise">Enterprise highly available<small>Two Portal machines, three Server machines, standby relational store, every extra store with its standby copy, two load balancers, failover tested this quarter. Score 100 out of 100.</small></button>
+  </div>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+
+  <h2>1. Portal for ArcGIS</h2>
+  <p class="secnote">A highly available Portal is two machines. You create the Portal on the first machine and join the second machine to it. The Portal system database on the first machine replicates changes to the second.</p>
+  <div class="field">
+    <label for="portalSel"><b>Portal machines</b></label>
+    <select id="portalSel">
+      <option value="1" selected>1 machine: one Portal, one point of failure</option>
+      <option value="2">2 machines: primary and standby, system database replicated</option>
+    </select>
+    <p class="hint">Esri's rule: before you configure the second machine, the load balancer has to be in place and the content directory has to live on a shared file server, not on either Portal machine.</p>
+  </div>
+
+  <h2>2. Hosting Server site</h2>
+  <p class="secnote">A highly available Server site is two or more machines in one site, behind a load balancer, sharing one configuration store and one set of server directories on highly available storage.</p>
+  <div class="field">
+    <label for="serverSel"><b>Hosting Server machines in the site</b></label>
+    <select id="serverSel">
+      <option value="1" selected>1 machine: the site dies with the box</option>
+      <option value="2">2 machines: one can fail and the site stays up</option>
+      <option value="3">3 or more machines: capacity as well as availability</option>
+    </select>
+    <p class="hint">The load balancer should health check the Server machines, so a dead machine stops getting traffic instead of timing out every request it is sent.</p>
+  </div>
+
+  <h2>3. Data stores</h2>
+  <p class="secnote">The relational data store is always primary-standby: the second machine is the standby, hosted feature layer data replicates to it, and it is promoted to primary when the first machine fails. Extra stores need their own standby copy or cluster.</p>
+  <div class="field">
+    <label for="relationalSel"><b>Relational data store machines</b></label>
+    <select id="relationalSel">
+      <option value="1" selected>1 machine: primary only, no standby</option>
+      <option value="2">2 machines: primary and standby, data replicated</option>
+    </select>
+    <div class="checkrow"><input type="checkbox" id="use-scenes"><label for="use-scenes"><b>Hosted scene layers in use</b><span>Scene caches live in the tile cache data store before 12.0 and in the object store from 12.0. A tile cache store in primary-standby mode has two machines; an object store in cluster mode has three or more.</span></label><span style="margin-left:auto;flex:none"><input type="checkbox" id="ha-scenes"> <label for="ha-scenes" style="display:inline;color:var(--muted);font-size:.88rem">Standby or cluster in place</label></span></div>
+    <div class="checkrow"><input type="checkbox" id="use-geoevent"><label for="use-geoevent"><b>GeoEvent feeds, location sharing, or GeoAnalytics output in use</b><span>Archived observations and tracks live in the spatiotemporal big data store, which is always cluster mode, with an odd number of machines and data duplicated on at least two of them.</span></label><span style="margin-left:auto;flex:none"><input type="checkbox" id="ha-geoevent"> <label for="ha-geoevent" style="display:inline;color:var(--muted);font-size:.88rem">Cluster in place</label></span></div>
+    <div class="checkrow"><input type="checkbox" id="use-video"><label for="use-video"><b>Video layers in use</b><span>Video services run on a federated ArcGIS Video Server site and their data lives in the object store, which runs as one machine or as a cluster of three or more.</span></label><span style="margin-left:auto;flex:none"><input type="checkbox" id="ha-video"> <label for="ha-video" style="display:inline;color:var(--muted);font-size:.88rem">Cluster in place</label></span></div>
+  </div>
+
+  <h2>4. Network, storage, and the enterprise geodatabase</h2>
+  <p class="secnote">The load balancer is the gateway to the organisation, and the shared file server holds the Portal content directory, the Server configuration store, and the server directories. Lose either one and the redundant machines behind it do not matter.</p>
+  <div class="field">
+    <label for="lbSel"><b>Load balancers</b></label>
+    <select id="lbSel">
+      <option value="none" selected>None: users reach a Portal machine directly</option>
+      <option value="one">One load balancer in front of the deployment</option>
+      <option value="two">Two load balancers, in an active-passive pair</option>
+    </select>
+    <div class="checkrow"><input type="checkbox" id="chk-shared"><label for="chk-shared"><b>Shared file server in place</b><span>The Portal content directory, the Server configuration store, and the server directories all sit on highly available shared storage, not on any one machine.</span></label></div>
+    <label for="geodbSel" style="margin-top:14px"><b>Enterprise geodatabase</b></label>
+    <select id="geodbSel">
+      <option value="none" selected>Not used: no enterprise geodatabase in this deployment</option>
+      <option value="single">One database server, no availability group</option>
+      <option value="ha">Always-on availability group, or the database vendor equivalent</option>
+    </select>
+    <p class="hint">The geodatabase is a third-party component. Esri does not make it highly available for you; the database platform does, through its own availability group or replication.</p>
+  </div>
+
+  <h2>5. Testing, recovery, and how long you can be down</h2>
+  <p class="secnote">Untested high availability is not high availability. And high availability is not disaster recovery: it protects against one machine failing, inside one data center, not against a data center failing or content being deleted.</p>
+  <div class="field">
+    <label for="testSel"><b>Failover last tested</b></label>
+    <select id="testSel">
+      <option value="never" selected>Never tested</option>
+      <option value="year">Tested this year</option>
+      <option value="quarter">Tested this quarter</option>
+    </select>
+    <div class="checkrow"><input type="checkbox" id="chk-webgisdr"><label for="chk-webgisdr"><b>WebGISDR backups scheduled</b><span>A tested WebGISDR export and restore is the disaster recovery half. High availability keeps the site up when a machine fails; the backup brings it back when the site itself is gone.</span></label></div>
+    <label for="toleranceSel" style="margin-top:14px"><b>How long can the organisation be down</b></label>
+    <select id="toleranceSel">
+      <option value="hours" selected>Hours: a morning outage is painful but survivable</option>
+      <option value="hour">Under an hour: the outage has to be short</option>
+      <option value="minutes">Minutes: the service has to stay up</option>
+    </select>
+    <p class="hint">If the answer is hours, a single machine plus a good backup may honestly be enough. If the answer is minutes, every component below has to be redundant, and the failover has to have been tested.</p>
+  </div>
+
+  <div>
+    <button class="runbtn" type="button" id="runBtn">Find my single points of failure</button>
+    <button class="printbtn" type="button" id="printBtn">Print the results</button>
+  </div>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the planner works, in four steps</h3>
+    <ol>
+      <li><b>Count the copies.</b> Every component gets one point for each machine it runs on. One copy is a single point of failure, whatever the rest of the deployment looks like.</li>
+      <li><b>Score it.</b> Portal 25, hosting Server 20, data stores 20, network and storage 20, failover testing 15. A deployment that has never tested its failover cannot score Highly available, however many machines it has.</li>
+      <li><b>Read the single points of failure.</b> The list is in the order to fix: Portal first, then the entry point, then the Server, then the stores.</li>
+      <li><b>Work the plan.</b> Each gap names the fix and the effort in person-days. The failover test plan at the bottom is the test to run once the build is done.</li>
+    </ol>
+    <h3 style="margin-top:22px">What a production version adds</h3>
+    <ol>
+      <li><b>A live read of your deployment.</b> This planner trusts the machine counts you type. A production version reads the Portal and the Server admin endpoints and counts the machines itself.</li>
+      <li><b>Real failover timings.</b> The effort and the test plan are planning rules from practice. A production version times a real failover and reports the actual recovery time, which is the number the business cares about.</li>
+      <li><b>Disaster recovery, not just high availability.</b> This planner flags the missing WebGISDR backup. A production version sizes the second site, the replication, and the restore test with it.</li>
+      <li><b>Cost, not just capacity.</b> The TCO estimator on this site turns these machine counts into an annual number. A production version prices the second copy of every component with them.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: Esri, <a href="https://enterprise.arcgis.com/en/portal/11.5/administer/linux/configuring-a-highly-available-portal.htm" target="_blank" rel="noopener">Configure a highly available portal</a> (two Portal machines, load balancer first, shared content directory on a file server, system database replication, the two architecture patterns); Esri, <a href="https://enterprise.arcgis.com/en/portal/11.1/administer/windows/configure-highly-available-system.htm" target="_blank" rel="noopener">Configure highly available ArcGIS Enterprise</a> (high availability is designed for one data center or cloud region, not across data centers; Server sites share a configuration store and server directories on a highly available file server, with a load balancer health check); Esri, <a href="https://enterprise.arcgis.com/en/portal/11.5/administer/windows/add-standby-machine.htm" target="_blank" rel="noopener">Add machines to an ArcGIS Data Store type</a> (relational store is always primary-standby, standby promoted on failure; tile cache store in primary-standby or cluster mode; spatiotemporal store always cluster mode with an odd number of machines; object store as one machine or a cluster of three or more). On this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">ArcGIS Enterprise Sizing Estimator</a> sizes the machines, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-data-store-planner/">ArcGIS Enterprise Data Store Planner</a> names the stores, the <a href="https://janakigattu.github.io/projects/webgisdr-backup-recovery-planner/">WebGISDR Backup and Recovery Planner</a> plans the backup that high availability does not replace, and the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-incident-response-playbook/">ArcGIS Enterprise Incident Response Playbook</a> is the page to open when the failover does not work.</p>
+  </div>
+</main>
+<footer>
+  <h2>One machine is a countdown. Two machines, tested, is a deployment.</h2>
+  <p>Email Janaki Gattu with your score and the first single point of failure on the list. She will tell you which fix to do first and what the second copy of each component costs before you buy it.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Enterprise%20high%20availability%20plan">Email Janaki about high availability &rarr;</a>
+</footer>
+</div>
+<script>
+(function(){
+  var EXTRA_STORES={
+    scenes:{label:'Hosted scene layers',haLabel:'tile cache store or object store',days:3},
+    geoevent:{label:'GeoEvent feeds, location sharing, or GeoAnalytics output',haLabel:'spatiotemporal big data store cluster',days:4},
+    video:{label:'Video layers',haLabel:'object store cluster',days:3}
+  };
+  function num(v){var n=parseInt(v,10);return isNaN(n)?0:n;}
+  function fmt(n,d){return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toFixed(d);}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function compute(inp){
+    var portalScore=inp.portal>=2?25:0;
+    var serverScore=inp.server>=2?20:0;
+    var relationalScore=inp.relational>=2?12:0;
+    var usedExtras=[];
+    var extrasCovered=true;
+    for(var key in EXTRA_STORES){
+      if(inp.extra[key]&&inp.extra[key].used){
+        usedExtras.push(key);
+        if(!inp.extra[key].ha){extrasCovered=false;}
+      }
+    }
+    var extrasScore=extrasCovered?8:0;
+    var lbScore=inp.lb==='none'?0:10;
+    var sharedScore=inp.shared?10:0;
+    var testScore=inp.tested==='quarter'?15:(inp.tested==='year'?8:0);
+    var score=portalScore+serverScore+relationalScore+extrasScore+lbScore+sharedScore+testScore;
+    var verdict,verdictClass,downgraded=false;
+    if(score>=85){verdict='Highly available';verdictClass='green';}
+    else if(score>=50){verdict='One failure away';verdictClass='amber';}
+    else{verdict='Single point of failure';verdictClass='red';}
+    if(inp.tested==='never'&&score>=85){
+      verdict='One failure away';verdictClass='amber';downgraded=true;
+    }
+    var spofs=[];
+    if(inp.portal<2){spofs.push({name:'Portal for ArcGIS',detail:'One Portal machine. If it fails, nobody signs in and no item loads.'});}
+    if(inp.server<2){spofs.push({name:'Hosting Server site',detail:'One Server machine. If it fails, every hosted service on the site stops.'});}
+    if(inp.relational<2){spofs.push({name:'Relational data store',detail:'One relational store machine. If it fails, every hosted feature layer stops, and there is no standby to promote.'});}
+    for(var i=0;i<usedExtras.length;i++){
+      var k=usedExtras[i];
+      if(!inp.extra[k].ha){spofs.push({name:EXTRA_STORES[k].label,detail:'In use with no standby copy or cluster. The '+EXTRA_STORES[k].haLabel+' is a single machine.'});}
+    }
+    if(inp.lb==='none'){spofs.push({name:'No load balancer',detail:'Users reach a Portal machine directly, so the entry point is the same single machine as the Portal.'});}
+    if(inp.lb==='one'){spofs.push({name:'One load balancer',detail:'The balancer is the gateway to the whole organisation. One balancer is one more single point of failure.'});}
+    if(!inp.shared){spofs.push({name:'No shared file server',detail:'The Portal content directory, the Server configuration store, and the server directories live on one machine. Lose it and the redundant machines behind it do not matter.'});}
+    if(inp.geodb==='single'){spofs.push({name:'Enterprise geodatabase',detail:'One database server with no availability group. The geodatabase is a third-party component, so this one is on the database platform, not on Esri.'});}
+    var gaps=[];
+    if(inp.portal<2){gaps.push({text:'Join a second Portal machine to the first.',fix:'Create the Portal on machine one, join machine two, and confirm the system database replicates. Do this after the load balancer and the shared content directory are in place.',days:3});}
+    if(!inp.shared){gaps.push({text:'Move the content directory, configuration store, and server directories to a highly available file server.',fix:'Set up the shared storage first. Every high availability step after this one depends on it.',days:2});}
+    if(inp.lb==='none'){gaps.push({text:'Put a load balancer in front of the deployment.',fix:'Configure it as the gateway to the Portal, with a health check on the Portal machines. Users stop going to a machine directly.',days:2});}
+    if(inp.lb==='one'){gaps.push({text:'Add a second load balancer in an active-passive pair.',fix:'One balancer is the gateway to everything. Pair it so the entry point survives a failure like the rest of the deployment.',days:2});}
+    if(inp.server<2){gaps.push({text:'Add a second machine to the hosting Server site.',fix:'Join it to the site on the shared configuration store, and let the load balancer health check both machines.',days:3});}
+    if(inp.relational<2){gaps.push({text:'Add the standby relational data store machine.',fix:'Configure the second relational store with the same hosting Server site. Hosted feature layer data replicates from the primary to the standby, and the standby is promoted when the primary fails.',days:2});}
+    for(var j=0;j<usedExtras.length;j++){
+      var kk=usedExtras[j];
+      if(!inp.extra[kk].ha){gaps.push({text:'Give '+EXTRA_STORES[kk].label.toLowerCase()+' its standby copy or cluster.',fix:'Configure the '+EXTRA_STORES[kk].haLabel+' with its second copy. One machine holding it is one more single point of failure.',days:EXTRA_STORES[kk].days});}
+    }
+    if(inp.geodb==='single'){gaps.push({text:'Move the enterprise geodatabase to an always-on availability group.',fix:'Ask the database team for the availability group or the replication the platform offers. Esri does not make the geodatabase highly available; the database platform does.',days:3});}
+    if(inp.tested==='never'){gaps.push({text:'Run a failover test. The deployment has never been failed over on purpose.',fix:'Use the test plan below. Untested high availability is not high availability, and the first real failure is the wrong time to find out.',days:2});}
+    if(!inp.webgisdr){gaps.push({text:'Schedule WebGISDR backups. High availability is not disaster recovery.',fix:'A highly available deployment still loses the site to a bad edit, a deleted item, or a data center failure. Only a tested backup brings it back.',days:1});}
+    var effort=0;
+    for(var g=0;g<gaps.length;g++){effort+=gaps[g].days;}
+    var phases=[
+      {name:'Plan the pattern and the shared storage',pct:15},
+      {name:'Provision the second machines and the load balancer',pct:25},
+      {name:'Configure the highly available Portal',pct:25},
+      {name:'Configure the highly available Server site and data stores',pct:25},
+      {name:'Failover test and write-up',pct:10}
+    ];
+    for(var p=0;p<phases.length;p++){phases[p].days=effort*phases[p].pct/100;}
+    var toleranceNote='';
+    if(inp.tolerance==='minutes'&&verdict!=='Highly available'){toleranceNote='Your downtime tolerance is minutes, and this deployment is not highly available yet. Every gap above has to close before the service can stay up through a failure.';}
+    if(inp.tolerance==='hours'&&score<50){toleranceNote='Your downtime tolerance is hours, so a single machine plus a tested backup may honestly be enough. Close the gaps that scare you, and spend the rest of the budget on the backup and the restore test.';}
+    var testPlan=[
+      {name:'Pick a maintenance window and tell the users',detail:'Failover is a planned outage until it is proven otherwise. Tell the users the window, and who to call if the site does not come back.'},
+      {name:'Promote the standby relational data store',detail:'Run makePrimary on the standby machine, or stop the primary and watch the standby promote itself. Confirm hosted feature layers still load.'},
+      {name:'Stop the primary Portal machine',detail:'The load balancer should move traffic to the second Portal machine. Sign in through the load balancer URL and open an item.'},
+      {name:'Open a hosted feature layer and a web map',detail:'Both should load from the standby store. If a layer fails, the standby is not replicating, and that is the finding.'},
+      {name:'Start the primary machine again',detail:'It comes back as the standby. Confirm it rejoins and replication resumes before you call the test done.'},
+      {name:'Write down how long the cutover took',detail:'That number is your real recovery time. If it is longer than the downtime the business allows, the plan above is not finished.'}
+    ];
+    var checklist=['Put the Portal content directory on a highly available file server before the second Portal machine joins','Configure the load balancer health check for Portal and for the Server machines','Join the second Portal machine to the first, and confirm the system database replicates','Add the second hosting Server machine to the site, on the shared configuration store','Add the standby relational data store machine and confirm replication','Give every extra store its standby copy or cluster','Move the enterprise geodatabase to an always-on availability group, or name the restore time honestly','Schedule WebGISDR backups: high availability is not disaster recovery','Run a failover test: stop the primary Portal machine and watch the load balancer move traffic','Write down who gets paged, and test the page'];
+    return {score:score,verdict:verdict,verdictClass:verdictClass,downgraded:downgraded,portalScore:portalScore,serverScore:serverScore,relationalScore:relationalScore,extrasScore:extrasScore,lbScore:lbScore,sharedScore:sharedScore,testScore:testScore,spofs:spofs,gaps:gaps,effort:effort,phases:phases,toleranceNote:toleranceNote,testPlan:testPlan,checklist:checklist,usedExtras:usedExtras};
+  }
+  function buildResults(inp){
+    var r=compute(inp);
+    var html='';
+    html+='<div class="scorecard"><p><b>'+r.score+' / 100</b> &nbsp;<span class="pill '+r.verdictClass+'">'+esc(r.verdict)+'</span></p><p class="verdict '+r.verdictClass+'">'+esc(r.verdict)+'</p>';
+    html+='<p>Portal <b>'+r.portalScore+' / 25</b>, hosting Server <b>'+r.serverScore+' / 20</b>, data stores <b>'+(r.relationalScore+r.extrasScore)+' / 20</b>, network and storage <b>'+(r.lbScore+r.sharedScore)+' / 20</b>, failover testing <b>'+r.testScore+' / 15</b>.</p>';
+    if(r.downgraded){html+='<p><b>Score says Highly available, verdict says otherwise.</b> The failover has never been tested, and untested high availability is not high availability. Run the test plan below and the verdict follows the score.</p>';}
+    if(r.toleranceNote){html+='<p>'+esc(r.toleranceNote)+'</p>';}
+    html+='</div>';
+    if(r.spofs.length===0){
+      html+='<div class="card gate"><h3>No single points of failure</h3><p>Every component has its second copy: two Portal machines, two or more Server machines, a standby relational store, every extra store covered, a paired load balancer, shared storage, and a highly available geodatabase. The next job is the next failover test, not another machine.</p></div>';
+    } else {
+      html+='<div class="card crit"><h3>Single points of failure: '+r.spofs.length+'</h3><table><tr><th>Component</th><th>Why it fails the deployment</th></tr>';
+      for(var i=0;i<r.spofs.length;i++){
+        html+='<tr><td><b>'+esc(r.spofs[i].name)+'</b></td><td>'+esc(r.spofs[i].detail)+'</td></tr>';
+      }
+      html+='</table></div>';
+    }
+    if(r.gaps.length===0){
+      html+='<div class="card gate"><h3>No gaps</h3><p>Nothing to build. Run the failover test again next quarter, and keep the WebGISDR schedule current. High availability is a state you maintain, not a project you finish.</p></div>';
+    } else {
+      html+='<div class="card"><h3>Gaps to close, in order</h3>';
+      for(var g=0;g<r.gaps.length;g++){
+        html+='<p style="margin-top:10px"><b>'+esc(r.gaps[g].text)+'</b> ('+r.gaps[g].days+' days)<br>'+esc(r.gaps[g].fix)+'</p>';
+      }
+      html+='</div>';
+    }
+    html+='<div class="card"><h3>Effort and plan</h3><p>About <b>'+fmt(r.effort,1)+' person-days</b> to close the gaps: <b>'+fmt(r.effort/5,1)+' weeks</b> for one person, <b>'+fmt(r.effort/10,1)+' weeks</b> for a team of two. The effort is a planning rule from practice, not an Esri number.</p>';
+    for(var ph=0;ph<r.phases.length;ph++){
+      html+='<p class="pathstep"><span>Phase '+(ph+1)+'.</span> '+esc(r.phases[ph].name)+' &middot; '+fmt(r.phases[ph].days,1)+' days</p>';
+    }
+    html+='</div>';
+    html+='<div class="card"><h3>Failover test plan: six steps, run it in a window</h3>';
+    for(var t=0;t<r.testPlan.length;t++){
+      html+='<p class="pathstep"><span>Step '+(t+1)+'.</span> '+esc(r.testPlan[t].name)+'</p><p>'+esc(r.testPlan[t].detail)+'</p>';
+    }
+    html+='</div>';
+    html+='<div class="card"><h3>What high availability does not cover</h3><p>High availability is designed for one data center or cloud region. It protects against one machine failing, not against a data center failing. For a second site you need disaster recovery: a WebGISDR export and restore, or a replicated deployment. It also does not protect against a deleted item, a bad edit, or a corrupt database. Only a tested backup does that.</p></div>';
+    html+='<div class="card"><h3>Checklist: print this and work through it</h3><ul class="checklist">';
+    for(var k=0;k<r.checklist.length;k++){html+='<li><input type="checkbox"><span>'+esc(r.checklist[k])+'</span></li>';}
+    html+='</ul></div>';
+    return {html:html,result:r};
+  }
+  function readInputs(){
+    function chk(id){var el=document.getElementById(id);return el?el.checked:false;}
+    function sel(id){var el=document.getElementById(id);return el?el.value:'';}
+    return {
+      portal:num(sel('portalSel'))||1,
+      server:num(sel('serverSel'))||1,
+      relational:num(sel('relationalSel'))||1,
+      extra:{
+        scenes:{used:chk('use-scenes'),ha:chk('ha-scenes')},
+        geoevent:{used:chk('use-geoevent'),ha:chk('ha-geoevent')},
+        video:{used:chk('use-video'),ha:chk('ha-video')}
+      },
+      lb:sel('lbSel')||'none',
+      shared:chk('chk-shared'),
+      geodb:sel('geodbSel')||'none',
+      tested:sel('testSel')||'never',
+      webgisdr:chk('chk-webgisdr'),
+      tolerance:sel('toleranceSel')||'hours'
+    };
+  }
+  function render(){
+    var out=buildResults(readInputs());
+    var box=document.getElementById('results');
+    if(box){box.innerHTML=out.html;}
+    var msg=document.getElementById('msg');
+    if(msg){msg.textContent=out.result.score+' / 100: '+out.result.verdict+'. '+out.result.spofs.length+' single point'+(out.result.spofs.length===1?'':'s')+' of failure, about '+fmt(out.result.effort,1)+' person-days to close.';}
+    if(box){box.scrollIntoView({behavior:'smooth',block:'start'});}
+  }
+  var PRESETS={
+    small:{portal:1,server:1,relational:1,extra:{scenes:{used:false,ha:false},geoevent:{used:false,ha:false},video:{used:false,ha:false}},lb:'none',shared:false,geodb:'none',tested:'never',webgisdr:false,tolerance:'hours'},
+    department:{portal:1,server:2,relational:2,extra:{scenes:{used:true,ha:true},geoevent:{used:false,ha:false},video:{used:false,ha:false}},lb:'one',shared:true,geodb:'single',tested:'year',webgisdr:true,tolerance:'hour'},
+    enterprise:{portal:2,server:3,relational:2,extra:{scenes:{used:true,ha:true},geoevent:{used:true,ha:true},video:{used:true,ha:true}},lb:'two',shared:true,geodb:'ha',tested:'quarter',webgisdr:true,tolerance:'minutes'}
+  };
+  function setCheck(id,v){var el=document.getElementById(id);if(el){el.checked=!!v;}}
+  function setSel(id,v){var el=document.getElementById(id);if(el){el.value=v;}}
+  function applyPreset(name){
+    var p=PRESETS[name];if(!p)return;
+    setSel('portalSel',String(p.portal));
+    setSel('serverSel',String(p.server));
+    setSel('relationalSel',String(p.relational));
+    setCheck('use-scenes',p.extra.scenes.used);setCheck('ha-scenes',p.extra.scenes.ha);
+    setCheck('use-geoevent',p.extra.geoevent.used);setCheck('ha-geoevent',p.extra.geoevent.ha);
+    setCheck('use-video',p.extra.video.used);setCheck('ha-video',p.extra.video.ha);
+    setSel('lbSel',p.lb);
+    setCheck('chk-shared',p.shared);
+    setSel('geodbSel',p.geodb);
+    setSel('testSel',p.tested);
+    setCheck('chk-webgisdr',p.webgisdr);
+    setSel('toleranceSel',p.tolerance);
+    var btns=document.querySelectorAll('.pick[data-preset]');
+    for(var j=0;j<btns.length;j++){btns[j].classList.toggle('active',btns[j].getAttribute('data-preset')===name);}
+    render();
+  }
+  function clearAll(){
+    setSel('portalSel','1');setSel('serverSel','1');setSel('relationalSel','1');
+    var ids=['use-scenes','ha-scenes','use-geoevent','ha-geoevent','use-video','ha-video','chk-shared','chk-webgisdr'];
+    for(var i=0;i<ids.length;i++){setCheck(ids[i],false);}
+    setSel('lbSel','none');setSel('geodbSel','none');setSel('testSel','never');setSel('toleranceSel','hours');
+    var btns=document.querySelectorAll('.pick[data-preset]');
+    for(var k=0;k<btns.length;k++){btns[k].classList.remove('active');}
+    var box=document.getElementById('results');if(box){box.innerHTML='';}
+    var msg=document.getElementById('msg');if(msg){msg.textContent='';}
+  }
+  if(typeof document!=='undefined'&&document.getElementById('runBtn')){
+    document.getElementById('runBtn').addEventListener('click',render);
+    document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+    document.getElementById('clearBtn').addEventListener('click',clearAll);
+    var presetBtns=document.querySelectorAll('.pick[data-preset]');
+    for(var s=0;s<presetBtns.length;s++){
+      presetBtns[s].addEventListener('click',function(){applyPreset(this.getAttribute('data-preset'));});
+    }
+    var inputs=document.querySelectorAll('input[type="checkbox"],select');
+    for(var w=0;w<inputs.length;w++){
+      inputs[w].addEventListener('change',function(){
+        var btns=document.querySelectorAll('.pick[data-preset]');
+        for(var x=0;x<btns.length;x++){btns[x].classList.remove('active');}
+      });
+    }
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={compute:compute,buildResults:buildResults,PRESETS:PRESETS};}
+})();
+</script>
+</body>
+</html>
