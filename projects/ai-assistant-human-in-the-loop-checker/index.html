@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Human-in-the-Loop Checker: name the decisions no human ever sees, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Human-in-the-Loop Checker by Janaki Gattu. Say what your assistant decides, who reviews each decision, and how many hours a week the reviewer has, and get the decisions that ship with no human in front of them, a score out of 100, and the review queue in hours. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem;margin-top:6px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:8px}
+  .field input[type="number"]{width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem;margin-top:6px}
+  .decrow{padding:14px 0;border-bottom:1px solid var(--line)}
+  .decrow:last-child{border-bottom:none}
+  .decrow .dlabel{font-weight:700;color:#d4d4d4}
+  .decrow .drisk{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.8rem;font-weight:700;margin-left:8px;vertical-align:middle}
+  .decrow .drisk.high{background:#450a0a;color:var(--red)}
+  .decrow .drisk.medium{background:#451a03;color:var(--amber)}
+  .decrow .drisk.low{background:#052e16;color:var(--accent)}
+  .decrow .dnote{color:var(--muted);font-size:.92rem;margin:4px 0 10px}
+  .decrow .dcontrols{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .decrow .dcontrols .ctl{flex:1;min-width:200px}
+  .decrow .dcontrols label{color:var(--muted);font-size:.85rem;font-weight:700;display:block;margin-bottom:4px}
+  .decrow .dcontrols select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:.95rem}
+  .decrow .dcontrols input[type="number"]{width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:.95rem}
+  .checkrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .checkrow:last-child{border-bottom:none}
+  .checkrow input[type="checkbox"]{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checkrow b{color:#d4d4d4;display:block}
+  .checkrow span{color:var(--muted);font-size:.92rem}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .pathstep{font-size:1.05rem;font-weight:700;color:#d4d4d4;margin-top:10px}
+  .pathstep span{color:var(--accent)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Human-in-the-Loop Checker</h1>
+  <p class="lede">Your assistant answers a hundred questions a day. How many of them does a human ever see before they go out? Say what the assistant decides, who reviews each decision, and how many hours a week the reviewer has, and this checker names the decisions that ship with no human in front of them.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. The loop rule is from Janaki's Agentic AI 09 Human-in-the-Loop article: the loop is a permanent control, with a named owner, a time budget, a clear scope, and authority. The review minutes and the score weights are planning rules from practice, not vendor numbers, and the page says so where they are used.</p>
+</header>
+<main>
+  <h2>Start with a preset, or describe your own assistant</h2>
+  <p class="secnote">Three assistants, as they stand on 30 Nov 2026. The middle one is the common trap: most of the volume gets reviewed, but the three decisions nobody reviews are the ones that delete things, change data, and spend money.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="tight">Tight control<small>Every decision approved by a human before it acts, escalation path named, audit log kept, and the reviewer has 6 hours a week. Score 100 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="loose">Loose pilot<small>Replies and public answers reviewed after they go out, the map and the access approval checked first, but deletes, data changes, and spending ship with no review, and no audit log. Score 44 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="none">No review at all<small>The assistant decides everything on its own, no escalation path, no audit log, and nobody has review hours at all. Score 0 out of 100.</small></button>
+  </div>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+
+  <h2>1. The decisions the assistant makes</h2>
+  <p class="secnote">One row per decision. Say how the decision is reviewed, and how many times a week the assistant makes it. Approve before it acts means a human says yes first. Review after it acts means the human sees it once it has already gone out. No review means nobody sees it at all.</p>
+  <div class="field" id="decisionsField"></div>
+
+  <h2>2. The reviewer</h2>
+  <p class="secnote">A loop with no time budget is a rubber stamp. The reviewer needs hours, a named escalation path for when the assistant is wrong, and an audit log that records what was decided and who reviewed it.</p>
+  <div class="field">
+    <label for="capacityInput"><b>Reviewer hours per week</b></label>
+    <input type="number" id="capacityInput" min="0" step="0.5" value="0">
+    <p class="hint">The hours the named reviewer actually has for this assistant, not the hours the job description says they have. An approval takes about 5 minutes, a review after the fact takes about 2 minutes, and the checker works out whether the queue fits.</p>
+    <div class="checkrow"><input type="checkbox" id="chkEscalation"><label for="chkEscalation"><b>Escalation path named</b><span>When the reviewer says the assistant is wrong, they know exactly who to call, and that person has the authority to stop the assistant.</span></label></div>
+    <div class="checkrow"><input type="checkbox" id="chkAudit"><label for="chkAudit"><b>Audit log kept</b><span>Every decision the assistant makes is logged with what it did, when, and who reviewed it, so a bad decision can be traced back to the call that made it.</span></label></div>
+  </div>
+
+  <div>
+    <button class="runbtn" type="button" id="runBtn">Check my loop</button>
+    <button class="printbtn" type="button" id="printBtn">Print the results</button>
+  </div>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the checker works, in four steps</h3>
+    <ol>
+      <li><b>List the decisions.</b> Every decision the assistant makes, from drafting a reply to spending money. If a decision is not on the list, nobody is reviewing it, because nobody knows it exists.</li>
+      <li><b>Say who reviews each one.</b> Approve before it acts, review after it acts, or no review at all. High-risk decisions count three times as much as low-risk ones, because the cost of getting them wrong is higher.</li>
+      <li><b>Read the coverage.</b> The score counts the high-risk decisions first, and the review queue in hours says whether the load fits the reviewer. A queue that does not fit becomes a rubber stamp, however good the intentions are.</li>
+      <li><b>Work the gaps.</b> Each gap names the fix and the effort in person-days. The unreviewed high-risk decisions go first, then the escalation path and the audit log, then the queue.</li>
+    </ol>
+    <h3 style="margin-top:22px">What a production version adds</h3>
+    <ol>
+      <li><b>A live read of the assistant's log.</b> This checker trusts the volumes you type. A production version reads the tool-call log and counts the decisions itself, so the queue is measured, not guessed.</li>
+      <li><b>Real approval timings.</b> The 5 minutes and 2 minutes are planning rules from practice. A production version times the actual approvals and reports the real queue, which is the number the reviewer feels.</li>
+      <li><b>Sampling, not 100 percent review.</b> Low-risk answers do not need a human every time. A production version reviews a sample of them and reports the defect rate, so the loop stays affordable as the volume grows.</li>
+      <li><b>Enforcement in the tool, not in the prompt.</b> This checker is a plan. A production version wires the approval step into the tool itself, so the assistant cannot act without it, however the prompt is worded.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: Janaki Gattu, <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/" target="_blank" rel="noopener">Harness Engineering</a> (LinkedIn, 24 Nov 2026), the human in charge is the first gate of the harness; Janaki Gattu, Agentic AI 09: Human-in-the-Loop Design (LinkedIn article series), the loop is a permanent control with a named owner, a time budget, a clear scope, and authority, and the permit story in it is the reason review-after is not enough for decisions with real consequences. On this site: the <a href="https://janakigattu.github.io/projects/ai-assistant-escalation-planner/">AI Assistant Escalation Planner</a> names the path the reviewer follows when the assistant is wrong, the <a href="https://janakigattu.github.io/projects/ai-agent-tool-design-reviewer/">AI Agent Tool Design Reviewer</a> checks the tools the decisions reach, the <a href="https://janakigattu.github.io/projects/ai-agent-eval-harness/">AI Agent Eval Harness</a> grades the answers before they ship, and the <a href="https://janakigattu.github.io/projects/ai-assistant-feedback-tracker/">AI Assistant Feedback Tracker</a> is where the review findings go.</p>
+  </div>
+</main>
+<footer>
+  <h2>The loop is a control, not a scaffold. Design it like one.</h2>
+  <p>Email Janaki Gattu with your score and the first unreviewed high-risk decision on the list. She will tell you which approval step to wire in first and how many reviewer hours the loop honestly needs.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20human-in-the-loop%20check">Email Janaki about the human in the loop &rarr;</a>
+</footer>
+</div>
+<script>
+(function(){
+  var DECISIONS=[
+    {id:'draft',label:'Draft a reply to a resident or customer',short:'drafting a reply',risk:'medium',w:2,note:'The assistant writes the words, a human sends them. A wrong reply is embarrassing, and a rude one is worse.'},
+    {id:'publish',label:'Publish a map, dashboard, or story',short:'publishing a map or dashboard',risk:'medium',w:2,note:'Once it is public, the wrong layer is visible to everyone. A human checks the data before the link goes out.'},
+    {id:'delete',label:'Delete or retire a layer or item',short:'deleting or retiring a layer',risk:'high',w:3,note:'Deleting is the one decision that cannot be undone by an apology. The item, and everything that points at it, is gone.'},
+    {id:'share',label:'Share data outside the organisation',short:'sharing data outside the organisation',risk:'high',w:3,note:'An export leaves the building. A human checks what is in it, and who asked for it, before it goes.'},
+    {id:'change',label:'Change attribute data in a hosted layer',short:'changing attribute data',risk:'high',w:3,note:'The layer stays up and looks fine, but the numbers inside it are wrong. Nobody notices until a decision is made on them.'},
+    {id:'approve',label:'Approve access, a licence, or a role',short:'approving access or a licence',risk:'high',w:3,note:'Access is the decision that outlives the assistant. A wrong approval is still open six months later.'},
+    {id:'spend',label:'Spend money or place an order',short:'spending money',risk:'high',w:3,note:'Money is the decision with a receipt. A human checks the amount and the reason before the order is placed.'},
+    {id:'answer',label:'Answer a public question from the website',short:'answering a public question',risk:'low',w:1,note:'Low stakes one at a time, but the volume is high, so a sample review every week is the honest control.'}
+  ];
+  var TOTALW=20;
+  var MODEFACTOR={before:1,after:0.5,none:0};
+  var MODEMIN={before:5,after:2,none:0};
+  function num(v){var n=parseFloat(v);return isNaN(n)||n<0?0:n;}
+  function fmt(n,d){return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toFixed(d);}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function compute(inp){
+    var credit=0,totalVol=0,reviewedVol=0,queueMin=0,highBefore=0,highTotal=0;
+    var unreviewedHigh=[],afterHigh=[];
+    for(var i=0;i<DECISIONS.length;i++){
+      var d=DECISIONS[i],mode=inp.modes[d.id]||'none',vol=num(inp.volumes[d.id]);
+      credit+=d.w*MODEFACTOR[mode];
+      totalVol+=vol;
+      if(mode!=='none'){reviewedVol+=vol;}
+      queueMin+=vol*MODEMIN[mode];
+      if(d.risk==='high'){
+        highTotal++;
+        if(mode==='before'){highBefore++;}
+        if(mode==='none'){unreviewedHigh.push(d);}
+        if(mode==='after'){afterHigh.push(d);}
+      }
+    }
+    var base=credit/TOTALW*85;
+    var score=Math.round(base+(inp.escalation?10:0)+(inp.audit?5:0));
+    var verdict,verdictClass,downgraded=false;
+    if(score>=85){verdict='Human in charge';verdictClass='green';}
+    else if(score>=50){verdict='Review after the fact';verdictClass='amber';}
+    else{verdict='Flying blind';verdictClass='red';}
+    if(unreviewedHigh.length>0){
+      if(verdictClass==='green'){verdict='Review after the fact';verdictClass='amber';downgraded=true;}
+      else if(verdictClass==='amber'){verdict='Flying blind';verdictClass='red';downgraded=true;}
+    }
+    var coverage=totalVol>0?reviewedVol/totalVol*100:0;
+    var highPct=highTotal>0?highBefore/highTotal*100:0;
+    var queueH=queueMin/60;
+    var overH=queueH-inp.capacity;
+    var gaps=[];
+    for(var j=0;j<unreviewedHigh.length;j++){
+      var uh=unreviewedHigh[j];
+      gaps.push({text:'Put a human approval step before '+uh.short+'.',fix:'A human says yes before the assistant acts, not after. Wire the approval into the tool, so the assistant cannot act without it.',days:0.5});
+    }
+    for(var k=0;k<afterHigh.length;k++){
+      var ah=afterHigh[k];
+      gaps.push({text:'Move '+ah.short+' from review-after to approve-before.',fix:'Review after the fact finds the mistake once the data is already out, the layer already changed, or the money already spent. Move the check in front of the act.',days:0.5});
+    }
+    if(!inp.escalation){gaps.push({text:'Name the escalation path: who the reviewer calls when the assistant is wrong.',fix:'Write down the name, not the team. When the reviewer finds a bad decision, they call that person, and that person has the authority to stop the assistant.',days:1});}
+    if(!inp.audit){gaps.push({text:'Keep an audit log of every decision and every review.',fix:'Log what the assistant did, when, and who reviewed it. Without the log, a bad decision cannot be traced back to the call that made it.',days:1});}
+    if(overH>0){gaps.push({text:'The review queue is '+fmt(overH,1)+' hours a week over the reviewer capacity.',fix:'Either protect more reviewer hours, or move the low-risk answers to a weekly sample review and spend the hours on the high-risk decisions.',days:1});}
+    var effort=0;
+    for(var g=0;g<gaps.length;g++){effort+=gaps[g].days;}
+    var phases=[
+      {name:'Week 1: put approvals on the unreviewed high-risk decisions',pct:40},
+      {name:'Week 2: move the review-after highs to approve-before, and name the escalation path',pct:30},
+      {name:'Week 3: set up the audit log and the review rota',pct:20},
+      {name:'Week 4: sample-review the low-risk answers and write the loop down',pct:10}
+    ];
+    for(var p=0;p<phases.length;p++){phases[p].days=effort*phases[p].pct/100;}
+    var checklist=['Name the human who approves each high-risk decision, by name, not by team','Put the approval step before the assistant acts, not after it ships','Give the delete and retire step a second approver when the item is public','Block sharing data outside the organisation until a human has seen the export','Log every decision the assistant makes, with who reviewed it and when','Name the escalation path: who the reviewer calls when the assistant is wrong','Set the review queue hours and protect them, or the queue becomes a rubber stamp','Review a sample of the low-risk answers every week, even when nobody complained','Re-check the review list when the assistant gets a new tool or a new document set','Write down the decisions the assistant must never make, and enforce them in the tool, not in the prompt'];
+    return {score:score,verdict:verdict,verdictClass:verdictClass,downgraded:downgraded,credit:credit,base:base,totalVol:totalVol,reviewedVol:reviewedVol,coverage:coverage,highBefore:highBefore,highTotal:highTotal,highPct:highPct,queueH:queueH,overH:overH,unreviewedHigh:unreviewedHigh,afterHigh:afterHigh,gaps:gaps,effort:effort,phases:phases,checklist:checklist};
+  }
+  function buildDecisions(){
+    var host=document.getElementById('decisionsField');
+    var html='';
+    for(var i=0;i<DECISIONS.length;i++){
+      var d=DECISIONS[i];
+      html+='<div class="decrow"><span class="dlabel">'+esc(d.label)+'</span><span class="drisk '+d.risk+'">'+d.risk+' risk</span><p class="dnote">'+esc(d.note)+'</p><div class="dcontrols"><div class="ctl"><label for="mode-'+d.id+'">How is it reviewed</label><select id="mode-'+d.id+'" data-dec="'+d.id+'"><option value="none" selected>No review: nobody sees it</option><option value="after">Review after it acts</option><option value="before">Approve before it acts</option></select></div><div><label for="vol-'+d.id+'">Times a week</label><input type="number" id="vol-'+d.id+'" data-dec="'+d.id+'" min="0" step="1" value="0"></div></div></div>';
+    }
+    host.innerHTML=html;
+  }
+  function readInputs(){
+    var modes={},volumes={};
+    for(var i=0;i<DECISIONS.length;i++){
+      var d=DECISIONS[i];
+      modes[d.id]=document.getElementById('mode-'+d.id).value;
+      volumes[d.id]=document.getElementById('vol-'+d.id).value;
+    }
+    return {modes:modes,volumes:volumes,escalation:document.getElementById('chkEscalation').checked,audit:document.getElementById('chkAudit').checked,capacity:num(document.getElementById('capacityInput').value)};
+  }
+  function applyPreset(name){
+    var presets={
+      tight:{modes:{draft:'before',publish:'before',delete:'before',share:'before',change:'before',approve:'before',spend:'before',answer:'before'},volumes:{draft:20,publish:3,delete:1,share:2,change:5,approve:2,spend:0,answer:30},escalation:true,audit:true,capacity:6},
+      loose:{modes:{draft:'after',publish:'before',delete:'none',share:'after',change:'none',approve:'before',spend:'none',answer:'after'},volumes:{draft:40,publish:5,delete:2,share:3,change:10,approve:4,spend:1,answer:60},escalation:true,audit:false,capacity:3},
+      none:{modes:{draft:'none',publish:'none',delete:'none',share:'none',change:'none',approve:'none',spend:'none',answer:'none'},volumes:{draft:30,publish:2,delete:1,share:1,change:8,approve:3,spend:1,answer:50},escalation:false,audit:false,capacity:0}
+    };
+    var p=presets[name];
+    if(!p){return;}
+    for(var i=0;i<DECISIONS.length;i++){
+      var d=DECISIONS[i];
+      document.getElementById('mode-'+d.id).value=p.modes[d.id];
+      document.getElementById('vol-'+d.id).value=p.volumes[d.id];
+    }
+    document.getElementById('chkEscalation').checked=p.escalation;
+    document.getElementById('chkAudit').checked=p.audit;
+    document.getElementById('capacityInput').value=p.capacity;
+  }
+  function clearAll(){
+    for(var i=0;i<DECISIONS.length;i++){
+      var d=DECISIONS[i];
+      document.getElementById('mode-'+d.id).value='none';
+      document.getElementById('vol-'+d.id).value=0;
+    }
+    document.getElementById('chkEscalation').checked=false;
+    document.getElementById('chkAudit').checked=false;
+    document.getElementById('capacityInput').value=0;
+  }
+  function buildResults(inp){
+    var r=compute(inp);
+    var html='';
+    if(r.totalVol===0){
+      html+='<div class="card cause"><h3>Enter the weekly volumes first</h3><p>The score needs to know how often the assistant makes each decision. Put a number of times a week on the decisions it makes, even a rough one, and run the check again. A decision with no volume is a decision nobody has counted, and uncounted decisions are the ones that slip through.</p></div>';
+      return html;
+    }
+    html+='<div class="scorecard"><p><b>'+r.score+' / 100</b> &nbsp;<span class="pill '+r.verdictClass+'">'+esc(r.verdict)+'</span></p><p class="verdict '+r.verdictClass+'">'+esc(r.verdict)+'</p>';
+    html+='<p>In a week the assistant makes <b>'+r.totalVol+' decisions</b>. A human reviews <b>'+fmt(r.coverage,1)+'% of them by volume</b>, and <b>'+r.highBefore+' of '+r.highTotal+' high-risk decisions</b> are approved before they act.</p>';
+    html+='<p>The review queue is <b>'+fmt(r.queueH,1)+' hours a week</b> against <b>'+fmt(inp.capacity,1)+' hours</b> of reviewer time. '+(r.overH>0?'<b>'+fmt(r.overH,1)+' hours over capacity.</b> That queue becomes a rubber stamp.':'It fits inside the reviewer hours. Guard those hours, or the loop quietly becomes a rubber stamp.')+'</p>';
+    if(r.downgraded){html+='<p><b>Score says Human in charge, verdict says otherwise.</b> A high-risk decision ships with no human review, and one unreviewed high-risk decision is enough to drop the verdict a band. Close that gap and the verdict follows the score.</p>';}
+    html+='</div>';
+    if(r.unreviewedHigh.length===0){
+      html+='<div class="card gate"><h3>No unreviewed high-risk decisions</h3><p>Every high-risk decision has a human in front of it: deletes, sharing, data changes, access approvals, and spending all need approval before the assistant acts. The next job is keeping the queue inside the reviewer hours, not adding another check.</p></div>';
+    } else {
+      html+='<div class="card crit"><h3>Decisions that ship with no human in front of them: '+r.unreviewedHigh.length+'</h3><table><tr><th>Decision</th><th>What happens when it goes wrong</th></tr>';
+      for(var i=0;i<r.unreviewedHigh.length;i++){
+        var uh=r.unreviewedHigh[i];
+        html+='<tr><td><b>'+esc(uh.label)+'</b></td><td>'+esc(uh.note)+'</td></tr>';
+      }
+      html+='</table></div>';
+    }
+    if(r.gaps.length===0){
+      html+='<div class="card gate"><h3>No gaps to close</h3><p>The loop is staffed, the queue fits, the escalation path is named, and the log is kept. Keep the sample review of the low-risk answers going, and re-check this list when the assistant gets a new tool.</p></div>';
+    } else {
+      html+='<div class="card"><h3>Gaps to close, in order: '+r.gaps.length+'</h3><table><tr><th>Gap</th><th>Fix</th><th>Effort</th></tr>';
+      for(var j=0;j<r.gaps.length;j++){
+        var gp=r.gaps[j];
+        html+='<tr><td><b>'+esc(gp.text)+'</b></td><td>'+esc(gp.fix)+'</td><td><b>'+fmt(gp.days,1)+' days</b></td></tr>';
+      }
+      html+='</table><p style="margin-top:12px">Total effort: <b>'+fmt(r.effort,1)+' person-days</b>. About '+fmt(r.effort/5,1)+' weeks for one person working on it alongside their normal job.</p></div>';
+      html+='<div class="card"><h3>Four-week plan</h3>';
+      for(var p=0;p<r.phases.length;p++){
+        var ph=r.phases[p];
+        html+='<p class="pathstep">'+esc(ph.name)+' <span>&middot; '+fmt(ph.days,1)+' days</span></p>';
+      }
+      html+='</div>';
+    }
+    html+='<div class="card"><h3>Checklist: keep the loop a control</h3><ul class="checklist">';
+    for(var c=0;c<r.checklist.length;c++){
+      html+='<li><input type="checkbox" class="ckitem"> <span>'+esc(r.checklist[c])+'</span></li>';
+    }
+    html+='</ul></div>';
+    return html;
+  }
+  function render(){
+    var inp=readInputs();
+    document.getElementById('results').innerHTML=buildResults(inp);
+    document.getElementById('msg').textContent='';
+    var items=document.querySelectorAll('#results .ckitem');
+    for(var i=0;i<items.length;i++){
+      items[i].addEventListener('change',function(e){
+        var li=e.target.closest('li');
+        if(li){li.classList.toggle('done',e.target.checked);}
+      });
+    }
+  }
+  buildDecisions();
+  var picks=document.querySelectorAll('.pick[data-preset]');
+  for(var i=0;i<picks.length;i++){
+    picks[i].addEventListener('click',function(e){
+      var btn=e.currentTarget;
+      for(var j=0;j<picks.length;j++){picks[j].classList.remove('active');}
+      btn.classList.add('active');
+      applyPreset(btn.getAttribute('data-preset'));
+      render();
+    });
+  }
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    for(var j=0;j<picks.length;j++){picks[j].classList.remove('active');}
+    clearAll();
+    document.getElementById('results').innerHTML='';
+    document.getElementById('msg').textContent='';
+  });
+  document.getElementById('runBtn').addEventListener('click',render);
+  document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+  if(typeof module!=='undefined'&&module.exports){
+    module.exports={compute:compute,DECISIONS:DECISIONS,buildResults:buildResults};
+  }
+})();
+</script>
+</body>
+</html>
