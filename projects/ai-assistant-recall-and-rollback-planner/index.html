@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Recall and Rollback Planner: pull back what already shipped, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Recall and Rollback Planner by Janaki Gattu. Say what the assistant shipped, how far it spread, and what you can still reach, and get a recall readiness score out of 100, the recall order, the time to contain it, and the gaps to close. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input[type=number]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:6px}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.frow{grid-template-columns:1fr}}
+  .checks{margin-top:12px}
+  .check{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-top:8px;cursor:pointer}
+  .check input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .check b{display:block}
+  .check span{color:var(--muted);font-size:.92rem}
+  .runbtn{display:block;width:100%;background:var(--accent);color:#052e16;border:none;border-radius:12px;padding:16px;font-family:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;margin-top:16px}
+  .runbtn:hover{filter:brightness(1.1)}
+  #results{display:none;margin-top:28px}
+  #results.show{display:block}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1.05}
+  .scorecard .big small{font-size:1.1rem;color:var(--muted);font-weight:700}
+  .verdict{font-size:1.15rem;font-weight:800;margin-top:6px}
+  .verdict.good{color:var(--accent)}
+  .verdict.warn{color:var(--amber)}
+  .verdict.bad{color:var(--red)}
+  .scoreline{color:var(--muted);margin-top:8px}
+  .scoreline b{color:#d4d4d4}
+  .capnote{color:var(--amber);margin-top:8px;font-size:.95rem}
+  .bars{margin-top:18px}
+  .barrow{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin-top:8px;font-size:.92rem}
+  .barrow .blabel{color:var(--muted)}
+  .bartrack{background:var(--bg);border:1px solid var(--line);border-radius:999px;height:10px;overflow:hidden}
+  .barfill{height:100%;background:var(--accent);border-radius:999px}
+  .barfill.mid{background:var(--amber)}
+  .barfill.low{background:var(--red)}
+  .barval{text-align:right;color:#d4d4d4;font-weight:700}
+  .gaplist{margin-top:20px}
+  .gaplist h3{font-size:1rem;margin-bottom:8px}
+  .gap{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .gap b{color:#d4d4d4}
+  .gap .fix{color:var(--muted);font-size:.92rem;margin-top:2px}
+  .gap.none{border-left-color:var(--accent)}
+  .order{margin-top:20px}
+  .order h3{font-size:1rem;margin-bottom:8px}
+  .ostep{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .ostep b{color:var(--accent)}
+  .ostep p{color:var(--muted);margin-top:2px;font-size:.95rem}
+  .ostep p.warn{color:var(--amber)}
+  .phases{margin-top:20px}
+  .phases h3{font-size:1rem;margin-bottom:8px}
+  .phase{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .phase b{color:var(--accent)}
+  .phase p{color:var(--muted);margin-top:2px;font-size:.95rem}
+  .checklist{margin-top:20px}
+  .checklist h3{font-size:1rem;margin-bottom:8px}
+  .checklist label{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;color:#d4d4d4;cursor:pointer}
+  .checklist input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .actbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:700;padding:10px 22px}
+  .actbtn:hover{border-color:var(--accent)}
+  .actbtn.primary{background:var(--accent);color:#052e16;border-color:var(--accent)}
+  .empty{margin-top:28px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;color:var(--muted);display:none}
+  .empty.show{display:block}
+  .steps{margin-top:14px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:10px}
+  .step b{color:var(--accent)}
+  .step p{color:var(--muted);margin-top:4px}
+  .sources{margin-top:14px;color:var(--muted);font-size:.95rem}
+  .sources li{margin:8px 0 8px 18px}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px}
+  footer .cta{font-size:1.15rem;font-weight:700}
+  footer .fine{color:var(--faint);font-size:.88rem;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Working planner</p>
+  <h1>AI Assistant Recall and Rollback Planner</h1>
+  <p class="lede">The assistant already shipped the wrong answer. The question now is how fast you can pull it back. Say what went out, how far it spread, and what you can still reach, and this planner gives you a recall readiness score, the recall order, and the time to contain it.</p>
+  <p class="honest"><b>Honest note:</b> this planner runs entirely in your browser. No backend, no API key, nothing you type leaves the page. The score weights, the containment times, and the effort estimates are planning rules from practice, not vendor numbers. A recall is a people job with a technical step, not a button.</p>
+</header>
+<main>
+  <h2>What shipped, and how far it went</h2>
+  <p class="secnote">Start with a sample case, or answer it yourself. The kind decides how long containment takes and whether a rollback version is the thing that saves you.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="caught">Wrong map, caught in an hour<small>40 people saw it, 2 downstream copies, everything still in reach. Score 100, contain it now.</small></button>
+    <button class="pick" type="button" data-preset="spreading">Wrong public answer, spreading<small>800 people saw it, 6 copies, no way to stop the source or retract. Score 25, limit the damage.</small></button>
+    <button class="pick" type="button" data-preset="stopped">Wrong data edit, already stopped<small>12 people saw it, all 12 already told, backup in hand. Score 95, contain it now.</small></button>
+  </div>
+
+  <h2>What went out</h2>
+  <div class="pickrow" id="kindrow">
+    <button class="pick active" type="button" data-kind="staff">Wrong answer to staff<small>An answer to the team that was wrong, incomplete, or out of date.</small></button>
+    <button class="pick" type="button" data-kind="public">Wrong answer to the public<small>A public reply, a published page, or an answer on a public channel.</small></button>
+    <button class="pick" type="button" data-kind="map">Wrong map or dashboard<small>A published map, dashboard, or StoryMap built on a wrong answer.</small></button>
+    <button class="pick" type="button" data-kind="data">Wrong data edit<small>The assistant changed attribute data, a feature, or a layer it should not have touched.</small></button>
+    <button class="pick" type="button" data-kind="access">Wrong access or licence grant<small>The assistant approved access, a licence, or a share it should not have approved.</small></button>
+  </div>
+
+  <div class="frow">
+    <div class="field"><label for="seen">People who saw it</label><input type="number" id="seen" min="0" step="1" value="0"><div class="hint">Your best count. Guessing low is the usual mistake.</div></div>
+    <div class="field"><label for="told">People already told</label><input type="number" id="told" min="0" step="1" value="0"><div class="hint">How many of them have already heard it was wrong.</div></div>
+  </div>
+  <div class="frow">
+    <div class="field"><label for="copies">Downstream copies</label><input type="number" id="copies" min="0" step="1" value="0"><div class="hint">Dashboards, StoryMaps, field apps, exports, emails. Count them.</div></div>
+    <div class="field"><label for="hours">Hours since it shipped</label><input type="number" id="hours" min="0" step="0.5" value="1"><div class="hint">Time is the one lever that only moves against you.</div></div>
+  </div>
+
+  <h2>Is it still live?</h2>
+  <div class="pickrow" id="liverow">
+    <button class="pick active" type="button" data-live="yes">Still live<small>The assistant, the item, or the published copy is still up and still shipping.</small></button>
+    <button class="pick" type="button" data-live="no">Already stopped<small>It is paused, taken offline, or the item is already unpublished.</small></button>
+  </div>
+
+  <h2>What you can still reach</h2>
+  <p class="secnote">Tick every lever you actually have, not the ones you wish you had. An unchecked lever is a gap, and the gaps are the plan.</p>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="leverStop"><span><b>Stop the source or edit the item</b><span>You can pause the assistant, take the item offline, or edit the source.</span></span></label>
+    <label class="check"><input type="checkbox" id="leverRetract"><span><b>Retract the published copies</b><span>You can unpublish or delete each downstream copy, not just the source.</span></span></label>
+    <label class="check"><input type="checkbox" id="leverNotify"><span><b>Tell the people who saw it</b><span>You can reach the audience: the group, the email list, the channel, the banner.</span></span></label>
+    <label class="check"><input type="checkbox" id="leverVersion"><span><b>Roll back to a version or backup</b><span>A previous version, a backup, or a WebGISDR export that holds the good copy.</span></span></label>
+    <label class="check"><input type="checkbox" id="leverOwner"><span><b>A named owner for the recall</b><span>One person runs it and one person checks it. Not the team, a name.</span></span></label>
+  </div>
+
+  <button class="runbtn" type="button" id="runbtn">Plan my recall</button>
+  <button class="clearbtn" type="button" id="clearbtn">Clear all</button>
+
+  <div class="empty" id="empty"><b>Nothing to recall yet.</b> Nobody saw it and there are no downstream copies, so there is nothing to pull back. Say how many people saw it, or how many copies exist, or pick a sample case above.</div>
+
+  <div id="results">
+    <div class="scorecard">
+      <div class="big"><span id="score">0</span><small> / 100</small></div>
+      <div class="verdict" id="verdict"></div>
+      <p class="scoreline" id="scoreline"></p>
+      <p class="capnote" id="capnote" style="display:none"></p>
+      <div class="bars">
+        <div class="barrow"><span class="blabel">Stop the source</span><div class="bartrack"><div class="barfill" id="barStop"></div></div><span class="barval" id="valStop"></span></div>
+        <div class="barrow"><span class="blabel">Retract the copies</span><div class="bartrack"><div class="barfill" id="barRetract"></div></div><span class="barval" id="valRetract"></span></div>
+        <div class="barrow"><span class="blabel">Tell the audience</span><div class="bartrack"><div class="barfill" id="barNotify"></div></div><span class="barval" id="valNotify"></span></div>
+        <div class="barrow"><span class="blabel">Rollback version</span><div class="bartrack"><div class="barfill" id="barVersion"></div></div><span class="barval" id="valVersion"></span></div>
+        <div class="barrow"><span class="blabel">Named owner</span><div class="bartrack"><div class="barfill" id="barOwner"></div></div><span class="barval" id="valOwner"></span></div>
+        <div class="barrow"><span class="blabel">Time since shipped</span><div class="bartrack"><div class="barfill" id="barTime"></div></div><span class="barval" id="valTime"></span></div>
+      </div>
+    </div>
+    <div class="order"><h3>The recall order</h3><div id="orderlist"></div></div>
+    <div class="gaplist"><h3>What to fix before the next one ships</h3><div id="gaplist"></div></div>
+    <div class="phases"><h3>The three-phase recall plan</h3><div id="phaselist"></div></div>
+    <div class="checklist"><h3>Checklist: pull it back, then prove it is gone</h3><div id="checklist"></div></div>
+    <div class="actions">
+      <button class="actbtn primary" type="button" id="printbtn">Print the recall plan</button>
+    </div>
+  </div>
+
+  <h2>How a recall runs</h2>
+  <div class="steps">
+    <div class="step"><b>1. Stop it first, before you fix anything.</b><p>Pause the assistant or take the source item offline. A recall that starts with the fix lets the wrong answer ship again while you are fixing it.</p></div>
+    <div class="step"><b>2. Fix the source, then the copies, in that order.</b><p>Edit the item or restore the version, then retract each published copy, public ones first. Fixing a copy while the source is still wrong is work you will redo.</p></div>
+    <div class="step"><b>3. Tell the audience what was wrong and what to use instead.</b><p>A recall nobody hears about is not a recall. Say what was wrong, who saw it, and what the right answer is now. People forgive a correction; they do not forgive finding out later.</p></div>
+    <div class="step"><b>4. Prove it is gone, then write the note.</b><p>Search the portal and open every dashboard, StoryMap, and field app that used it. Then write the note: what shipped, who saw it, what was done, and the review rule that would have caught it. Feed that rule to the eval set so the next test asks the question.</p></div>
+  </div>
+
+  <h2>Sources and next steps</h2>
+  <ul class="sources">
+    <li><a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-toys-production-gattu-7k4hc/" target="_blank" rel="noopener">Harness Engineering: the discipline that separates toys from production</a> (LinkedIn article, 24 Nov 2026): the harness thinking this planner serves, including the human in charge as the first gate and judging a pilot on a verifiable outcome.</li>
+    <li><a href="../ai-assistant-human-in-the-loop-checker/index.html">AI Assistant Human-in-the-Loop Checker</a>: the step before a recall. It says which decisions a human ever sees before they go out.</li>
+    <li><a href="../ai-agent-failure-review/index.html">AI Agent Failure Review</a>: the step after a recall. It turns what shipped into the note, the cause, and the fix.</li>
+    <li><a href="../ai-agent-eval-harness/index.html">AI Agent Eval Harness</a>: where the review rule from the recall becomes a test question, so the next eval asks it.</li>
+    <li><a href="../webgisdr-backup-recovery-planner/index.html">WebGISDR Backup and Recovery Planner</a>: the rollback version this planner asks about, planned before you need it.</li>
+    <li>Score weights, verdict bands, containment times, and effort estimates are planning rules from practice, not vendor numbers.</li>
+  </ul>
+</main>
+<footer>
+  <p class="cta">Email Janaki with the kind, the score, and the first gap.</p>
+  <p>Send what shipped, the recall readiness score, and the first gap to close. She will tell you what to fix first, or run the recall with you: <a href="mailto:gjanaki360@gmail.com?subject=Recall%20plan%20score">gjanaki360@gmail.com</a>. Or <a href="../../index.html#book">book a session</a>.</p>
+  <p class="fine">Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. No backend, no API key, nothing leaves your browser.</p>
+</footer>
+</div>
+<script>
+var KINDS={
+  staff:{label:"Wrong answer to staff",base:0.5,needsVersion:false},
+  public:{label:"Wrong answer to the public",base:1,needsVersion:false},
+  map:{label:"Wrong map or dashboard",base:1.5,needsVersion:false},
+  data:{label:"Wrong data edit",base:2,needsVersion:true},
+  access:{label:"Wrong access or licence grant",base:1,needsVersion:true}
+};
+var PRESETS={
+  caught:{kind:"map",seen:40,told:0,copies:2,live:true,stop:true,retract:true,notify:true,version:true,owner:true,hours:1},
+  spreading:{kind:"public",seen:800,told:0,copies:6,live:true,stop:false,retract:false,notify:true,version:false,owner:false,hours:12},
+  stopped:{kind:"data",seen:12,told:12,copies:1,live:false,stop:true,retract:true,notify:true,version:true,owner:true,hours:3}
+};
+var CHECKLIST=[
+  "Stop the assistant or take the source item offline.",
+  "Fix the source item or restore the version.",
+  "Retract the published copies, public ones first.",
+  "Tell everyone who saw it what was wrong.",
+  "Name the replacement: what to use instead.",
+  "Search the portal for copies you forgot.",
+  "Check the dashboards, StoryMaps, and field apps that used it.",
+  "Write the note: what shipped, who saw it, what was done.",
+  "Log the feedback so the eval set gets a question from it.",
+  "Set the review rule that would have caught it."
+];
+function clampNum(v){
+  var n=parseFloat(v);
+  if(isNaN(n)||n<0){return 0;}
+  return n;
+}
+function timePoints(hours){
+  if(hours<=2){return 20;}
+  if(hours<=6){return 15;}
+  if(hours<=24){return 10;}
+  return 5;
+}
+function isEmpty(inp){
+  return inp.seen===0&&inp.copies===0;
+}
+function roundHalf(x){
+  return Math.round(x*2)/2;
+}
+function splitEffort(effort){
+  var weights=[0.3,0.5,0.2];
+  var days=[0,0,0];
+  if(effort>0){
+    var total=0;
+    for(var i=0;i<3;i++){
+      days[i]=Math.round(effort*weights[i]*10)/10;
+      total+=days[i];
+    }
+    var residual=Math.round((effort-total)*10)/10;
+    var largest=0;
+    for(var j=1;j<3;j++){if(days[j]>days[largest]){largest=j;}}
+    days[largest]=Math.round((days[largest]+residual)*10)/10;
+  }
+  return days;
+}
+function buildGaps(inp){
+  var gaps=[];
+  if(!inp.stop){
+    gaps.push({text:"You cannot stop the source or edit the item.",fix:"Find the item in the portal or the assistant admin panel and take it offline first. If you cannot reach it, open a ticket with the platform admin and name the item.",days:1.0});
+  }
+  if(!inp.retract&&inp.copies>0){
+    gaps.push({text:"Published copies cannot be retracted.",fix:"List every copy by name and tell the audience to stop using them. If a copy is a cached tile layer, rebuild or delete the cache.",days:1.5});
+  }
+  if(!inp.notify&&inp.seen>0){
+    gaps.push({text:"You cannot tell the people who saw it.",fix:"Find the audience: the group the item was shared with, the dashboard viewers, the email list. A recall nobody hears about is not a recall.",days:0.5});
+  }
+  if(!inp.version){
+    gaps.push({text:"No version or backup to roll back to.",fix:"Restore from the last WebGISDR export or the last good copy. If there is none, rebuild the item and say so in the note.",days:1.0});
+  }
+  if(!inp.owner){
+    gaps.push({text:"Nobody owns the recall.",fix:"Name one person to run it and one person to check it. A recall with no owner waits for everyone and happens for no one.",days:0.5});
+  }
+  if(inp.copies>3){
+    gaps.push({text:"More than three downstream copies.",fix:"Write the copy list down before you start retracting. Retract in order: the public copies first, the internal ones second.",days:0.5});
+  }
+  if(inp.hours>24){
+    gaps.push({text:"It shipped more than a day ago.",fix:"Assume screenshots and exports exist. Tell the audience what to delete and what to use instead, and check the copies again in a week.",days:0.5});
+  }
+  return gaps;
+}
+function buildOrder(inp){
+  var steps=[];
+  steps.push({title:"1. Stop it first.",text:inp.stop?"Pause the assistant or take the source item offline, then start the fix.":"You cannot stop the source. Open a ticket with the platform admin now and name the item, then keep going.",warn:!inp.stop});
+  steps.push({title:"2. Fix the source.",text:inp.version?"Edit the item or restore the version, and check the answer reads right before anything else goes out.":"There is no version to restore. Rebuild the item from the last good copy and say so in the note.",warn:!inp.version});
+  if(inp.copies===0){
+    steps.push({title:"3. Retract the copies.",text:"There are no downstream copies to retract. Check the portal search once, in case one was shared without you knowing.",warn:false});
+  }else if(inp.retract){
+    steps.push({title:"3. Retract the copies.",text:"Retract each of the "+inp.copies+" published copies, public ones first, then the internal ones.",warn:false});
+  }else{
+    steps.push({title:"3. Retract the copies.",text:"You cannot retract the copies. List all "+inp.copies+" by name and tell the audience to stop using them.",warn:true});
+  }
+  steps.push({title:"4. Tell the audience.",text:inp.notify?"Say what was wrong, who saw it, and what the right answer is now. Name the replacement, not just the mistake.":"You cannot reach the audience directly. Use the group, the dashboard banner, and the team channel, and ask the owners of each copy to pass it on.",warn:!inp.notify});
+  steps.push({title:"5. Check it is gone.",text:"Search the portal and open each dashboard, StoryMap, and field app that used it. A copy you did not check is a copy that is still live.",warn:false});
+  steps.push({title:"6. Write the note.",text:inp.owner?"What shipped, who saw it, what was done, and the review rule that would have caught it.":"Name an owner for the recall before you start, or this step waits for everyone.",warn:!inp.owner});
+  return steps;
+}
+function scoreRecall(inp){
+  var kind=KINDS[inp.kind]||KINDS.staff;
+  var pStop=inp.stop?20:0;
+  var pRetract=(inp.copies===0||inp.retract)?20:0;
+  var pNotify=(inp.seen===0||inp.notify)?15:0;
+  var pVersion=inp.version?15:0;
+  var pOwner=inp.owner?10:0;
+  var pTime=timePoints(inp.hours);
+  var score=pStop+pRetract+pNotify+pVersion+pOwner+pTime;
+  var verdict="Too late to recall, limit the damage";
+  if(score>=75){verdict="Contain it now";}
+  else if(score>=50){verdict="Recall after the prep";}
+  var capped=false;
+  var capReason="";
+  if(verdict==="Contain it now"&&((kind.needsVersion&&!inp.version)||(inp.live&&!inp.stop))){
+    verdict="Recall after the prep";
+    capped=true;
+    if(kind.needsVersion&&!inp.version){
+      capReason="A "+kind.label.toLowerCase()+" cannot be undone without a version or backup to roll back to, so the verdict stays at recall after the prep until one exists.";
+    }else{
+      capReason="It is still live and you cannot stop the source, so it keeps shipping while you recall it. The verdict stays at recall after the prep until it is stopped.";
+    }
+  }
+  var containment=roundHalf(kind.base+0.5*inp.copies+(inp.notify?0:1)+(inp.version?0:2)+(inp.live?0.5:0));
+  var exposed=Math.max(0,inp.seen-inp.told);
+  var liveCopies=inp.retract?0:inp.copies;
+  var gaps=buildGaps(inp);
+  var effort=0;
+  for(var g=0;g<gaps.length;g++){effort+=gaps[g].days;}
+  effort=Math.round(effort*10)/10;
+  var phaseDays=splitEffort(effort);
+  var phases=[
+    {name:"Phase 1: Stop it",days:phaseDays[0],what:"Pause the assistant or take the source item offline. Name the owner and the item, in writing."},
+    {name:"Phase 2: Recall it",days:phaseDays[1],what:"Fix the source or restore the version, retract the copies in order, and tell the audience what was wrong and what to use instead."},
+    {name:"Phase 3: Verify and tell the story",days:phaseDays[2],what:"Search the portal, open every copy, and write the note: what shipped, who saw it, what was done, and the review rule that would have caught it."}
+  ];
+  return {score:score,parts:{stop:pStop,retract:pRetract,notify:pNotify,version:pVersion,owner:pOwner,time:pTime},verdict:verdict,capped:capped,capReason:capReason,containment:containment,exposed:exposed,liveCopies:liveCopies,gaps:gaps,effort:effort,phases:phases,order:buildOrder(inp),kindLabel:kind.label};
+}
+function escHtml(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+// ---- DOM wiring below ----
+var currentKind="staff";
+var currentLive=true;
+function setBar(id,valId,score,max){
+  var pct=Math.round(score/max*100);
+  document.getElementById(id).style.width=pct+"%";
+  document.getElementById(id).className="barfill"+(pct>=75?"":(pct>=50?" mid":" low"));
+  document.getElementById(valId).textContent=score+" / "+max;
+}
+function readInputs(){
+  return {
+    kind:currentKind,
+    seen:Math.floor(clampNum(document.getElementById("seen").value)),
+    told:Math.floor(clampNum(document.getElementById("told").value)),
+    copies:Math.floor(clampNum(document.getElementById("copies").value)),
+    live:currentLive,
+    stop:document.getElementById("leverStop").checked,
+    retract:document.getElementById("leverRetract").checked,
+    notify:document.getElementById("leverNotify").checked,
+    version:document.getElementById("leverVersion").checked,
+    owner:document.getElementById("leverOwner").checked,
+    hours:clampNum(document.getElementById("hours").value)
+  };
+}
+function render(){
+  var inp=readInputs();
+  var empty=document.getElementById("empty");
+  var results=document.getElementById("results");
+  if(isEmpty(inp)){
+    results.classList.remove("show");
+    empty.classList.add("show");
+    return;
+  }
+  empty.classList.remove("show");
+  var r=scoreRecall(inp);
+  document.getElementById("score").textContent=r.score;
+  var verdictEl=document.getElementById("verdict");
+  verdictEl.textContent=r.verdict;
+  verdictEl.className="verdict "+(r.score>=75?"good":(r.score>=50?"warn":"bad"));
+  document.getElementById("scoreline").innerHTML="<b>"+r.exposed+" people still exposed</b>, <b>"+r.liveCopies+" copies still live</b>. Containment about <b>"+r.containment+" hours</b>. Kind: <b>"+escHtml(r.kindLabel)+"</b>. Effort to close the gaps: <b>"+r.effort.toFixed(1)+" person-days</b>.";
+  var capEl=document.getElementById("capnote");
+  if(r.capped){
+    capEl.textContent=r.capReason;
+    capEl.style.display="block";
+  }else{
+    capEl.style.display="none";
+  }
+  setBar("barStop","valStop",r.parts.stop,20);
+  setBar("barRetract","valRetract",r.parts.retract,20);
+  setBar("barNotify","valNotify",r.parts.notify,15);
+  setBar("barVersion","valVersion",r.parts.version,15);
+  setBar("barOwner","valOwner",r.parts.owner,10);
+  setBar("barTime","valTime",r.parts.time,20);
+  var orderHtml="";
+  for(var i=0;i<r.order.length;i++){
+    orderHtml+='<div class="ostep"><b>'+escHtml(r.order[i].title)+'</b><p'+(r.order[i].warn?' class="warn"':"")+'>'+escHtml(r.order[i].text)+'</p></div>';
+  }
+  document.getElementById("orderlist").innerHTML=orderHtml;
+  var gapHtml="";
+  if(r.gaps.length===0){
+    gapHtml='<div class="gap none"><b>No gaps.</b><div class="fix">Every lever is in hand. Run the recall order above now, then write the note.</div></div>';
+  }else{
+    for(var g=0;g<r.gaps.length;g++){
+      gapHtml+='<div class="gap"><b>'+escHtml(r.gaps[g].text)+'</b><div class="fix">'+escHtml(r.gaps[g].fix)+' Effort: '+r.gaps[g].days.toFixed(1)+' person-days.</div></div>';
+    }
+  }
+  document.getElementById("gaplist").innerHTML=gapHtml;
+  var phaseHtml="";
+  if(r.effort===0){
+    phaseHtml='<div class="phase"><b>No gaps to close.</b><p>Run the recall order above now. The work is the containment time, not a project.</p></div>';
+  }else{
+    var weeksOne=(r.effort/5).toFixed(1);
+    var weeksTwo=(r.effort/2/5).toFixed(1);
+    for(var p=0;p<r.phases.length;p++){
+      phaseHtml+='<div class="phase"><b>'+escHtml(r.phases[p].name)+' ('+r.phases[p].days.toFixed(1)+' days)</b><p>'+escHtml(r.phases[p].what)+'</p></div>';
+    }
+    phaseHtml+='<div class="phase"><b>Time to close the gaps: '+r.effort.toFixed(1)+' person-days</b><p>About '+weeksOne+' weeks for one person, about '+weeksTwo+' weeks for a team of two.</p></div>';
+  }
+  document.getElementById("phaselist").innerHTML=phaseHtml;
+  var clHtml="";
+  for(var c=0;c<CHECKLIST.length;c++){
+    clHtml+='<label><input type="checkbox"><span>'+escHtml(CHECKLIST[c])+'</span></label>';
+  }
+  document.getElementById("checklist").innerHTML=clHtml;
+  results.classList.add("show");
+  results.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function applyPreset(key){
+  var p=PRESETS[key];
+  currentKind=p.kind;
+  currentLive=p.live;
+  document.getElementById("seen").value=p.seen;
+  document.getElementById("told").value=p.told;
+  document.getElementById("copies").value=p.copies;
+  document.getElementById("hours").value=p.hours;
+  document.getElementById("leverStop").checked=p.stop;
+  document.getElementById("leverRetract").checked=p.retract;
+  document.getElementById("leverNotify").checked=p.notify;
+  document.getElementById("leverVersion").checked=p.version;
+  document.getElementById("leverOwner").checked=p.owner;
+  var kindBtns=document.querySelectorAll("#kindrow .pick");
+  for(var i=0;i<kindBtns.length;i++){kindBtns[i].classList.toggle("active",kindBtns[i].getAttribute("data-kind")===p.kind);}
+  var liveBtns=document.querySelectorAll("#liverow .pick");
+  for(var j=0;j<liveBtns.length;j++){liveBtns[j].classList.toggle("active",liveBtns[j].getAttribute("data-live")===(p.live?"yes":"no"));}
+  var presetBtns=document.querySelectorAll(".pick[data-preset]");
+  for(var k=0;k<presetBtns.length;k++){presetBtns[k].classList.toggle("active",presetBtns[k].getAttribute("data-preset")===key);}
+  render();
+}
+var presetBtns=document.querySelectorAll(".pick[data-preset]");
+for(var p=0;p<presetBtns.length;p++){
+  presetBtns[p].addEventListener("click",function(){applyPreset(this.getAttribute("data-preset"));});
+}
+var kindBtns=document.querySelectorAll("#kindrow .pick");
+for(var q=0;q<kindBtns.length;q++){
+  kindBtns[q].addEventListener("click",function(){
+    currentKind=this.getAttribute("data-kind");
+    for(var i=0;i<kindBtns.length;i++){kindBtns[i].classList.remove("active");}
+    this.classList.add("active");
+  });
+}
+var liveBtns=document.querySelectorAll("#liverow .pick");
+for(var l=0;l<liveBtns.length;l++){
+  liveBtns[l].addEventListener("click",function(){
+    currentLive=this.getAttribute("data-live")==="yes";
+    for(var i=0;i<liveBtns.length;i++){liveBtns[i].classList.remove("active");}
+    this.classList.add("active");
+  });
+}
+document.getElementById("runbtn").addEventListener("click",render);
+document.getElementById("clearbtn").addEventListener("click",function(){
+  currentKind="staff";
+  currentLive=true;
+  document.getElementById("seen").value=0;
+  document.getElementById("told").value=0;
+  document.getElementById("copies").value=0;
+  document.getElementById("hours").value=1;
+  document.getElementById("leverStop").checked=false;
+  document.getElementById("leverRetract").checked=false;
+  document.getElementById("leverNotify").checked=false;
+  document.getElementById("leverVersion").checked=false;
+  document.getElementById("leverOwner").checked=false;
+  var kindBtns2=document.querySelectorAll("#kindrow .pick");
+  for(var i=0;i<kindBtns2.length;i++){kindBtns2[i].classList.toggle("active",kindBtns2[i].getAttribute("data-kind")==="staff");}
+  var liveBtns2=document.querySelectorAll("#liverow .pick");
+  for(var j=0;j<liveBtns2.length;j++){liveBtns2[j].classList.toggle("active",liveBtns2[j].getAttribute("data-live")==="yes");}
+  for(var k=0;k<presetBtns.length;k++){presetBtns[k].classList.remove("active");}
+  document.getElementById("results").classList.remove("show");
+  document.getElementById("empty").classList.remove("show");
+});
+document.getElementById("printbtn").addEventListener("click",function(){window.print();});
+</script>
+</body>
+</html>
