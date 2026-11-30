@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Log Triage Tool: paste the lines, find the cause, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Log Triage Tool by Janaki Gattu. Paste Portal, Server, or Data Store log lines and get the component, the likely cause, the fix, and exactly what to send Esri Support. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field textarea{width:100%;min-height:170px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;line-height:1.55;margin-top:6px;resize:vertical}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:8px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .card .matchline{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;color:#d4d4d4;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+  .card ol{margin:10px 0 0 20px;color:var(--muted)}
+  .card ol li{margin-bottom:6px}
+  .card ol li b{color:#d4d4d4}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.field,.runbtn,.printbtn,.clearbtn,.howto,footer .cta{display:none}
+    .card,.scorecard{border:1px solid #999;background:#fff}
+    .card p,.scorecard p{color:#333}
+    a{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="https://janakigattu.github.io/">&larr; Janaki Gattu, Enterprise GIS Consultant</a>
+    <p class="eyebrow">Working triage tool</p>
+    <h1>ArcGIS Enterprise Log Triage Tool</h1>
+    <p class="lede">The log already knows what broke. Paste the lines from Portal, Server, or the Data Store and get the component, the likely cause, and the fix, plus exactly what to send Esri Support.</p>
+    <div class="honest"><b>Runs entirely in your browser.</b> Nothing you paste is sent or stored anywhere. The twelve patterns are the failures that show up most in ten years of running ArcGIS Enterprise, matched against the words the logs actually use.</div>
+  </header>
+
+  <main>
+    <h2>1. Pick a sample, or paste your own lines</h2>
+    <p class="secnote">The three samples are realistic log lines from the three calls that come in most. Pick one to see how the triage reads, then paste your own lines over it.</p>
+    <div class="pickrow presets">
+      <button class="pick" type="button" data-sample="signin">Portal sign-in failing<small>Token errors and an expired certificate, the two causes behind most sign-in calls.</small></button>
+      <button class="pick" type="button" data-sample="serverdown">Server will not start after a patch<small>A port already in use, a service that terminated, and a heap error on the same morning.</small></button>
+      <button class="pick" type="button" data-sample="readonly">Data store read-only<small>Disk warnings, then read-only, then a backup that cannot reach its shared location.</small></button>
+    </div>
+
+    <div class="field">
+      <label for="logtext"><b>Log lines</b> (one per line, SEVERE and WARNING first)</label>
+      <textarea id="logtext" spellcheck="false" placeholder="2026-11-30 09:02:11 SEVERE [Portal] Failed to validate token for user gis.admin. Token has expired."></textarea>
+      <p class="hint">Copy the lines from the Portal Administrator Directory (Logs, Query) or Server Manager (Logs, Query), or straight from the log files on disk. Anything is fine, even a single line.</p>
+    </div>
+    <button class="runbtn" type="button" id="runbtn">Triage my logs</button>
+    <button class="printbtn" type="button" id="printbtn">Print the triage</button>
+    <button class="clearbtn" type="button" id="clearbtn">Clear all</button>
+    <p class="msg" id="msg" aria-live="polite"></p>
+
+    <div id="results"></div>
+
+    <h2>2. Where the logs live</h2>
+    <p class="secnote">Know the path before you need it at 4:55 pm on a Friday.</p>
+    <table>
+      <tr><th>Component</th><th>Default location, Windows</th><th>Default location, Linux</th><th>How to query</th></tr>
+      <tr><td><b>Portal for ArcGIS</b></td><td>C:\arcgisportal\logs</td><td>&lt;install&gt;/usr/arcgisportal/logs</td><td>Portal Administrator Directory, Logs, Query</td></tr>
+      <tr><td><b>ArcGIS Server</b></td><td>C:\arcgisserver\logs</td><td>/arcgis/server/usr/logs</td><td>Server Manager, Logs, Query</td></tr>
+      <tr><td><b>ArcGIS Data Store</b></td><td colspan="2">Its entries appear inside the ArcGIS Server logs</td><td>Server Manager, Logs, Query</td></tr>
+    </table>
+    <p class="secnote" style="margin-top:12px">Logs are kept on disk for about 90 days by default. The default log level is WARNING, so a failure that only shows at DEBUG needs the level raised first, then the failure reproduced, then the level put back.</p>
+
+    <div class="howto">
+      <h3>What to send Esri Support when the triage does not settle it</h3>
+      <ol>
+        <li><b>Set the log level to DEBUG</b> in the Portal Administrator Directory (Logs, Settings) or Server Manager (Logs, Settings), reproduce the failure, then put the level back.</li>
+        <li><b>Query the window.</b> In Logs, Query, set the filter to DEBUG and the age to cover the event, and export the lines for that window only.</li>
+        <li><b>Say what changed.</b> Version, patch, certificate, password, or network change, and the exact time the failure started. Support reads the lines against the change, not against the whole day.</li>
+        <li><b>Name the machine and the component.</b> Portal, Server, or Data Store, and which machine in a multi-machine deployment wrote the lines.</li>
+      </ol>
+    </div>
+
+    <div class="sources">
+      <p>Sources: Esri Support, how to submit debug-level ArcGIS Enterprise log files (support.esri.com); Esri documentation, Specify portal log settings (enterprise.arcgis.com); the data store disk thresholds are the same figures the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">ArcGIS Enterprise Sizing Estimator</a> uses. The symptom-first view is the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-troubleshooting-agent/">ArcGIS Enterprise Troubleshooting Agent</a>, and the runbook for the outage itself is the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-incident-response-playbook/">ArcGIS Enterprise Incident Response Playbook</a>. Severity bands, fix wording, and the sample log lines are planning rules from practice, not Esri numbers, and the samples are invented lines in the shape real logs take.</p>
+    </div>
+  </main>
+
+  <footer>
+    <h2>The log named the component. Now fix it.</h2>
+    <p>Email Janaki with the component the triage named and the first line that matched, and she will tell you the fix and whether it is a call or a case: <b>gjanaki360@gmail.com</b></p>
+    <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Log%20triage%20result">Email Janaki the triage result &rarr;</a>
+  </footer>
+</div>
+
+<script>
+var RULES = [
+  {id:"port-bind", name:"Port already in use, Server will not start", component:"ArcGIS Server", severity:"SEV-1",
+   patterns:[/address already in use/i, /failed to bind/i, /bind to port/i, /port \d+ is already in use/i, /only one usage of each socket address/i],
+   cause:"Another process is already holding the port Server needs, usually 6080 or 6443, so Server cannot start at all.",
+   fix:["Run netstat on the Server machine and find what holds the port.", "If it is a second Server process or a stale service, stop it and start Server again.", "If it is another application, move that application or change the port it uses, then restart Server."],
+   doc:"Esri Support, debug-level log files"},
+  {id:"disk-readonly", name:"Data store read-only, disk nearly full", component:"ArcGIS Data Store", severity:"SEV-1",
+   patterns:[/read-only mode/i, /read only mode/i, /below 5 gb/i, /below 10 gb/i, /disk space/i, /out of disk/i, /no space left/i],
+   cause:"The data store machine is out of disk. Below 10 GB free it logs warnings, below 5 GB free the relational store goes read-only and the graph store shuts down.",
+   fix:["Free disk on the data store machine now, starting with old logs and old backups.", "Check the tile cache and the backup directory, the two folders that grow quietly.", "Set a disk alert at 15 GB free so the next warning comes before the store goes read-only."],
+   doc:"Esri Data Store disk thresholds"},
+  {id:"service-crash", name:"Service failed to start or terminated", component:"ArcGIS Server", severity:"SEV-1",
+   patterns:[/service .* failed to start/i, /terminated unexpectedly/i, /failed to start arcgis server/i, /service .* stopped/i, /could not start service/i],
+   cause:"A service, or Server itself, died during start. The usual suspects are a broken data source, a bad configuration, or a process killed by the machine running out of memory.",
+   fix:["Read the lines just before this one, they name the service and the last thing it tried.", "Check the data source the service points at, then the permissions on the config store and server directories.", "If the machine is out of memory, see the heap pattern below before restarting the service again."],
+   doc:"Esri Support, debug-level log files"},
+  {id:"db-connect", name:"Cannot reach the database", component:"Enterprise geodatabase", severity:"SEV-1",
+   patterns:[/failed to connect to (the )?database/i, /connection refused/i, /database .* (unavailable|not available|is down)/i, /could not connect to database/i, /ora-\d{5}/i, /login failed for user/i],
+   cause:"The database is down, the listener is not answering, or the credentials the service uses no longer work.",
+   fix:["Check the database is up and the listener is answering before touching ArcGIS.", "Test the same credentials from the Server machine, not from your laptop.", "If the password changed, update it in the registered data store and in every service that uses it."],
+   doc:"Esri Support, debug-level log files"},
+  {id:"certificate", name:"Certificate expired or not trusted", component:"Portal for ArcGIS", severity:"SEV-2",
+   patterns:[/certificate has expired/i, /certificate .* expired/i, /self-signed/i, /ssl handshake/i, /unable to find valid certification path/i, /certificate .* not trusted/i, /certificate .* invalid/i],
+   cause:"The certificate on Portal, the Web Adaptor, or the identity store has expired, or it is self-signed and the component that calls it does not trust it.",
+   fix:["Check the expiry date on the Portal certificate and on the identity store certificate.", "Replace an expired certificate with a CA-signed one, then re-import it where the trust is checked.", "If federation is also failing, fix the certificate first, it is usually the same cause."],
+   doc:"Esri security best practices"},
+  {id:"token", name:"Sign-in failed or token invalid", component:"Portal for ArcGIS", severity:"SEV-2",
+   patterns:[/invalid token/i, /token has expired/i, /token .* expired/i, /failed to validate token/i, /token required/i, /token .* not valid/i, /invalid username or password/i],
+   cause:"The token is expired, the clocks on Portal and the client disagree, or the credentials were rejected by the identity store.",
+   fix:["Sign in again and take a fresh token, then check the time on the Portal machine against the client.", "If the credentials were rejected, check the user exists in the identity store and the password is right, then check the identity store connection.", "Do not put credentials in the token URL, use the token endpoint with a POST instead."],
+   doc:"Esri security best practices"},
+  {id:"federation", name:"Federation failed", component:"Portal for ArcGIS", severity:"SEV-2",
+   patterns:[/federat/i, /unable to federate/i, /federation .* failed/i],
+   cause:"Portal cannot federate the Server site. The usual causes are a certificate the other side does not trust, or a URL that does not match the one Server knows itself by.",
+   fix:["Check the Portal and Server certificates are both CA-signed and trusted by each other.", "Check the Server URL in the federation matches the admin URL Server answers on.", "Unfederate and federate again only after the certificate and URL are right, or the same failure repeats."],
+   doc:"Esri security best practices"},
+  {id:"license", name:"Licence expired or not recognised", component:"Portal for ArcGIS", severity:"SEV-2",
+   patterns:[/license .* expired/i, /licence .* expired/i, /not licensed/i, /license .* invalid/i, /licence .* invalid/i, /no valid license/i, /no valid licence/i],
+   cause:"The Portal licence has expired, or the licence file does not cover the deployment that is running.",
+   fix:["Check the licence expiry in the Portal Administrator Directory.", "Apply the current licence file from your Esri customer care portal.", "If the licence is current and still not recognised, check the machine name matches the one the licence was issued for."],
+   doc:"Esri licensing"},
+  {id:"oom", name:"Out of memory, Java heap exhausted", component:"ArcGIS Server", severity:"SEV-2",
+   patterns:[/outofmemoryerror/i, /java heap space/i, /heap space/i, /out of memory/i, /gc overhead limit exceeded/i],
+   cause:"A process ran out of Java heap. The usual trigger is a service drawing more than the heap allows, or too many services sharing one machine.",
+   fix:["Restart the affected service and watch whether the same service fails again on the same data.", "Raise the heap only after the data is checked, a bigger heap hides a bad service for a week.", "Move the heavy service to its own machine if the same service exhausts the heap twice."],
+   doc:"Esri Support, debug-level log files"},
+  {id:"webgisdr", name:"WebGISDR backup or restore failed", component:"WebGISDR", severity:"SEV-2",
+   patterns:[/webgisdr/i, /backup .* failed/i, /restore .* failed/i, /shared backup location/i, /backup location .* not reachable/i],
+   cause:"The export or the restore failed. The usual causes are a shared backup location that is not reachable, not enough disk, or a version mismatch between the backup and the target.",
+   fix:["Check the shared backup location is reachable from every machine in the deployment.", "Check free disk on the backup share, then check the backup and the target are the same version.", "Run a restore drill on a test machine before the next real restore, the restore is the part that is never tested."],
+   doc:"Esri WebGISDR documentation"},
+  {id:"publish", name:"Publishing failed", component:"ArcGIS Server", severity:"SEV-3",
+   patterns:[/failed to publish/i, /publishing .* failed/i, /publish .* failed/i, /could not publish/i],
+   cause:"The publish failed in staging or on the Server. The usual causes are a data source the Server cannot reach, a missing permission, or a service definition that does not match the Server version.",
+   fix:["Check the staging folder is writable by the Server account.", "Check the data is registered with the Server, or copied to it, and the path is one Server can reach.", "Publish a small test service first, then publish the real one again."],
+   doc:"Esri publishing guidance"},
+  {id:"permission", name:"Access denied or permission denied", component:"ArcGIS Server", severity:"SEV-3",
+   patterns:[/access denied/i, /permission denied/i, /unauthorized/i, /not authorized/i, /403 forbidden/i, /insufficient permissions/i],
+   cause:"The account running the service, or the user calling it, does not have the permission the action needs.",
+   fix:["Check the service account has read access to the data and write access to the directories it uses.", "Check the user has the role the item or service requires.", "If it worked yesterday, check whether a password or a group membership changed."],
+   doc:"Esri security best practices"}
+];
+
+var SAMPLES = {
+  signin: "2026-11-30 09:02:11 SEVERE [Portal] Failed to validate token for user gis.admin. Token has expired.\n2026-11-30 09:02:14 WARNING [Portal] Sign-in attempt failed for user gis.admin. Invalid username or password.\n2026-11-30 09:03:40 SEVERE [Portal] Unable to establish SSL connection to the identity store. The certificate has expired.",
+  serverdown: "2026-11-30 06:41:03 SEVERE [Server] Failed to start ArcGIS Server. Address already in use: bind to port 6443.\n2026-11-30 06:41:03 SEVERE [Server] Service 'Parcels.MapServer' failed to start. The service terminated unexpectedly.\n2026-11-30 06:41:05 WARNING [Server] Java heap space. OutOfMemoryError while starting service.",
+  readonly: "2026-11-30 07:18:44 WARNING [Server] Free disk space on the data store machine is below 10 GB.\n2026-11-30 07:19:02 SEVERE [Server] The relational data store is in read-only mode. Free disk space is below 5 GB.\n2026-11-30 07:20:19 SEVERE [Server] WebGISDR backup failed. The shared backup location is not reachable."
+};
+
+var SEVRANK = {"SEV-1":3, "SEV-2":2, "SEV-3":1};
+var SEVCLASS = {"SEV-1":"red", "SEV-2":"amber", "SEV-3":"green"};
+
+function escapeHtml(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function triageLogs(text){
+  var lines = (text || "").split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
+  var groups = {};
+  var order = [];
+  var unmatched = [];
+  lines.forEach(function(line){
+    var hit = null;
+    for (var i = 0; i < RULES.length; i++){
+      var rule = RULES[i];
+      for (var j = 0; j < rule.patterns.length; j++){
+        if (rule.patterns[j].test(line)){ hit = rule; break; }
+      }
+      if (hit) break;
+    }
+    if (hit){
+      if (!groups[hit.id]){ groups[hit.id] = {rule: hit, lines: []}; order.push(hit.id); }
+      groups[hit.id].lines.push(line);
+    } else {
+      unmatched.push(line);
+    }
+  });
+  var matched = lines.length - unmatched.length;
+  var topSeverity = null;
+  order.forEach(function(id){
+    var sev = groups[id].rule.severity;
+    if (!topSeverity || SEVRANK[sev] > SEVRANK[topSeverity]) topSeverity = sev;
+  });
+  return {
+    total: lines.length,
+    matched: matched,
+    unmatched: unmatched,
+    groups: order.map(function(id){ return groups[id]; }),
+    topSeverity: topSeverity
+  };
+}
+
+function renderTriage(result){
+  var html = "";
+  if (result.total === 0){
+    return '<div class="scorecard"><p><b>No lines to triage.</b> Paste at least one log line, or pick a sample above.</p></div>';
+  }
+  var verdict = "";
+  var vclass = "green";
+  if (result.matched === 0){
+    verdict = "No pattern matched these lines";
+    vclass = "amber";
+  } else if (result.topSeverity === "SEV-1"){
+    verdict = "Start with the SEV-1: the system is down or the data is read-only";
+    vclass = "red";
+  } else if (result.topSeverity === "SEV-2"){
+    verdict = "Start with the SEV-2: something is broken, nothing is down";
+    vclass = "amber";
+  } else {
+    verdict = "SEV-3 only: a failed action, not a failing system";
+    vclass = "green";
+  }
+  html += '<div class="scorecard"><p><b>' + result.total + ' lines read, ' + result.matched + ' matched a known pattern, ' + result.unmatched.length + ' unmatched.</b></p><p class="verdict ' + vclass + '">' + escapeHtml(verdict) + '</p><p>Work the patterns in severity order, top of this list first. Fix the first pattern, then re-run the triage on fresh lines to see what is left.</p></div>';
+  result.groups.forEach(function(g){
+    var rule = g.rule;
+    var cls = rule.severity === "SEV-1" ? "crit" : (rule.severity === "SEV-2" ? "cause" : "gate");
+    html += '<div class="card ' + cls + '"><h3>' + escapeHtml(rule.name) + ' <span class="pill ' + SEVCLASS[rule.severity] + '">' + rule.severity + '</span></h3><p><b>Component:</b> ' + escapeHtml(rule.component) + ' &nbsp; <b>Lines matched:</b> ' + g.lines.length + '</p><p style="margin-top:8px"><b>Likely cause:</b> ' + escapeHtml(rule.cause) + '</p><ol>';
+    rule.fix.forEach(function(step){ html += '<li>' + escapeHtml(step) + '</li>'; });
+    html += '</ol><p style="margin-top:10px"><b>Matched lines:</b></p>';
+    g.lines.forEach(function(line){ html += '<div class="matchline">' + escapeHtml(line) + '</div>'; });
+    html += '</div>';
+  });
+  if (result.unmatched.length){
+    html += '<div class="card"><h3>Unmatched lines (' + result.unmatched.length + ')</h3><p>These lines did not match any of the twelve patterns. They are usually context, not the cause. If the failure is real and nothing matched, raise the log level to DEBUG, reproduce the failure, and triage the fresh lines.</p>';
+    result.unmatched.forEach(function(line){ html += '<div class="matchline">' + escapeHtml(line) + '</div>'; });
+    html += '</div>';
+  }
+  return html;
+}
+
+if (typeof document !== "undefined" && document.getElementById){
+  var textarea = document.getElementById("logtext");
+  var results = document.getElementById("results");
+  var msg = document.getElementById("msg");
+  document.querySelectorAll(".pick").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".pick").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      textarea.value = SAMPLES[btn.getAttribute("data-sample")];
+      msg.textContent = "";
+      results.innerHTML = "";
+    });
+  });
+  document.getElementById("runbtn").addEventListener("click", function(){
+    var text = textarea.value;
+    if (!text.trim()){ msg.textContent = "Paste at least one log line, or pick a sample above."; results.innerHTML = ""; return; }
+    msg.textContent = "";
+    results.innerHTML = renderTriage(triageLogs(text));
+    results.scrollIntoView({behavior:"smooth", block:"start"});
+  });
+  document.getElementById("printbtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearbtn").addEventListener("click", function(){
+    textarea.value = "";
+    results.innerHTML = "";
+    msg.textContent = "";
+    document.querySelectorAll(".pick").forEach(function(b){ b.classList.remove("active"); });
+  });
+}
+</script>
+</body>
+</html>
