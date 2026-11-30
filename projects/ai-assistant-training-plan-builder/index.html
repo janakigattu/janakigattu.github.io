@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Training Plan Builder: teach the team before the assistant goes live, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Training Plan Builder by Janaki Gattu. Say who needs training, what they can already do, and how much trainer time you have, and get a readiness score, a session plan, a week by week schedule, and a printable checklist. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  .scoregrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .stat .n{font-size:1.4rem;font-weight:800}
+  .stat .l{color:var(--muted);font-size:.85rem}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input,.field select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:10px 12px;margin-top:4px}
+  .field .hint{color:var(--faint);font-size:.85rem;font-weight:400;margin-top:6px}
+  .fieldrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .checks{list-style:none;margin-top:4px}
+  .checks li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checks li:last-child{border-bottom:none}
+  .checks input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checks li b{color:#d4d4d4}
+  .presetrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .pbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.88rem;font-weight:700;padding:8px 16px}
+  .pbtn:hover{border-color:var(--accent)}
+  .pbtn.active{border-color:var(--accent);background:#052e16}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card ul{list-style:none;margin-top:8px}
+  .card li{color:var(--muted);padding:6px 0;border-bottom:1px solid var(--line)}
+  .card li:last-child{border-bottom:none}
+  .card li b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.92rem}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);color:var(--muted)}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:var(--text)}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}
+  .pill.green{color:var(--accent);border-color:var(--accent)}
+  .pill.amber{color:var(--amber);border-color:var(--amber)}
+  .pill.red{color:var(--red);border-color:var(--red)}
+  .steps{list-style:none;counter-reset:step;margin-top:8px}
+  .steps li{counter-increment:step;color:var(--muted);padding:10px 0 10px 44px;border-bottom:1px solid var(--line);position:relative}
+  .steps li:last-child{border-bottom:none}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:var(--bg2);border:1px solid var(--accent);color:var(--accent);font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center}
+  .steps li b{color:#d4d4d4}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer a{color:var(--accent)}
+  @media(max-width:640px){.scoregrid{grid-template-columns:repeat(2,1fr)}.fieldrow{grid-template-columns:1fr}}
+  @media print{header .back,.presetrow,.runbtn,.printbtn{display:none}body{background:#fff;color:#111}.card,.field,.scorecard{background:#fff;border-color:#ccc}.card p,.card li,.secnote,.lede{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Training</p>
+  <h1>AI Assistant Training Plan Builder</h1>
+  <p class="lede">The assistant is live and nobody uses it. Training is not a launch email. It is a plan: <b>who learns what, in which session, and by when.</b> Answer the questions below and get a readiness score, a session plan sized to your team, and a week by week schedule you can print and follow.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. Session sizes and hours per person are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>1. The assistant</h2>
+  <p class="secnote">Name the assistant the team is learning to use.</p>
+  <div class="field">
+    <label for="fAssistant">Assistant name</label>
+    <input id="fAssistant" type="text" value="Permit Questions" maxlength="80">
+  </div>
+
+  <h2>2. The four groups</h2>
+  <p class="secnote">Count each group, say what they can already do, and pick how they learn. A group with no plan still counts in the total, and the score says so.</p>
+  <div class="field">
+    <label><b>Front-line staff</b> &middot; the people who answer the most questions</label>
+    <div class="fieldrow">
+      <div><label for="g0People">People</label><input id="g0People" type="number" min="0" value="15"></div>
+      <div><label for="g0Skill">What they can do today</label><select id="g0Skill"><option value="never">Never used AI</option><option value="tried">Tried it</option><option value="comfortable">Comfortable</option></select></div>
+      <div><label for="g0Format">How they learn</label><select id="g0Format"><option value="live">Live session</option><option value="guide">Self-serve guide</option><option value="none">Not planned</option></select></div>
+    </div>
+  </div>
+  <div class="field">
+    <label><b>Supervisors</b> &middot; the people who check the answers</label>
+    <div class="fieldrow">
+      <div><label for="g1People">People</label><input id="g1People" type="number" min="0" value="5"></div>
+      <div><label for="g1Skill">What they can do today</label><select id="g1Skill"><option value="never">Never used AI</option><option value="tried" selected>Tried it</option><option value="comfortable">Comfortable</option></select></div>
+      <div><label for="g1Format">How they learn</label><select id="g1Format"><option value="live">Live session</option><option value="guide">Self-serve guide</option><option value="none">Not planned</option></select></div>
+    </div>
+  </div>
+  <div class="field">
+    <label><b>GIS analysts</b> &middot; the people who feed the assistant its documents</label>
+    <div class="fieldrow">
+      <div><label for="g2People">People</label><input id="g2People" type="number" min="0" value="3"></div>
+      <div><label for="g2Skill">What they can do today</label><select id="g2Skill"><option value="never">Never used AI</option><option value="tried">Tried it</option><option value="comfortable" selected>Comfortable</option></select></div>
+      <div><label for="g2Format">How they learn</label><select id="g2Format"><option value="live">Live session</option><option value="guide">Self-serve guide</option><option value="none">Not planned</option></select></div>
+    </div>
+  </div>
+  <div class="field">
+    <label><b>Managers</b> &middot; the people who decide whether it stays</label>
+    <div class="fieldrow">
+      <div><label for="g3People">People</label><input id="g3People" type="number" min="0" value="2"></div>
+      <div><label for="g3Skill">What they can do today</label><select id="g3Skill"><option value="never">Never used AI</option><option value="tried">Tried it</option><option value="comfortable" selected>Comfortable</option></select></div>
+      <div><label for="g3Format">How they learn</label><select id="g3Format"><option value="live">Live session</option><option value="guide">Self-serve guide</option><option value="none">Not planned</option></select></div>
+    </div>
+  </div>
+
+  <h2>3. Champions, time, and materials</h2>
+  <p class="secnote">A plan without a named trainer and a champion in each team is a document, not a plan.</p>
+  <div class="field">
+    <label for="fChampions">Champions in place</label>
+    <select id="fChampions">
+      <option value="every">A champion in every team</option>
+      <option value="some">Champions in some teams</option>
+      <option value="none">No champions yet</option>
+    </select>
+    <p class="hint">Champions are the people their team asks first, before they ask the trainer.</p>
+  </div>
+  <div class="field">
+    <label for="fHours">Trainer hours available per week</label>
+    <input id="fHours" type="number" min="0" value="6">
+    <p class="hint">One live session takes 2 trainer hours, for up to 15 people. A self-serve guide takes 1 trainer hour to write and test.</p>
+  </div>
+  <div class="field">
+    <label>Materials ready before the first session</label>
+    <ul class="checks">
+      <li><input type="checkbox" id="mTrainer" checked> <span><b>Trainer named</b> &middot; one person owns the sessions</span></li>
+      <li><input type="checkbox" id="mOutline" checked> <span><b>Session outline written</b> &middot; what each session covers, in order</span></li>
+      <li><input type="checkbox" id="mPractice" checked> <span><b>Practice tasks ready</b> &middot; real questions from the team's own work</span></li>
+      <li><input type="checkbox" id="mEscalation" checked> <span><b>Escalation path shown</b> &middot; what to do when the assistant gets it wrong</span></li>
+      <li><input type="checkbox" id="mRules" checked> <span><b>Rules of use written down</b> &middot; what must never go into the assistant</span></li>
+    </ul>
+  </div>
+  <div class="field">
+    <ul class="checks">
+      <li><input type="checkbox" id="fFeedback" checked> <span><b>Feedback after every session</b> &middot; one question: what still confuses you</span></li>
+    </ul>
+  </div>
+
+  <div class="presetrow" id="presetRow">
+    <button class="pbtn active" data-preset="small" type="button">Small team</button>
+    <button class="pbtn" data-preset="department" type="button">Department</button>
+    <button class="pbtn" data-preset="scattered" type="button">Scattered team</button>
+    <button class="pbtn" data-preset="clear" type="button">Clear all</button>
+  </div>
+  <button class="runbtn" id="runBtn" type="button">Build my training plan</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="runMsg"></p>
+
+  <div id="results"></div>
+
+  <h2>How a training plan works</h2>
+  <ol class="steps">
+    <li><b>Start with the gap, not the tool.</b> A person who has never used AI needs 4 hours of guided practice. A person who is comfortable needs 1 hour on the rules and the escalation path. The plan sizes itself to the gap, group by group.</li>
+    <li><b>Teach in sessions of 15.</b> Fifteen people in a room, one trainer, two hours, real questions from the team's own work. Bigger rooms turn into a presentation, and nobody learns to check an answer from a presentation.</li>
+    <li><b>Champions carry the weeks between sessions.</b> The trainer leaves. The champion stays. Every team needs one, named before the first session, or the questions pile up until the next session.</li>
+    <li><b>Close the loop after every session.</b> One question, asked every time: what still confuses you. The answers rewrite the next session. A plan that never changes is a plan nobody is reading.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <div class="card">
+    <ul>
+      <li><b>Harness Engineering</b>, Janaki Gattu, LinkedIn, 24 Nov 2026 &middot; the human in charge, and the third failed call fallback. Training is how the human stays in charge.</li>
+      <li><b>AI Change Management Planner</b>, this portfolio &middot; champions, training hours per user, and the adoption forecast this plan feeds into.</li>
+      <li><b>AI Assistant Rollout Planner</b>, this portfolio &middot; 15 users per session and 2 trainer hours per session, and the waves this training plan fills.</li>
+      <li><b>AI Assistant Escalation Planner</b>, this portfolio &middot; the escalation path every session must show.</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  <p><b>Next step:</b> email Janaki with your team size, your training score, and the group with the biggest gap, and she will tell you what the sessions look like and what they cost: <a href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20training%20plan">gjanaki360@gmail.com</a>. Or <a href="../../index.html#book">book a session</a>.</p>
+</footer>
+</div>
+<script>
+var GROUP_NAMES=["Front-line staff","Supervisors","GIS analysts","Managers"];
+var HOURS_PER_PERSON={never:4,tried:2,comfortable:1};
+var SKILL_LABEL={never:"Never used AI",tried:"Tried it",comfortable:"Comfortable"};
+var FORMAT_LABEL={live:"Live session",guide:"Self-serve guide",none:"Not planned"};
+var MATERIAL_LABELS={mTrainer:"Trainer named",mOutline:"Session outline written",mPractice:"Practice tasks ready",mEscalation:"Escalation path shown",mRules:"Rules of use written down"};
+function num(v){var n=parseFloat(v);return isNaN(n)||n<0?0:n;}
+function round1(n){return Math.round(n*10)/10;}
+function readInputs(){
+  var groups=[];
+  for(var i=0;i<4;i++){
+    var peopleEl=document.getElementById("g"+i+"People");
+    var skillEl=document.getElementById("g"+i+"Skill");
+    var formatEl=document.getElementById("g"+i+"Format");
+    groups.push({
+      name:GROUP_NAMES[i],
+      people:Math.floor(num(peopleEl?peopleEl.value:0)),
+      skill:skillEl?skillEl.value:"never",
+      format:formatEl?formatEl.value:"none"
+    });
+  }
+  var mats=[];
+  ["mTrainer","mOutline","mPractice","mEscalation","mRules"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el&&el.checked){mats.push(id);}
+  });
+  var champEl=document.getElementById("fChampions");
+  var fbEl=document.getElementById("fFeedback");
+  var asstEl=document.getElementById("fAssistant");
+  var hoursEl=document.getElementById("fHours");
+  return {
+    assistant:asstEl?asstEl.value.trim():"Assistant",
+    groups:groups,
+    champions:champEl?champEl.value:"none",
+    hoursPerWeek:num(hoursEl?hoursEl.value:0),
+    materials:mats,
+    feedback:!!(fbEl&&fbEl.checked)
+  };
+}
+function computePlan(inp){
+  var totalPeople=0,plannedPeople=0,learnerHours=0,sessions=0,trainerHours=0;
+  var rows=inp.groups.map(function(g){
+    var hpp=HOURS_PER_PERSON[g.skill]||4;
+    var lh=g.people*hpp;
+    var sess=0,th=0;
+    if(g.format==="live"&&g.people>0){sess=Math.ceil(g.people/15);th=sess*2;}
+    else if(g.format==="guide"&&g.people>0){sess=1;th=1;}
+    totalPeople+=g.people;
+    if(g.format!=="none"){plannedPeople+=g.people;}
+    learnerHours+=lh;
+    sessions+=sess;
+    trainerHours+=th;
+    return {name:g.name,people:g.people,skill:g.skill,format:g.format,hoursPerPerson:hpp,learnerHours:lh,sessions:sess,trainerHours:th};
+  });
+  var coverageScore=totalPeople===0?0:Math.round(25*plannedPeople/totalPeople);
+  var sessionsPerWeek=Math.max(1,Math.floor(inp.hoursPerWeek/2));
+  var weeksNeeded=trainerHours===0?0:Math.ceil(sessions/Math.max(1,sessionsPerWeek));
+  var weeksForScore=trainerHours===0?0:trainerHours/Math.max(0.5,inp.hoursPerWeek);
+  var timeScore=trainerHours===0?25:(weeksForScore<=4?25:(weeksForScore<=8?15:5));
+  var materialsScore=inp.materials.length*5;
+  var championScore=inp.champions==="every"?15:(inp.champions==="some"?8:0);
+  var reviewScore=inp.feedback?10:0;
+  var score=coverageScore+timeScore+materialsScore+championScore+reviewScore;
+  var verdict=score>=75?"Ready to train":(score>=50?"Train in waves":"Fix the gaps first");
+  var verdictClass=score>=75?"green":(score>=50?"amber":"red");
+  var gaps=[];
+  if(coverageScore<25){
+    var unplanned=rows.filter(function(r){return r.format==="none"&&r.people>0;}).map(function(r){return r.name;});
+    gaps.push({points:25-coverageScore,text:"Some groups have no session planned",fix:unplanned.length?("Plan a session for "+unplanned.join(", ")+". A group with no plan still counts in the total."):"Pick a format for every group with people in it."});
+  }
+  if(timeScore<25){
+    gaps.push({points:25-timeScore,text:"Trainer time is short for the sessions needed",fix:"Raise the trainer hours per week, or stretch the schedule past "+weeksNeeded+" weeks and say so in the plan."});
+  }
+  if(materialsScore<25){
+    var missing=Object.keys(MATERIAL_LABELS).filter(function(id){return inp.materials.indexOf(id)===-1;}).map(function(id){return MATERIAL_LABELS[id];});
+    gaps.push({points:25-materialsScore,text:"Materials are not ready",fix:"Write these before the first session: "+missing.join(", ")+"."});
+  }
+  if(championScore<15){
+    gaps.push({points:15-championScore,text:inp.champions==="none"?"No champions named":"Champions in only some teams",fix:"Name one champion per team before the first session. The trainer leaves, the champion stays."});
+  }
+  if(reviewScore<10){
+    gaps.push({points:10,text:"No feedback after sessions",fix:"Ask one question after every session: what still confuses you. Use the answers to rewrite the next session."});
+  }
+  gaps.sort(function(a,b){return b.points-a.points;});
+  var effortDays=round1((trainerHours+sessions+(5-inp.materials.length))/8);
+  var schedule=[];
+  var queue=[];
+  rows.forEach(function(r){for(var s=0;s<r.sessions;s++){queue.push(r.name);}});
+  for(var w=0;w<weeksNeeded;w++){
+    var slice=queue.slice(w*sessionsPerWeek,(w+1)*sessionsPerWeek);
+    schedule.push({week:w+1,sessions:slice});
+  }
+  return {
+    assistant:inp.assistant,rows:rows,totalPeople:totalPeople,plannedPeople:plannedPeople,
+    learnerHours:learnerHours,sessions:sessions,trainerHours:trainerHours,
+    sessionsPerWeek:sessionsPerWeek,weeksNeeded:weeksNeeded,
+    coverageScore:coverageScore,timeScore:timeScore,materialsScore:materialsScore,
+    championScore:championScore,reviewScore:reviewScore,score:score,verdict:verdict,
+    verdictClass:verdictClass,gaps:gaps.slice(0,3),effortDays:effortDays,schedule:schedule
+  };
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function render(){
+  var inp=readInputs();
+  var r=computePlan(inp);
+  var html="";
+  html+="<div class=\"scorecard\"><div class=\"n\" style=\"font-size:2.2rem;font-weight:800\">"+r.score+" / 100</div>";
+  html+="<div class=\"verdict "+r.verdictClass+"\">"+esc(r.verdict)+"</div>";
+  html+="<p>Training plan for <b>"+esc(r.assistant)+"</b>: <b>"+r.totalPeople+" people</b> across four groups, <b>"+r.sessions+" sessions</b>, <b>"+r.trainerHours+" trainer hours</b>, done in <b>"+r.weeksNeeded+" week"+(r.weeksNeeded===1?"":"s")+"</b> at "+r.sessionsPerWeek+" session"+(r.sessionsPerWeek===1?"":"s")+" a week.</p>";
+  html+="<div class=\"scoregrid\">";
+  html+="<div class=\"stat\"><div class=\"n\">"+r.coverageScore+" / 25</div><div class=\"l\">Groups with a plan</div></div>";
+  html+="<div class=\"stat\"><div class=\"n\">"+r.timeScore+" / 25</div><div class=\"l\">Trainer time fits</div></div>";
+  html+="<div class=\"stat\"><div class=\"n\">"+r.materialsScore+" / 25</div><div class=\"l\">Materials ready</div></div>";
+  html+="<div class=\"stat\"><div class=\"n\">"+(r.championScore+r.reviewScore)+" / 25</div><div class=\"l\">Champions and feedback</div></div>";
+  html+="</div></div>";
+  html+="<div class=\"card\"><h3>The session plan</h3><p>Hours per person follow the gap: 4 hours for never used AI, 2 for tried it, 1 for comfortable. Live sessions hold 15 people and take 2 trainer hours each. A self-serve guide takes 1 trainer hour to write and test.</p>";
+  html+="<table><tr><th>Group</th><th>People</th><th>Today</th><th>How they learn</th><th>Hours each</th><th>Sessions</th><th>Trainer hours</th></tr>";
+  r.rows.forEach(function(row){
+    html+="<tr><td><b>"+esc(row.name)+"</b></td><td>"+row.people+"</td><td>"+esc(SKILL_LABEL[row.skill])+"</td><td>"+esc(FORMAT_LABEL[row.format])+"</td><td>"+row.hoursPerPerson+"</td><td>"+row.sessions+"</td><td>"+row.trainerHours+"</td></tr>";
+  });
+  html+="<tr><td><b>Total</b></td><td><b>"+r.totalPeople+"</b></td><td></td><td></td><td><b>"+r.learnerHours+" learner hours</b></td><td><b>"+r.sessions+"</b></td><td><b>"+r.trainerHours+"</b></td></tr></table></div>";
+  if(r.schedule.length){
+    html+="<div class=\"card\"><h3>The schedule, week by week</h3><p>"+r.weeksNeeded+" week"+(r.weeksNeeded===1?"":"s")+" at "+r.sessionsPerWeek+" session"+(r.sessionsPerWeek===1?"":"s")+" a week. Groups train in the order listed, front-line staff first, managers last.</p><ul>";
+    r.schedule.forEach(function(wk){
+      html+="<li><b>Week "+wk.week+":</b> "+wk.sessions.map(esc).join(", ")+"</li>";
+    });
+    html+="</ul></div>";
+  }
+  if(r.gaps.length){
+    html+="<div class=\"card\"><h3>The gaps to close first</h3><ul>";
+    r.gaps.forEach(function(g){
+      html+="<li><b>"+esc(g.text)+" ("+g.points+" points)</b><br>"+esc(g.fix)+"</li>";
+    });
+    html+="</ul></div>";
+  } else {
+    html+="<div class=\"card\"><h3>No gaps</h3><p>Every group has a plan, the materials are written, champions are named, and feedback runs after every session. Start with the front-line staff in week one.</p></div>";
+  }
+  html+="<div class=\"card\"><h3>The effort</h3><p><b>"+r.effortDays+" person-days</b> in total: "+r.trainerHours+" trainer hours delivering sessions, "+r.sessions+" hour"+(r.sessions===1?"":"s")+" of preparation per session, and "+(5-inp.materials.length)+" hour"+((5-inp.materials.length)===1?"":"s")+" to finish the missing materials. That is "+(r.effortDays/5).toFixed(1)+" working weeks for one trainer.</p></div>";
+  html+="<div class=\"card\"><h3>Checklist: before the first session</h3><ul class=\"checks\" id=\"checklist\">";
+  var items=[
+    "Trainer named, and the sessions are on their calendar",
+    "Session outline written, in order, with the practice tasks",
+    "Practice tasks use the team's own real questions",
+    "Escalation path shown: what to do when the assistant gets it wrong",
+    "Rules of use written down: what must never go into the assistant",
+    "A champion named in every team",
+    "First session booked for the front-line staff",
+    "Feedback question ready: what still confuses you",
+    "Second session date set before the first one runs",
+    "Plan shared with the managers who decide whether it stays"
+  ];
+  items.forEach(function(it){html+="<li><input type=\"checkbox\"> <span>"+esc(it)+"</span></li>";});
+  html+="</ul></div>";
+  document.getElementById("results").innerHTML=html;
+}
+function setVal(id,v){var el=document.getElementById(id);if(el){el.value=v;}}
+function setSel(id,v){var el=document.getElementById(id);if(el){el.value=v;}}
+function setChk(id,v){var el=document.getElementById(id);if(el){el.checked=v;}}
+function applyPreset(name){
+  if(name==="small"){
+    setVal("fAssistant","Permit Questions");
+    setVal("g0People",15);setSel("g0Skill","never");setSel("g0Format","live");
+    setVal("g1People",5);setSel("g1Skill","tried");setSel("g1Format","live");
+    setVal("g2People",3);setSel("g2Skill","comfortable");setSel("g2Format","live");
+    setVal("g3People",2);setSel("g3Skill","comfortable");setSel("g3Format","live");
+    setSel("fChampions","every");setVal("fHours",6);
+    ["mTrainer","mOutline","mPractice","mEscalation","mRules"].forEach(function(id){setChk(id,true);});
+    setChk("fFeedback",true);
+  }else if(name==="department"){
+    setVal("fAssistant","Document Intake");
+    setVal("g0People",80);setSel("g0Skill","never");setSel("g0Format","live");
+    setVal("g1People",20);setSel("g1Skill","tried");setSel("g1Format","live");
+    setVal("g2People",12);setSel("g2Skill","tried");setSel("g2Format","guide");
+    setVal("g3People",8);setSel("g3Skill","comfortable");setSel("g3Format","none");
+    setSel("fChampions","some");setVal("fHours",4);
+    setChk("mTrainer",true);setChk("mOutline",true);setChk("mPractice",true);setChk("mEscalation",false);setChk("mRules",false);
+    setChk("fFeedback",false);
+  }else if(name==="scattered"){
+    setVal("fAssistant","Benefits Questions");
+    setVal("g0People",40);setSel("g0Skill","never");setSel("g0Format","guide");
+    setVal("g1People",10);setSel("g1Skill","never");setSel("g1Format","none");
+    setVal("g2People",6);setSel("g2Skill","tried");setSel("g2Format","none");
+    setVal("g3People",4);setSel("g3Skill","never");setSel("g3Format","none");
+    setSel("fChampions","none");setVal("fHours",2);
+    setChk("mTrainer",true);setChk("mOutline",false);setChk("mPractice",false);setChk("mEscalation",false);setChk("mRules",false);
+    setChk("fFeedback",false);
+  }else if(name==="clear"){
+    setVal("fAssistant","");
+    for(var i=0;i<4;i++){setVal("g"+i+"People",0);setSel("g"+i+"Skill","never");setSel("g"+i+"Format","none");}
+    setSel("fChampions","none");setVal("fHours",0);
+    ["mTrainer","mOutline","mPractice","mEscalation","mRules"].forEach(function(id){setChk(id,false);});
+    setChk("fFeedback",false);
+  }
+  document.querySelectorAll("#presetRow .pbtn").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-preset")===name);});
+  render();
+}
+document.querySelectorAll("#presetRow .pbtn").forEach(function(b){
+  b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+});
+document.getElementById("runBtn").addEventListener("click",function(){
+  render();
+  document.getElementById("runMsg").textContent="Plan built. The score, the sessions, and the gaps are below.";
+  document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+document.getElementById("results").addEventListener("change",function(e){
+  if(e.target&&e.target.tagName==="INPUT"){e.target.closest("li").classList.toggle("done",e.target.checked);}
+});
+render();
+</script>
+</body>
+</html>
