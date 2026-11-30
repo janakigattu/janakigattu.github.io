@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Disaster Recovery Drill Planner: prove the backup restores, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Disaster Recovery Drill Planner by Janaki Gattu. Pick the failure, say when the last backup was taken and when a restore was last tested, and get a drill readiness score out of 100, a restore time against your RTO, a data loss window against your RPO, and a five-phase drill plan. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select,.field input[type="number"]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem;margin-top:6px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:8px}
+  .checkrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .checkrow:last-child{border-bottom:none}
+  .checkrow input[type="checkbox"]{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checkrow b{color:#d4d4d4;display:block}
+  .checkrow span{color:var(--muted);font-size:.92rem}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .pathstep{font-size:1.05rem;font-weight:700;color:#d4d4d4;margin-top:10px}
+  .pathstep span{color:var(--accent)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise Disaster Recovery Drill Planner</h1>
+  <p class="lede">A backup you have never restored is a hope, not a plan. Pick the failure you are drilling for, say when the last backup was taken and when a restore was last tested, and this planner scores your drill readiness, prices the restore against your RTO, prices the data loss against your RPO, and lays out the five-phase drill.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. The WebGISDR restore rules are from Esri's documentation, checked 30 Nov 2026. The restore times, the score weights, and the effort estimates are planning rules from practice, not Esri numbers, and the page says so where they are used.</p>
+</header>
+<main>
+  <h2>Start with a preset, or describe your own deployment</h2>
+  <p class="secnote">Three deployments, as they stand on 30 Nov 2026. The first one is the common trap: backups run every night, nobody has ever restored one, and the drill would be the first time anyone finds out whether the export opens.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="small">Small team, never tested<small>Backups run nightly but the last export is a month old, a restore has never been tested, and there is no standby site. Score 21 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="department">Department, tested last year<small>Weekly exports, a restore tested last year, the same machines only, seven of ten items covered, four of five checks done. Score 69 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="enterprise">Enterprise, drills quarterly<small>Daily exports, a restore tested this quarter, a standby site on the same URLs, all ten items covered, all five checks done. Score 100 out of 100.</small></button>
+  </div>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+
+  <h2>1. The failure you are drilling for</h2>
+  <p class="secnote">One drill, one failure. A drill that tries to cover everything proves nothing.</p>
+  <div class="field">
+    <label for="scenarioSel"><b>Scenario</b></label>
+    <select id="scenarioSel">
+      <option value="datacentre">Data centre loss: the primary site is gone, restore to the standby site</option>
+      <option value="ransomware">Ransomware: the deployment is locked, restore from a clean backup</option>
+      <option value="delete">Accidental delete: a critical item or service is gone, restore the organisation</option>
+      <option value="corrupt">Corrupt relational data store: the store will not start, restore it from backup</option>
+      <option value="backup">Backup file corrupt or missing: the export you counted on does not open</option>
+      <option value="standby">Standby site failure: the failover target itself is down, prove the primary still restores</option>
+    </select>
+  </div>
+
+  <h2>2. The backup, and when a restore was last tested</h2>
+  <p class="secnote">The drill is only as good as the backup it restores from, and a backup is only as good as the last restore that worked.</p>
+  <div class="field">
+    <label for="exportSel"><b>Last full WebGISDR export</b></label>
+    <select id="exportSel">
+      <option value="today">Today</option>
+      <option value="week">This week</option>
+      <option value="month">This month</option>
+      <option value="months">Three or more months ago</option>
+      <option value="never">Never exported, or no backup at all</option>
+    </select>
+    <p class="hint">Anything created since the last export is lost on a restore. That is the data loss window the drill measures.</p>
+  </div>
+  <div class="field">
+    <label for="testSel"><b>Last time a restore was actually tested</b></label>
+    <select id="testSel">
+      <option value="quarter">This quarter</option>
+      <option value="year">This year</option>
+      <option value="overyear">Over a year ago</option>
+      <option value="never">Never tested</option>
+    </select>
+    <p class="hint">A timed restore on a test machine counts. Reading the runbook does not.</p>
+  </div>
+  <div class="field">
+    <label for="standbySel"><b>Where the restore runs</b></label>
+    <select id="standbySel">
+      <option value="sameurls">Standby site, same Web Adaptor URL and same services URL as production</option>
+      <option value="diffurls">Standby site, different URLs from production</option>
+      <option value="samemachines">Same machines only, no standby site</option>
+      <option value="none">No standby site and no spare machines</option>
+    </select>
+    <p class="hint">A restore to a standby site only works when the standby uses the same Web Adaptor URL and the same services URL as production. Different URLs mean the restore cannot run there.</p>
+  </div>
+
+  <h2>3. Your targets</h2>
+  <p class="secnote">RPO is how much data you can afford to lose, in hours. RTO is how long you can afford to be down, in hours. The drill prices both.</p>
+  <div class="field">
+    <label for="rpoInput"><b>Recovery point objective (RPO), in hours</b></label>
+    <input type="number" id="rpoInput" min="0" value="24">
+    <p class="hint">How many hours of new work can you lose? A daily backup means up to 24 hours.</p>
+  </div>
+  <div class="field">
+    <label for="rtoInput"><b>Recovery time objective (RTO), in hours</b></label>
+    <input type="number" id="rtoInput" min="0" value="8">
+    <p class="hint">How many hours can the organisation be without the Portal? A working day is 8 hours.</p>
+  </div>
+
+  <h2>4. What the backup actually covers</h2>
+  <p class="secnote">Tick what you have a restore plan for. The WebGISDR export covers the first items on this list. The rest are restored separately, and need their own plan, or they do not come back.</p>
+  <div class="field">
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov1"><label for="cov1"><b>Portal items and settings</b><span>In the WebGISDR export.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov2"><label for="cov2"><b>Services and settings</b><span>In the WebGISDR export.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov3"><label for="cov3"><b>Relational data store</b><span>In the WebGISDR export.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov4"><label for="cov4"><b>Tile cache data store</b><span>In the WebGISDR export.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov5"><label for="cov5"><b>Object data store (12.0)</b><span>In the WebGISDR export at 12.0.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov6"><label for="cov6"><b>Graph data store</b><span>In the WebGISDR export at 12.0, restored separately on earlier versions.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov7"><label for="cov7"><b>Spatiotemporal big data store</b><span>Restored separately, not in the WebGISDR export.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov8"><label for="cov8"><b>Map and tile service caches</b><span>Restored separately, not in the WebGISDR export.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov9"><label for="cov9"><b>Referenced data sources</b><span>Restored separately, not in the WebGISDR export.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="cov" id="cov10"><label for="cov10"><b>GeoEvent configuration and Notebook workspace</b><span>Restored separately, not in the WebGISDR export.</span></label></div>
+  </div>
+
+  <h2>5. Five checks before the drill</h2>
+  <p class="secnote">Tick what is already true. Each one is worth 3 points, and each missing one is a gap the drill plan has to close first.</p>
+  <div class="field">
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk1"><label for="chk1"><b>Backups live off the deployment machines</b><span>A backup on the same disk as the deployment dies with it.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk2"><label for="chk2"><b>Backup location access tested from the Portal machine</b><span>The account that runs WebGISDR can read the backup location and write the shared location.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk3"><label for="chk3"><b>Import properties file ready for the restore</b><span>A copy of the export properties file, edited for the import, with the backup file named.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk4"><label for="chk4"><b>Restore runbook written, with the step order</b><span>Portal first, then the hosting Server, then the data stores, then the federated sites, then validation.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk5"><label for="chk5"><b>Comms template ready for users</b><span>What happened, what is down, and when the next update comes.</span></label></div>
+  </div>
+
+  <button class="runbtn" type="button" id="runBtn">Plan my drill</button>
+  <button class="printbtn" type="button" id="printBtn">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="result"></div>
+
+  <div class="howto">
+    <h3>How a drill works, in five phases</h3>
+    <ol>
+      <li><b>Prep.</b> Pick the failure, the date, and the people. Confirm the standby machines are at the same version and the same operating system as production, because a restore to a different version or a different operating system does not run.</li>
+      <li><b>Fresh export.</b> Take a full WebGISDR export the day before the drill, so the drill restores from a backup you can point at, not from one taken three months ago.</li>
+      <li><b>Restore.</b> Run the import on the standby or test machines and time it, from the first command to the Portal sign-in page answering.</li>
+      <li><b>Validate.</b> Sign in as an admin and as a named user, open the five busiest services, and check the data against the source. Anything created after the export is gone, and the drill says so plainly.</li>
+      <li><b>Sign-off and lessons.</b> Write down the restore time, the data loss, and every step that needed improvising. The next drill starts from that list.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: <a href="https://enterprise.arcgis.com/en/portal/12.0/administer/windows/restore-web-gis.htm">Restore ArcGIS Enterprise, Esri documentation, 12.0</a> (same version and same operating system, items since the last export are lost, caches, referenced data, and spatiotemporal backups are restored separately, standby restore needs the same Web Adaptor URL and services URL, incremental restores need the last full backup plus the last incremental). Next steps on this portfolio: <a href="https://janakigattu.github.io/projects/webgisdr-backup-recovery-planner/">WebGISDR Backup and Recovery Planner</a>, <a href="https://janakigattu.github.io/projects/arcgis-enterprise-incident-response-playbook/">ArcGIS Enterprise Incident Response Playbook</a>, <a href="https://janakigattu.github.io/projects/arcgis-enterprise-high-availability-planner/">ArcGIS Enterprise High Availability Planner</a>. The restore times, the score weights, and the effort estimates are planning rules from practice, not Esri numbers.</p>
+  </div>
+</main>
+<footer>
+  <h2>Run the drill before the failure runs it for you</h2>
+  <p>Email Janaki with <b>the scenario, the drill readiness score, and the first gap</b>, or book a session and bring the last export date. She has run ArcGIS Enterprise in production for ten years, and she plans the drill the way she would run the restore.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Disaster%20recovery%20drill%20for%20ArcGIS%20Enterprise">Email Janaki about the drill</a>
+  <p style="margin-top:18px"><a href="https://www.linkedin.com/in/janaki-gis-enterprise">Janaki Gattu on LinkedIn</a> &middot; <a href="https://janakigattu.github.io/">Back to the portfolio</a></p>
+</footer>
+</div>
+<script>
+(function(){
+  "use strict";
+  var SCEN = {
+    datacentre:{label:"Data centre loss",base:8,days:2},
+    ransomware:{label:"Ransomware",base:12,days:2.5},
+    "delete":{label:"Accidental delete",base:3,days:1},
+    corrupt:{label:"Corrupt relational data store",base:6,days:1.5},
+    backup:{label:"Backup file corrupt or missing",base:24,days:3},
+    standby:{label:"Standby site failure",base:4,days:1.5}
+  };
+  var EXPORT_SCORE = {today:25,week:20,month:12,months:4,never:0};
+  var EXPORT_LABEL = {today:"Today",week:"This week",month:"This month",months:"Three or more months ago",never:"Never exported"};
+  var EXPORT_LOSS = {today:12,week:84,month:360,months:2160,never:Infinity};
+  var TEST_SCORE = {quarter:25,year:15,overyear:6,never:0};
+  var TEST_LABEL = {quarter:"This quarter",year:"This year",overyear:"Over a year ago",never:"Never tested"};
+  var STANDBY_SCORE = {sameurls:15,diffurls:5,samemachines:8,none:0};
+  var STANDBY_LABEL = {sameurls:"Standby site, same URLs",diffurls:"Standby site, different URLs",samemachines:"Same machines only",none:"No standby site"};
+  var COV_LABELS = ["Portal items and settings","Services and settings","Relational data store","Tile cache data store","Object data store (12.0)","Graph data store","Spatiotemporal big data store","Map and tile service caches","Referenced data sources","GeoEvent configuration and Notebook workspace"];
+  var CHK_LABELS = ["Backups live off the deployment machines","Backup location access tested from the Portal machine","Import properties file ready for the restore","Restore runbook written, with the step order","Comms template ready for users"];
+  var CHECKLIST = ["Take a fresh full WebGISDR export the day before the drill","Copy the export properties file for the import and name the backup file","Confirm the backup file opens and is readable from the Portal machine","Confirm the standby or test machines are at the same version and operating system as production","Confirm the standby uses the same Web Adaptor URL and services URL as production","Have the Portal admin credentials to hand","List the five busiest services to validate after the restore","Notify users of the drill window and the comms template to use","Time the restore from the first command to the Portal sign-in page answering","Write up the lessons within a week, with the restore time and the data loss"];
+
+  function num(v,d){var n=parseFloat(v);return isNaN(n)?d:n;}
+  function round1(x){return Math.round(x*10)/10;}
+  function fmtHours(h){if(!isFinite(h)){return "everything";}if(h<24){return h+" hours";}return round1(h/24)+" days ("+h+" hours)";}
+
+  function compute(inp){
+    var sc = SCEN[inp.scenario] || SCEN.datacentre;
+    var backupScore = EXPORT_SCORE[inp.export] || 0;
+    var testScore = TEST_SCORE[inp.test] || 0;
+    var standbyScore = STANDBY_SCORE[inp.standby] || 0;
+    var covCount = 0, i;
+    for(i=0;i<10;i++){if(inp.cov[i]){covCount++;}}
+    var covScore = Math.round(20*covCount/10);
+    var chkCount = 0;
+    for(i=0;i<5;i++){if(inp.chk[i]){chkCount++;}}
+    var chkScore = 3*chkCount;
+    var score = backupScore+testScore+standbyScore+covScore+chkScore;
+    var lossHours = EXPORT_LOSS[inp.export];
+    var restoreHours = sc.base;
+    if(inp.test==="quarter"){restoreHours-=2;}
+    else if(inp.test==="year"){restoreHours-=1;}
+    if(covCount<5){restoreHours+=2;}
+    if(inp.scenario==="datacentre" && inp.standby==="none"){restoreHours+=2;}
+    if(inp.scenario==="datacentre" && inp.standby==="diffurls"){restoreHours+=4;}
+    if(restoreHours<1){restoreHours=1;}
+    var rpoPass = isFinite(lossHours) ? lossHours<=inp.rpo : false;
+    var rtoPass = restoreHours<=inp.rto;
+    var verdict, vclass;
+    if(score>=75){verdict="Ready to drill";vclass="green";}
+    else if(score>=50){verdict="Drill after the prep";vclass="amber";}
+    else{verdict="Do not drill yet, fix the backup first";vclass="red";}
+    if(inp.export==="never"){verdict="Do not drill yet, fix the backup first";vclass="red";}
+    if(inp.scenario==="datacentre" && inp.standby==="diffurls" && vclass==="green"){verdict="Drill after the prep";vclass="amber";}
+    var gaps = [];
+    if(inp.export==="never"){gaps.push({t:"No backup exists",f:"Take a full WebGISDR export before anything else. A drill with no backup is a meeting.",d:1});}
+    else if(inp.export==="months"){gaps.push({t:"Last export is three or more months old",f:"Take a fresh full export the day before the drill. Three months of new work would be lost on a restore.",d:0.5});}
+    else if(inp.export==="month"){gaps.push({t:"Last export is a month old",f:"Take a fresh full export the day before the drill.",d:0.5});}
+    if(inp.test==="never"){gaps.push({t:"A restore has never been tested",f:"Run a timed restore on test machines first. The drill is the first time anyone finds out whether the export opens.",d:1});}
+    else if(inp.test==="overyear"){gaps.push({t:"Last restore test was over a year ago",f:"Re-test the restore before the drill. A year-old test does not prove the current backup.",d:1});}
+    if(inp.standby==="none"){gaps.push({t:"No standby site and no spare machines",f:"Name the machines the restore runs on, even if they are test machines. A drill with nowhere to restore to is a meeting.",d:1});}
+    else if(inp.standby==="diffurls" && inp.scenario==="datacentre"){gaps.push({t:"Standby site uses different URLs from production",f:"A restore to that standby cannot run, because the Web Adaptor URL and the services URL must match production. Fix the URLs or pick a different restore target.",d:2});}
+    else if(inp.standby==="samemachines"){gaps.push({t:"Same machines only, no standby site",f:"A data centre loss drill needs a second site. For a same-machine drill, pick a scenario the machines survive, like an accidental delete.",d:1});}
+    if(covCount<10){gaps.push({t:(10-covCount)+" of 10 items have no restore plan",f:"Write the separate restore step for each uncovered item. Caches, referenced data, and the big data store do not come back with the WebGISDR export.",d:1});}
+    for(i=0;i<5;i++){if(!inp.chk[i]){gaps.push({t:"Check not done: "+CHK_LABELS[i],f:"Close it before the drill date.",d:0.5});}}
+    var effort = round1(1 + 0.5*gaps.length + sc.days);
+    var phases = [
+      {n:"Phase 1: Prep",d:round1(effort*0.2),t:"Pick the date, the people, and the failure. Confirm the standby machines, the URLs, and the credentials."},
+      {n:"Phase 2: Fresh export",d:round1(effort*0.1),t:"Take a full WebGISDR export the day before the drill and confirm the file opens."},
+      {n:"Phase 3: Restore",d:round1(effort*0.4),t:"Run the import on the standby or test machines and time it from the first command."},
+      {n:"Phase 4: Validate",d:round1(effort*0.2),t:"Sign in, open the five busiest services, and check the data against the source."},
+      {n:"Phase 5: Sign-off and lessons",d:round1(effort*0.1),t:"Write down the restore time, the data loss, and every step that needed improvising."}
+    ];
+    var phaseSum = 0;
+    phases.forEach(function(p){phaseSum = round1(phaseSum + p.d);});
+    phases[2].d = round1(phases[2].d + (effort - phaseSum));
+    return {scenario:sc.label,exportLabel:EXPORT_LABEL[inp.export],testLabel:TEST_LABEL[inp.test],standbyLabel:STANDBY_LABEL[inp.standby],
+      backupScore:backupScore,testScore:testScore,standbyScore:standbyScore,covCount:covCount,covScore:covScore,chkCount:chkCount,chkScore:chkScore,
+      score:score,verdict:verdict,vclass:vclass,lossHours:lossHours,rpo:inp.rpo,rto:inp.rto,rpoPass:rpoPass,rtoPass:rtoPass,
+      restoreHours:restoreHours,gaps:gaps,effort:effort,weeks1:round1(effort/5),weeks2:round1(effort/10),phases:phases};
+  }
+
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function pill(cls,txt){return '<span class="pill '+cls+'">'+esc(txt)+'</span>';}
+
+  function render(r){
+    var h = "";
+    h += '<div class="scorecard"><p style="color:var(--muted)">Drill readiness score</p>';
+    h += '<p style="font-size:2.2rem;font-weight:800;color:var(--text)">'+r.score+' / 100</p>';
+    h += '<p class="verdict '+r.vclass+'">'+esc(r.verdict)+'</p>';
+    h += '<p>Scenario: <b>'+esc(r.scenario)+'</b>. Last export: <b>'+esc(r.exportLabel)+'</b>. Last restore test: <b>'+esc(r.testLabel)+'</b>. Restore target: <b>'+esc(r.standbyLabel)+'</b>.</p>';
+    h += '<p>Backup recency <b>'+r.backupScore+' / 25</b>, restore tested <b>'+r.testScore+' / 25</b>, standby <b>'+r.standbyScore+' / 15</b>, coverage <b>'+r.covScore+' / 20</b> ('+r.covCount+' of 10 items), checks <b>'+r.chkScore+' / 15</b> ('+r.chkCount+' of 5 done).</p></div>';
+    h += '<div class="card '+(r.rpoPass?"gate":"crit")+'"><h3>Data loss against your RPO</h3>';
+    if(isFinite(r.lossHours)){
+      h += '<p>Restoring from the last export loses about <b>'+fmtHours(r.lossHours)+'</b> of new work. Your RPO is <b>'+r.rpo+' hours</b>. '+(r.rpoPass?"That is inside your RPO. "+pill("green","Inside RPO"):"That is outside your RPO. "+pill("red","Outside RPO"))+'</p>';
+    } else {
+      h += '<p>There is no backup, so a restore loses <b>everything</b>. Your RPO is <b>'+r.rpo+' hours</b>. '+pill("red","No backup")+'</p>';
+    }
+    h += '</div>';
+    h += '<div class="card '+(r.rtoPass?"gate":"crit")+'"><h3>Restore time against your RTO</h3>';
+    h += '<p>The drill restore should take about <b>'+r.restoreHours+' hours</b>. Your RTO is <b>'+r.rto+' hours</b>. '+(r.rtoPass?"That is inside your RTO. "+pill("green","Inside RTO"):"That is outside your RTO. "+pill("red","Outside RTO"))+'</p>';
+    h += '<p>That time is a planning estimate from practice, not an Esri number. The drill times the real restore, and the real number replaces this one.</p></div>';
+    if(r.gaps.length===0){
+      h += '<div class="card gate"><h3>No gaps to close</h3><p>Every item is covered and every check is done. Book the drill date.</p></div>';
+    } else {
+      h += '<div class="card"><h3>'+r.gaps.length+' gap'+(r.gaps.length>1?"s":"")+' to close before the drill</h3>';
+      h += '<table><tr><th>Gap</th><th>Fix</th><th>Effort</th></tr>';
+      r.gaps.forEach(function(g){h += '<tr><td><b>'+esc(g.t)+'</b></td><td>'+esc(g.f)+'</td><td>'+g.d+' day'+(g.d!==1?"s":"")+'</td></tr>';});
+      h += '</table></div>';
+    }
+    h += '<div class="card"><h3>The drill plan</h3>';
+    h += '<p>Effort: <b>'+r.effort+' person-days</b>, about <b>'+r.weeks1+' weeks</b> for one person or <b>'+r.weeks2+' weeks</b> for a team of two.</p>';
+    r.phases.forEach(function(p){h += '<p class="pathstep">'+esc(p.n)+' <span>'+p.d+' days</span></p><p>'+esc(p.t)+'</p>';});
+    h += '</div>';
+    h += '<div class="card"><h3>Pass or fail: six checks the drill must meet</h3>';
+    h += '<table><tr><th>Check</th><th>Pass when</th></tr>';
+    h += '<tr><td><b>Restore inside RTO</b></td><td>The Portal sign-in page answers within '+r.rto+' hours of the first command.</td></tr>';
+    h += '<tr><td><b>Data loss inside RPO</b></td><td>Nothing newer than '+r.rpo+' hours is expected back, and nobody is surprised by what is gone.</td></tr>';
+    h += '<tr><td><b>Portal sign-in works</b></td><td>An admin and a named user both sign in on the restored organisation.</td></tr>';
+    h += '<tr><td><b>Services answer</b></td><td>The five busiest services draw and answer queries.</td></tr>';
+    h += '<tr><td><b>Data checks out</b></td><td>The restored data matches the source on a spot check of the most edited layer.</td></tr>';
+    h += '<tr><td><b>Runbook followed</b></td><td>No step was improvised. Every improvisation is written down as a runbook fix.</td></tr>';
+    h += '</table></div>';
+    h += '<div class="card"><h3>Checklist: the drill, in order</h3><ul class="checklist">';
+    CHECKLIST.forEach(function(c){h += '<li><input type="checkbox"> <span>'+esc(c)+'</span></li>';});
+    h += '</ul></div>';
+    document.getElementById("result").innerHTML = h;
+    var boxes = document.querySelectorAll("#result .checklist input");
+    boxes.forEach(function(b){b.addEventListener("change",function(){b.parentElement.classList.toggle("done",b.checked);});});
+  }
+
+  function readInputs(){
+    var cov = [], chk = [], i;
+    for(i=1;i<=10;i++){var c=document.getElementById("cov"+i);cov.push(c?c.checked:false);}
+    for(i=1;i<=5;i++){var k=document.getElementById("chk"+i);chk.push(k?k.checked:false);}
+    return {scenario:document.getElementById("scenarioSel").value,
+      export:document.getElementById("exportSel").value,
+      test:document.getElementById("testSel").value,
+      standby:document.getElementById("standbySel").value,
+      rpo:num(document.getElementById("rpoInput").value,24),
+      rto:num(document.getElementById("rtoInput").value,8),
+      cov:cov,chk:chk};
+  }
+
+  var PRESETS = {
+    small:{scenario:"datacentre",export:"month",test:"never",standby:"none",rpo:24,rto:8,cov:[true,true,true,false,false,false,false,false,false,false],chk:[true,false,false,false,false]},
+    department:{scenario:"ransomware",export:"week",test:"year",standby:"samemachines",rpo:24,rto:24,cov:[true,true,true,true,true,true,true,false,false,false],chk:[true,true,true,true,false]},
+    enterprise:{scenario:"corrupt",export:"today",test:"quarter",standby:"sameurls",rpo:24,rto:8,cov:[true,true,true,true,true,true,true,true,true,true],chk:[true,true,true,true,true]}
+  };
+
+  function applyPreset(name){
+    var p = PRESETS[name]; if(!p){return;}
+    document.getElementById("scenarioSel").value = p.scenario;
+    document.getElementById("exportSel").value = p.export;
+    document.getElementById("testSel").value = p.test;
+    document.getElementById("standbySel").value = p.standby;
+    document.getElementById("rpoInput").value = p.rpo;
+    document.getElementById("rtoInput").value = p.rto;
+    for(var i=1;i<=10;i++){document.getElementById("cov"+i).checked = !!p.cov[i-1];}
+    for(var j=1;j<=5;j++){document.getElementById("chk"+j).checked = !!p.chk[j-1];}
+    document.querySelectorAll(".pick").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-preset")===name);});
+    document.getElementById("msg").textContent = "";
+    render(compute(readInputs()));
+  }
+
+  document.querySelectorAll(".pick").forEach(function(b){
+    b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+  });
+  document.getElementById("runBtn").addEventListener("click",function(){
+    document.querySelectorAll(".pick").forEach(function(b){b.classList.remove("active");});
+    document.getElementById("msg").textContent = "";
+    render(compute(readInputs()));
+  });
+  document.getElementById("clearBtn").addEventListener("click",function(){
+    document.getElementById("scenarioSel").value = "datacentre";
+    document.getElementById("exportSel").value = "today";
+    document.getElementById("testSel").value = "quarter";
+    document.getElementById("standbySel").value = "sameurls";
+    document.getElementById("rpoInput").value = 24;
+    document.getElementById("rtoInput").value = 8;
+    for(var i=1;i<=10;i++){document.getElementById("cov"+i).checked = false;}
+    for(var j=1;j<=5;j++){document.getElementById("chk"+j).checked = false;}
+    document.querySelectorAll(".pick").forEach(function(b){b.classList.remove("active");});
+    document.getElementById("result").innerHTML = "";
+    document.getElementById("msg").textContent = "Cleared. Pick a preset, or fill in your own answers and press Plan my drill.";
+  });
+  document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+  if(typeof module!=="undefined" && module.exports){module.exports={compute:compute,PRESETS:PRESETS,render:render};}
+})();
+</script>
+</body>
+</html>
