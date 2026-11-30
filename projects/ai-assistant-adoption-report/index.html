@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Adoption Report: is anyone still using the assistant, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Adoption Report by Janaki Gattu. Enter four weeks of usage numbers and get adoption, containment, satisfaction, a trend chart, a score out of 100, and the three gaps to fix first. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .pbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.88rem;font-weight:700;padding:7px 14px}
+  .pbtn:hover{border-color:var(--accent)}
+  .pbtn.active{border-color:var(--accent);background:#052e16}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select,.field input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:10px 12px;margin-top:4px}
+  .fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .weekgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .week{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+  .week h3{font-size:1rem;margin-bottom:8px}
+  .week label{color:var(--muted);font-size:.85rem;font-weight:700;display:block;margin-top:8px}
+  .week input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:8px 10px;margin-top:3px}
+  .checks{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .checks label{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-size:.9rem;font-weight:700;padding:9px 16px}
+  .checks label:has(input:checked){border-color:var(--accent);color:var(--text);background:#052e16}
+  .checks input{accent-color:var(--accent);margin-right:6px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .big{font-size:2.2rem;font-weight:800;line-height:1.1}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  .scoregrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .stat .n{font-size:1.4rem;font-weight:800}
+  .stat .l{color:var(--muted);font-size:.85rem}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gap{border-left:3px solid var(--amber)}
+  .card.good{border-left:3px solid var(--accent)}
+  canvas{width:100%;height:auto;display:block;background:var(--bg2);border:1px solid var(--line);border-radius:12px;margin-top:14px}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media(max-width:640px){.scoregrid{grid-template-columns:repeat(2,1fr)}.fieldrow{grid-template-columns:1fr}.weekgrid{grid-template-columns:1fr 1fr}}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.field,.week,.checks,.runbtn,.printbtn,.howto,.sources,footer,.back,#inputs{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Adoption Report</h1>
+  <p class="lede">The assistant went live four weeks ago. The launch email is forgotten, the training is done, and now the only question that matters is whether anyone is still using it. Enter <b>four weeks of usage numbers and get the adoption rate, the containment rate, the satisfaction rate, a trend chart, a score out of 100, and the three gaps to fix first</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. The thresholds and the scoring weights are planning rules from practice, not vendor numbers. A production version reads these numbers straight from the assistant logs instead of typed input.</p>
+</header>
+<main>
+  <div id="inputs">
+    <h2>Your assistant and your team</h2>
+    <p class="secnote">Load a preset to see how it works, or type your own numbers. Count an active user as someone who used the assistant at least once that week.</p>
+    <div class="presets" id="presetRow">
+      <button class="pbtn" type="button" data-preset="takingHold">Small team, taking hold</button>
+      <button class="pbtn" type="button" data-preset="growingSlowly">Department, growing slowly</button>
+      <button class="pbtn" type="button" data-preset="stalled">Scattered team, stalled</button>
+      <button class="pbtn" type="button" data-preset="clear">Clear all</button>
+    </div>
+    <div class="fieldrow">
+      <div class="field">
+        <label for="assistant">Assistant</label>
+        <select id="assistant">
+          <option>GIS Helpdesk</option>
+          <option>Permit Questions</option>
+          <option>Document Intake</option>
+          <option>Other assistant</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="teamSize">Staff who can use it <b>(team size)</b></label>
+        <input id="teamSize" type="number" min="0" step="1" value="0">
+      </div>
+    </div>
+    <div class="checks" id="checkRow">
+      <label><input type="checkbox" id="checkFeedback"> Feedback reviewed every week</label>
+      <label><input type="checkbox" id="checkChampions"> Champions in place in each group</label>
+      <label><input type="checkbox" id="checkTraining"> Training finished for every group</label>
+    </div>
+    <h2>Four weeks of numbers</h2>
+    <p class="secnote">One row per week. Resolved means the session ended without a handoff to a person. Thumbs up and thumbs down are the ratings users left that week.</p>
+    <div class="weekgrid" id="weekGrid"></div>
+    <button class="runbtn" type="button" id="runBtn">Build my adoption report</button>
+    <button class="printbtn" type="button" id="printBtn">Print the report</button>
+    <p class="msg" id="msg"></p>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How to use this report</h3>
+    <ol>
+      <li><b>Count the same way every week.</b> An active user is someone who used the assistant at least once that week. Changing the definition mid-month makes the trend meaningless.</li>
+      <li><b>Read the trend before the score.</b> A score of 62 with rising users is a different story from a score of 62 with falling users. The chart shows which one you have.</li>
+      <li><b>Fix one gap, then re-run the report.</b> The top gap is the one costing the most adoption. Fix it, wait two weeks, and enter the new numbers.</li>
+      <li><b>Share the report, not the raw log.</b> The week by week table is the part managers can act on. The raw conversation log stays with the team that fixes the answers.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Built from Janaki Gattu's own work: the <a href="https://janakigattu.github.io/projects/ai-assistant-rollout-planner/">AI Assistant Rollout Planner</a>, the <a href="https://janakigattu.github.io/projects/ai-assistant-training-plan-builder/">AI Assistant Training Plan Builder</a>, the <a href="https://janakigattu.github.io/projects/ai-assistant-feedback-tracker/">AI Assistant Feedback Tracker</a>, the <a href="https://janakigattu.github.io/projects/ai-assistant-escalation-planner/">AI Assistant Escalation Planner</a>, and the <a href="https://janakigattu.github.io/projects/ai-change-management-planner/">AI Change Management Planner</a>, plus the Harness Engineering article on measuring before you scale (<a href="https://www.linkedin.com/pulse/harness-engineering-what-makes-ai-agent-hold-together-janaki-gattu/">LinkedIn</a>). Adoption, containment, and satisfaction thresholds are planning rules from practice, stated on this page.</p>
+</main>
+<footer>
+  <h2>Is your assistant taking hold, or stalling?</h2>
+  <p>Email Janaki with your <b>team size, your week 4 adoption rate, and your score</b>, and she will tell you which gap to fix first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Adoption%20Report">Email Janaki &rarr;</a>
+</footer>
+</div>
+<script>
+var WEEK_LABELS = ["Week 1", "Week 2", "Week 3", "Week 4"];
+var FIELDS = [
+  {key: "active", label: "Active users"},
+  {key: "sessions", label: "Sessions"},
+  {key: "resolved", label: "Resolved, no handoff"},
+  {key: "up", label: "Thumbs up"},
+  {key: "down", label: "Thumbs down"}
+];
+var PRESETS = {
+  takingHold: {
+    assistant: "GIS Helpdesk", team: 25, checks: {feedback: true, champions: true, training: true},
+    weeks: [
+      {active: 8, sessions: 40, resolved: 36, up: 30, down: 3},
+      {active: 12, sessions: 62, resolved: 57, up: 48, down: 4},
+      {active: 15, sessions: 85, resolved: 79, up: 66, down: 5},
+      {active: 18, sessions: 110, resolved: 104, up: 88, down: 4}
+    ]
+  },
+  growingSlowly: {
+    assistant: "Permit Questions", team: 60, checks: {feedback: true, champions: false, training: true},
+    weeks: [
+      {active: 10, sessions: 55, resolved: 40, up: 30, down: 8},
+      {active: 14, sessions: 70, resolved: 52, up: 38, down: 9},
+      {active: 16, sessions: 80, resolved: 60, up: 44, down: 10},
+      {active: 19, sessions: 95, resolved: 70, up: 50, down: 12}
+    ]
+  },
+  stalled: {
+    assistant: "Document Intake", team: 40, checks: {feedback: false, champions: false, training: false},
+    weeks: [
+      {active: 6, sessions: 20, resolved: 12, up: 8, down: 6},
+      {active: 5, sessions: 18, resolved: 11, up: 7, down: 6},
+      {active: 6, sessions: 22, resolved: 13, up: 9, down: 6},
+      {active: 5, sessions: 19, resolved: 11, up: 7, down: 6}
+    ]
+  }
+};
+var CHECKLIST = [
+  "Pick one owner for the adoption number and one day a week to count it.",
+  "Count active users the same way every week, and write the definition down.",
+  "Put the assistant link where the work already happens, not in an email nobody opens.",
+  "Ask the champions to sit with one non-user each week for a single live task.",
+  "Send every escalated question to the failure review the same week it happens.",
+  "Fix the top wrong answer before you add a new feature.",
+  "Reply to the thumbs down users and tell them what changed.",
+  "Share the week by week table with the managers, not the raw conversation log.",
+  "Re-run this report every four weeks and keep the old scores to compare.",
+  "When adoption passes 75 percent, move the goal from getting users to getting outcomes."
+];
+function num(v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; }
+function pct(a, b) { return b > 0 ? (a / b) * 100 : 0; }
+function round1(x) { return Math.round(x * 10) / 10; }
+function fmtPct(x) { return round1(x) + "%"; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function collectInputs() {
+  var weeks = [];
+  for (var i = 0; i < 4; i++) {
+    var w = {};
+    for (var j = 0; j < FIELDS.length; j++) {
+      var el = document.getElementById("w" + i + "-" + FIELDS[j].key);
+      w[FIELDS[j].key] = el ? num(el.value) : 0;
+    }
+    weeks.push(w);
+  }
+  return {
+    assistant: document.getElementById("assistant").value,
+    team: num(document.getElementById("teamSize").value),
+    checks: {
+      feedback: document.getElementById("checkFeedback").checked,
+      champions: document.getElementById("checkChampions").checked,
+      training: document.getElementById("checkTraining").checked
+    },
+    weeks: weeks
+  };
+}
+function computeReport(d) {
+  var w1 = d.weeks[0], w4 = d.weeks[3];
+  var adoption = pct(w4.active, d.team);
+  var containment = pct(w4.resolved, w4.sessions);
+  var rated4 = w4.up + w4.down;
+  var satisfaction = pct(w4.up, rated4);
+  var sessionsPerUser = w4.active > 0 ? w4.sessions / w4.active : 0;
+  var growth = w1.active > 0 ? ((w4.active - w1.active) / w1.active) * 100 : (w4.active > 0 ? 100 : 0);
+  var trendPoints = growth >= 20 ? 15 : growth >= 10 ? 10 : growth >= 0 ? 5 : 0;
+  var score = Math.round(adoption / 100 * 40 + containment / 100 * 25 + satisfaction / 100 * 20 + trendPoints);
+  var verdict = score >= 75 ? "Taking hold" : score >= 50 ? "Growing, needs a push" : "Stalled";
+  var verdictClass = score >= 75 ? "green" : score >= 50 ? "amber" : "red";
+  var gaps = [];
+  if (adoption < 25) gaps.push({title: "Adoption is under a quarter of the team", fix: "Run the training plan for the groups that never started, and ask the champions to sit with them for one live task each."});
+  else if (adoption < 50) gaps.push({title: "Adoption is under half the team", fix: "Name the one task the assistant does best and put it in front of the team every week until it is habit."});
+  if (containment < 70) gaps.push({title: "Too many sessions escalate", fix: "Send the escalated questions to the failure review and fix the top answer before the next report."});
+  else if (containment < 85) gaps.push({title: "Containment is below 85 percent", fix: "Read the escalated sessions from week 4 and add the missing answer to the assistant's own documents."});
+  if (satisfaction < 70) gaps.push({title: "Satisfaction is under 70 percent", fix: "Open the feedback log, fix the highest rated complaint first, and tell the users it is fixed."});
+  else if (satisfaction < 85) gaps.push({title: "Satisfaction is below 85 percent", fix: "Ask the thumbs down users one question: what did you expect it to do?"});
+  if (growth < 0) gaps.push({title: "Weekly users are falling", fix: "Talk to the people who stopped. One conversation finds the reason faster than a month of dashboards."});
+  if (!d.checks.feedback) gaps.push({title: "No weekly feedback loop", fix: "Start the feedback tracker and review it every week, even when the numbers look good."});
+  if (!d.checks.champions) gaps.push({title: "No champions in place", fix: "Pick one champion per group from the training plan and give them the first call when something breaks."});
+  if (!d.checks.training) gaps.push({title: "Training is not done", fix: "Finish the training plan for the groups with the biggest gap before you judge the numbers."});
+  var totalSessions = 0, totalResolved = 0, totalUp = 0, totalDown = 0;
+  var rows = [];
+  for (var i = 0; i < 4; i++) {
+    var w = d.weeks[i];
+    totalSessions += w.sessions;
+    totalResolved += w.resolved;
+    totalUp += w.up;
+    totalDown += w.down;
+    rows.push({
+      week: WEEK_LABELS[i],
+      active: w.active,
+      adoption: pct(w.active, d.team),
+      sessions: w.sessions,
+      perUser: w.active > 0 ? round1(w.sessions / w.active) : 0,
+      containment: pct(w.resolved, w.sessions),
+      satisfaction: pct(w.up, w.up + w.down)
+    });
+  }
+  return {
+    assistant: d.assistant, team: d.team, adoption: adoption, containment: containment,
+    satisfaction: satisfaction, sessionsPerUser: sessionsPerUser, growth: growth,
+    trendPoints: trendPoints, score: score, verdict: verdict, verdictClass: verdictClass,
+    escalations: Math.max(0, w4.sessions - w4.resolved), gaps: gaps.slice(0, 3),
+    rows: rows, totalSessions: totalSessions,
+    overallContainment: pct(totalResolved, totalSessions),
+    overallSatisfaction: pct(totalUp, totalUp + totalDown),
+    checksDone: (d.checks.feedback ? 1 : 0) + (d.checks.champions ? 1 : 0) + (d.checks.training ? 1 : 0)
+  };
+}
+function drawChart(r, d) {
+  var cv = document.getElementById("chart");
+  if (!cv) return;
+  var ctx = cv.getContext("2d");
+  if (!ctx) return;
+  var W = 760, H = 260, padL = 44, padB = 46, padT = 30;
+  cv.width = W; cv.height = H;
+  var maxVal = Math.max(d.team, d.weeks[0].active, d.weeks[1].active, d.weeks[2].active, d.weeks[3].active, 1);
+  var base = H - padB, top = padT;
+  var barW = 90, gap = (W - padL - 40 - 4 * barW) / 3;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#262626"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, top); ctx.lineTo(padL, base); ctx.lineTo(W - 20, base); ctx.stroke();
+  ctx.fillStyle = "#737373"; ctx.font = "12px sans-serif"; ctx.textAlign = "right";
+  ctx.fillText(String(maxVal), padL - 8, top + 4);
+  ctx.fillText("0", padL - 8, base + 4);
+  ctx.strokeStyle = "#262626"; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, top); ctx.lineTo(W - 20, top); ctx.stroke();
+  ctx.setLineDash([]);
+  for (var i = 0; i < 4; i++) {
+    var x = padL + 20 + i * (barW + gap);
+    var h = (d.weeks[i].active / maxVal) * (base - top);
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(x, base - h, barW, h);
+    ctx.fillStyle = "#f5f5f5"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(String(d.weeks[i].active), x + barW / 2, base - h - 8);
+    ctx.fillStyle = "#a3a3a3"; ctx.font = "12px sans-serif";
+    ctx.fillText(WEEK_LABELS[i], x + barW / 2, base + 20);
+    ctx.fillText(fmtPct(pct(d.weeks[i].active, d.team)) + " of team", x + barW / 2, base + 38);
+  }
+}
+function renderReport(d) {
+  var box = document.getElementById("results");
+  var msg = document.getElementById("msg");
+  if (!d.team || d.team <= 0) {
+    msg.textContent = "Enter your team size first, or load a preset.";
+    box.innerHTML = "";
+    return;
+  }
+  msg.textContent = "";
+  var r = computeReport(d);
+  var html = "";
+  html += "<div class=\"scorecard\"><p class=\"big\">" + r.score + " / 100</p>";
+  html += "<p class=\"verdict " + r.verdictClass + "\">" + r.verdict + "</p>";
+  html += "<p>In week 4, <b>" + r.rows[3].active + " of " + r.team + " staff</b> used " + esc(r.assistant) + ", up from " + r.rows[0].active + " in week 1 (" + (r.growth >= 0 ? "+" : "") + round1(r.growth) + "%). Across the four weeks the assistant handled <b>" + r.totalSessions + " sessions</b> at " + fmtPct(r.overallContainment) + " containment and " + fmtPct(r.overallSatisfaction) + " satisfaction.</p>";
+  html += "<div class=\"scoregrid\">";
+  html += "<div class=\"stat\"><div class=\"n\">" + fmtPct(r.adoption) + "</div><div class=\"l\">Adoption, week 4</div></div>";
+  html += "<div class=\"stat\"><div class=\"n\">" + fmtPct(r.containment) + "</div><div class=\"l\">Containment, week 4</div></div>";
+  html += "<div class=\"stat\"><div class=\"n\">" + fmtPct(r.satisfaction) + "</div><div class=\"l\">Satisfaction, week 4</div></div>";
+  html += "<div class=\"stat\"><div class=\"n\">" + round1(r.sessionsPerUser) + "</div><div class=\"l\">Sessions per user, week 4</div></div>";
+  html += "</div></div>";
+  html += "<h2>Week by week</h2><table><tr><th>Week</th><th>Active users</th><th>Adoption</th><th>Sessions</th><th>Per user</th><th>Containment</th><th>Satisfaction</th></tr>";
+  for (var i = 0; i < 4; i++) {
+    var row = r.rows[i];
+    html += "<tr><td><b>" + row.week + "</b></td><td>" + row.active + "</td><td>" + fmtPct(row.adoption) + "</td><td>" + row.sessions + "</td><td>" + row.perUser + "</td><td>" + fmtPct(row.containment) + "</td><td>" + fmtPct(row.satisfaction) + "</td></tr>";
+  }
+  html += "</table>";
+  html += "<h2>Active users, week by week</h2><canvas id=\"chart\" aria-label=\"Bar chart of active users per week\"></canvas>";
+  if (r.gaps.length > 0) {
+    html += "<h2>The gaps to fix first</h2>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<div class=\"card gap\"><h3>" + (g + 1) + ". " + esc(r.gaps[g].title) + "</h3><p>" + esc(r.gaps[g].fix) + "</p></div>";
+    }
+  } else {
+    html += "<div class=\"card good\"><h3>Nothing blocking adoption</h3><p>Every rate is above its threshold and all three foundations are in place. Move the goal from getting users to getting outcomes: pick the task the assistant should own next and measure that.</p></div>";
+  }
+  html += "<h2>Your report checklist</h2><div class=\"card\"><ul class=\"checklist\">";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li><input type=\"checkbox\" class=\"ck\"> " + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  box.innerHTML = html;
+  drawChart(r, d);
+  var cks = box.querySelectorAll(".ck");
+  for (var k = 0; k < cks.length; k++) {
+    cks[k].addEventListener("change", function (e) {
+      var li = e.target.closest("li");
+      if (li) li.classList.toggle("done", e.target.checked);
+    });
+  }
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+function buildWeekGrid() {
+  var grid = document.getElementById("weekGrid");
+  var html = "";
+  for (var i = 0; i < 4; i++) {
+    html += "<div class=\"week\"><h3>" + WEEK_LABELS[i] + "</h3>";
+    for (var j = 0; j < FIELDS.length; j++) {
+      html += "<label for=\"w" + i + "-" + FIELDS[j].key + "\">" + FIELDS[j].label + "</label>";
+      html += "<input id=\"w" + i + "-" + FIELDS[j].key + "\" type=\"number\" min=\"0\" step=\"1\" value=\"0\">";
+    }
+    html += "</div>";
+  }
+  grid.innerHTML = html;
+}
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) return;
+  document.getElementById("assistant").value = p.assistant;
+  document.getElementById("teamSize").value = p.team;
+  document.getElementById("checkFeedback").checked = p.checks.feedback;
+  document.getElementById("checkChampions").checked = p.checks.champions;
+  document.getElementById("checkTraining").checked = p.checks.training;
+  for (var i = 0; i < 4; i++) {
+    for (var j = 0; j < FIELDS.length; j++) {
+      document.getElementById("w" + i + "-" + FIELDS[j].key).value = p.weeks[i][FIELDS[j].key];
+    }
+  }
+  renderReport(collectInputs());
+}
+function clearAll() {
+  document.getElementById("assistant").value = "GIS Helpdesk";
+  document.getElementById("teamSize").value = 0;
+  document.getElementById("checkFeedback").checked = false;
+  document.getElementById("checkChampions").checked = false;
+  document.getElementById("checkTraining").checked = false;
+  for (var i = 0; i < 4; i++) {
+    for (var j = 0; j < FIELDS.length; j++) {
+      document.getElementById("w" + i + "-" + FIELDS[j].key).value = 0;
+    }
+  }
+  document.getElementById("results").innerHTML = "";
+  document.getElementById("msg").textContent = "";
+}
+buildWeekGrid();
+document.getElementById("runBtn").addEventListener("click", function () { renderReport(collectInputs()); });
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+document.getElementById("presetRow").addEventListener("click", function (e) {
+  var b = e.target.closest("button");
+  if (!b) return;
+  var name = b.getAttribute("data-preset");
+  var btns = document.querySelectorAll("#presetRow .pbtn");
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove("active");
+  b.classList.add("active");
+  if (name === "clear") clearAll();
+  else applyPreset(name);
+});
+</script>
+</body>
+</html>
