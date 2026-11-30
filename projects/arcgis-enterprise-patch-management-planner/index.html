@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Patch Management Planner: patch in order, prove it on staging, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Patch Management Planner by Janaki Gattu. Say which version you run, which patches are waiting, and what is ready, and get a patch readiness score out of 100, the component order to patch in, the downtime against your window, and a printable checklist. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select,.field input[type="number"]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem;margin-top:6px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:8px}
+  .checkrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .checkrow:last-child{border-bottom:none}
+  .checkrow input[type="checkbox"]{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checkrow b{color:#d4d4d4;display:block}
+  .checkrow span{color:var(--muted);font-size:.92rem}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .pathstep{font-size:1.05rem;font-weight:700;color:#d4d4d4;margin-top:10px}
+  .pathstep span{color:var(--accent)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise Patch Management Planner</h1>
+  <p class="lede">A patch is a small upgrade with the same stakes. Patch in the wrong order, skip the backup, and a Tuesday fix becomes a Thursday outage. Say which version you run, which patches are waiting, and what is ready, and this planner scores your patch readiness, names the component order, and prices the downtime against your window.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored. The patch order, the cumulative rule, and the restart and rollback behaviour are from Esri's documentation, checked 30 Nov 2026. The downtime, the score weights, and the effort estimates are planning rules from practice, not Esri numbers, and the page says so where they are used.</p>
+</header>
+<main>
+  <h2>Start with a preset, or describe your own deployment</h2>
+  <p class="secnote">Three deployments, as they stand on 30 Nov 2026. The first one is the common trap: six patches waiting, the oldest four months old, one of them a security patch, and no staging environment to try them on first.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="small">Small team, patches piling up<small>Six patches waiting, the oldest 120 days old, a security patch among them, no staging, last backup a month ago. Score 21 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="department">Department, quarterly rhythm<small>Three patches waiting, the oldest 45 days old, staging patched first, backup this week, users told. Score 88 out of 100.</small></button>
+    <button class="pick" type="button" data-preset="enterprise">Enterprise, patches current<small>One patch waiting, ten days old, highly available deployment, staging on the same version, backup this week. Score 100 out of 100.</small></button>
+  </div>
+  <button class="clearbtn" type="button" id="clearBtn">Clear all</button>
+
+  <h2>1. The deployment and the patch</h2>
+  <p class="secnote">The version decides which patches apply. The pattern decides how much downtime the patching costs. The kind of patch decides whether it can wait.</p>
+  <div class="field">
+    <label for="versionSel"><b>ArcGIS Enterprise version</b></label>
+    <select id="versionSel">
+      <option value="11.0">11.0</option>
+      <option value="11.1">11.1</option>
+      <option value="11.2">11.2</option>
+      <option value="11.3">11.3</option>
+      <option value="11.4" selected>11.4</option>
+      <option value="11.5">11.5</option>
+      <option value="12.0">12.0</option>
+    </select>
+    <p class="hint">Patches are released per version. A patch for 11.4 does not apply to 11.3, so the version has to be exact.</p>
+  </div>
+  <div class="field">
+    <label for="patternSel"><b>Deployment pattern</b></label>
+    <select id="patternSel">
+      <option value="single">Single machine: Portal, Server, and the data stores on one machine</option>
+      <option value="base">Base deployment: Portal, hosting Server, and data stores on separate machines</option>
+      <option value="ha">Highly available: Portal and Server on more than one machine, with a standby</option>
+      <option value="k8s">Kubernetes: ArcGIS Enterprise on Kubernetes</option>
+    </select>
+    <p class="hint">A highly available deployment patches one node at a time, so one node stays up. A single machine goes down for every restart.</p>
+  </div>
+  <div class="field">
+    <label for="kindSel"><b>What kind of patch is waiting</b></label>
+    <select id="kindSel">
+      <option value="security">Security patch: fixes a security issue, apply it now</option>
+      <option value="cumulative">Cumulative patch bundle: a set of fixes for this version, apply them all</option>
+      <option value="defect">Single defect patch: fixes one defect you have hit</option>
+      <option value="os">Operating system patch, with ArcGIS: coordinate the OS patch with the ArcGIS patch</option>
+    </select>
+    <p class="hint">A security patch does not wait for the quarterly cycle. A single defect patch is worth it only if the defect bites your deployment.</p>
+  </div>
+
+  <h2>2. What is waiting</h2>
+  <p class="secnote">Esri recommends applying all ArcGIS Enterprise patches as they are released. Patches are cumulative, so one window applies everything waiting, and a patch can generally be rolled back if it causes a problem.</p>
+  <div class="field">
+    <label for="countInput"><b>Patches waiting to be applied</b></label>
+    <input type="number" id="countInput" min="0" max="20" value="3">
+    <p class="hint">Count the patches listed for your version, in the Esri Support site or the Check for ArcGIS Enterprise Updates tool.</p>
+  </div>
+  <div class="field">
+    <label for="oldestInput"><b>Age of the oldest waiting patch, in days</b></label>
+    <input type="number" id="oldestInput" min="0" value="45">
+    <p class="hint">How long the oldest patch has been waiting. Past 90 days, the deployment is a quarter behind on fixes.</p>
+  </div>
+  <div class="field">
+    <label for="securitySel"><b>Does the waiting list include a security patch?</b></label>
+    <select id="securitySel">
+      <option value="no">No</option>
+      <option value="yes">Yes, a security patch is waiting</option>
+    </select>
+    <p class="hint">A security patch waiting more than 30 days caps the verdict: the deployment patches after the prep, never straight into the next window.</p>
+  </div>
+
+  <h2>3. Staging and backup</h2>
+  <p class="secnote">Esri's own guidance is to install patches on the tiered environments first: dev, then staging, then production. A patch tried on production first is a test with users in it.</p>
+  <div class="field">
+    <label for="stagingSel"><b>Staging environment</b></label>
+    <select id="stagingSel">
+      <option value="same">Staging at the same version, and it gets patched first</option>
+      <option value="diff">Staging exists, but on a different version from production</option>
+      <option value="none">No staging environment at all</option>
+    </select>
+    <p class="hint">A staging environment on a different version cannot prove the patch: the test runs against the wrong software.</p>
+  </div>
+  <div class="field">
+    <label for="backupSel"><b>Last full WebGISDR backup</b></label>
+    <select id="backupSel">
+      <option value="week">This week</option>
+      <option value="month">This month</option>
+      <option value="older">More than a month ago, or never</option>
+    </select>
+    <p class="hint">A patch you cannot roll back from is a gamble. The backup is what the rollback restores, so it has to be fresh.</p>
+  </div>
+
+  <h2>4. The window and the users</h2>
+  <p class="secnote">Most patches restart the component they touch, so every patch costs a short outage. Esri's guidance is to combine patches into one window, in a planned order, rather than patching one component at a time across the week.</p>
+  <div class="field">
+    <label for="windowInput"><b>Maintenance window, in hours</b></label>
+    <input type="number" id="windowInput" min="0" step="0.5" value="4">
+    <p class="hint">The agreed outage window for the patching, including the validation at the end.</p>
+  </div>
+  <div class="field">
+    <label for="notifiedSel"><b>Have users been told about the window?</b></label>
+    <select id="notifiedSel">
+      <option value="yes">Yes, the window is announced, with the Portal maintenance banner on</option>
+      <option value="no">No, users have not been told yet</option>
+    </select>
+    <p class="hint">A maintenance banner in Portal and a short notice are the difference between a planned window and an unexplained outage.</p>
+  </div>
+
+  <h2>5. The components the patch touches</h2>
+  <p class="secnote">Tick every component the patch touches. The planner patches them in Esri's component order, and the count sets the downtime: every component restarts.</p>
+  <div class="field">
+    <div class="checkrow"><input type="checkbox" class="comp" id="comp1" checked><label for="comp1"><b>Portal for ArcGIS</b><span>Patched first. The organisation signs in here.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="comp" id="comp2" checked><label for="comp2"><b>Web Adaptor, Portal and Server</b><span>Patched with the Portal, then with the hosting Server.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="comp" id="comp3" checked><label for="comp3"><b>ArcGIS Server, hosting</b><span>The services run here. Patched after the Portal.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="comp" id="comp4" checked><label for="comp4"><b>ArcGIS Data Store</b><span>Patched after the hosting Server, in the same window.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="comp" id="comp5"><label for="comp5"><b>GeoEvent Server</b><span>Federated server role. Patched after the core components.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="comp" id="comp6"><label for="comp6"><b>Notebook Server</b><span>Federated server role. Patched after the core components.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="comp" id="comp7"><label for="comp7"><b>ArcGIS Image Server, federated</b><span>Federated server role. Patched after the core components.</span></label></div>
+  </div>
+
+  <h2>6. Four checks before the window</h2>
+  <p class="secnote">Tick what is already true. Each one is worth 5 points, and each missing one is a gap the plan has to close first.</p>
+  <div class="field">
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk1"><label for="chk1"><b>Patch files downloaded and checked</b><span>Every patch file is downloaded from the Esri Support site, and the readme is read for the restart it needs.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk2"><label for="chk2"><b>Smoke test list written</b><span>The five busiest services, the Portal sign-in, and one edit, to run after the patch.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk3"><label for="chk3"><b>Rollback plan written</b><span>The uninstall order for each patch, and the backup file to restore if the rollback does not fix it.</span></label></div>
+    <div class="checkrow"><input type="checkbox" class="chk" id="chk4"><label for="chk4"><b>Change record approved</b><span>The window, the patch list, and the order are written down and approved before the work starts.</span></label></div>
+  </div>
+
+  <button class="runbtn" type="button" id="runBtn">Plan my patching</button>
+  <button class="printbtn" type="button" id="printBtn">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="result"></div>
+
+  <div class="howto">
+    <h3>How the planner scores the patching</h3>
+    <ol>
+      <li><b>Patch currency, 30 points.</b> Starts at 30. A security patch waiting costs 15, an oldest patch past 90 days costs 10 (31 to 90 days costs 5), and more than 5 patches waiting costs 5 (3 to 5 costs 2).</li>
+      <li><b>Staging, 20 points.</b> Staging at the same version, patched first, is 20. Staging on a different version is 8. No staging is 0.</li>
+      <li><b>Backup, 15 points.</b> A full WebGISDR backup this week is 15, this month is 8, older or never is 0.</li>
+      <li><b>Window and users, 15 points.</b> A window that fits the patching is 8, telling users is 7.</li>
+      <li><b>Four checks, 20 points.</b> 5 points each. A security patch waiting more than 30 days caps the verdict at "Patch after the prep", however high the score.</li>
+    </ol>
+  </div>
+  <p class="sources">Sources: Esri Architecture Center, <a href="https://architecture.arcgis.com/en/framework/architecture-practices/architecting-for-success/upgrades-and-patching.html">Upgrades and patching</a>; Esri documentation, <a href="https://enterprise.arcgis.com/en/portal/12.0/administer/windows/operational-best-practices.htm">Operational best practices, Portal for ArcGIS</a> (maintenance windows, tiered environments). Internal: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a> and the <a href="https://janakigattu.github.io/projects/webgisdr-backup-recovery-planner/">WebGISDR Backup and Recovery Planner</a> on this portfolio.</p>
+</main>
+<footer>
+  <h2>Patch in order, prove it on staging, keep the rollback ready</h2>
+  <p>Email Janaki with <b>the version, the patch readiness score, and the oldest patch</b>, or book a session and bring the patch list. She has run ArcGIS Enterprise in production for ten years, and she patches it the way she would upgrade it: in order, with a backup, and with the users told first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Patch%20management%20for%20ArcGIS%20Enterprise">Email Janaki about the patching</a>
+  <p style="margin-top:18px"><a href="https://www.linkedin.com/in/janaki-gis-enterprise">Janaki Gattu on LinkedIn</a> &middot; <a href="https://janakigattu.github.io/">Back to the portfolio</a></p>
+</footer>
+</div>
+<script>
+(function(){
+  "use strict";
+  var COMP_LABELS = ["Portal for ArcGIS","Web Adaptor, Portal and Server","ArcGIS Server, hosting","ArcGIS Data Store","GeoEvent Server","Notebook Server","ArcGIS Image Server, federated"];
+  var CHK_LABELS = ["Patch files downloaded and checked","Smoke test list written","Rollback plan written","Change record approved"];
+  var KIND_ADVICE = {
+    security:"A security patch does not wait for the quarterly cycle. Patch in the next window, staging first, and do not let the fix sit while the exposure stays open.",
+    cumulative:"Patches are cumulative, so one window applies everything waiting. Apply all released patches for the version, in the component order below.",
+    defect:"A single defect patch is worth it only if the defect bites this deployment. Confirm the defect against the version and the workflow before patching.",
+    os:"Coordinate with IT: patch the operating system and ArcGIS in the same window, in the order the change record names, and keep the ArcGIS order below inside it."
+  };
+  var CHECKLIST = ["List every patch for the version from the Esri Support site, or the Check for ArcGIS Enterprise Updates tool","Read each patch readme for the components it touches and the restart it needs","Take a fresh full WebGISDR export and confirm the file opens from the Portal machine","Patch the staging environment first, at the same version as production, and run the smoke test there","Post the maintenance banner in Portal and tell users the window","Patch in the component order on this page, one component at a time, restarting each","For highly available deployments, patch the standby node first, fail over, then patch the primary","For Kubernetes, apply the patch from the software and let it roll across the pods","Run the smoke test on production before the window closes: sign in, five busiest services, one edit","Write up what the patch changed, and the next patch date, within a week"];
+
+  function num(v,d){var n=parseFloat(v);return isNaN(n)?d:n;}
+  function round1(x){return Math.round(x*10)/10;}
+  function clamp(n,lo,hi){return n<lo?lo:(n>hi?hi:n);}
+
+  function downtime(pattern,n){
+    if(n<1){n=1;}
+    if(pattern==="ha"){return round1(0.5+0.125*n+0.5);}
+    if(pattern==="k8s"){return round1(0.25+0.1*n+0.25);}
+    return round1(0.5+0.25*n+0.5);
+  }
+
+  function compute(inp){
+    var count = Math.max(0,Math.round(num(inp.count,0)));
+    var oldest = Math.max(0,num(inp.oldest,0));
+    var currency = 30;
+    if(inp.security==="yes"){currency-=15;}
+    if(oldest>90){currency-=10;}
+    else if(oldest>30){currency-=5;}
+    if(count>5){currency-=5;}
+    else if(count>=3){currency-=2;}
+    currency = Math.max(0,currency);
+    var stagingScore = inp.staging==="same"?20:(inp.staging==="diff"?8:0);
+    var backupScore = inp.backup==="week"?15:(inp.backup==="month"?8:0);
+    var compCount = 0, i;
+    for(i=0;i<7;i++){if(inp.comp[i]){compCount++;}}
+    var down = downtime(inp.pattern,compCount);
+    var windowHours = Math.max(0,num(inp.windowHours,0));
+    var windowScore = windowHours>=down?8:0;
+    var notifiedScore = inp.notified==="yes"?7:0;
+    var chkCount = 0;
+    for(i=0;i<4;i++){if(inp.chk[i]){chkCount++;}}
+    var chkScore = 5*chkCount;
+    var score = currency+stagingScore+backupScore+windowScore+notifiedScore+chkScore;
+    var verdict, vclass;
+    if(score>=75){verdict="Patch in the next window";vclass="green";}
+    else if(score>=50){verdict="Patch after the prep";vclass="amber";}
+    else{verdict="Do not patch yet";vclass="red";}
+    if(inp.security==="yes" && oldest>30 && vclass==="green"){verdict="Patch after the prep";vclass="amber";}
+    var gaps = [];
+    if(inp.security==="yes"){gaps.push({t:"A security patch is waiting",f:"Apply it in the next window, staging first. Do not wait for the quarterly cycle while the exposure stays open.",d:0.5});}
+    if(oldest>90){gaps.push({t:"Patches three months behind",f:"Apply every released patch for the version in one window. Patches are cumulative, so one window catches up.",d:0.5});}
+    else if(oldest>30){gaps.push({t:"Patches a month or more behind",f:"Fold the waiting patches into the next window instead of letting the list grow.",d:0.5});}
+    if(count>5){gaps.push({t:count+" patches waiting",f:"Combine them into one window. Patching one component affects others, so one planned window beats five small ones.",d:0.5});}
+    else if(count>=3){gaps.push({t:count+" patches waiting",f:"Combine them into the next window while the list is still short.",d:0.5});}
+    if(inp.staging==="none"){gaps.push({t:"No staging environment to patch first",f:"Stand up a test machine at the same version as production, or arrange a slot on the test deployment. A patch tried on production first is a test with users in it.",d:2});}
+    else if(inp.staging==="diff"){gaps.push({t:"Staging is on a different version",f:"Bring staging to the production version first, or the patch test proves nothing.",d:1});}
+    if(inp.backup==="month"){gaps.push({t:"Last full backup is a month old",f:"Take a fresh full WebGISDR export before the window.",d:0.5});}
+    else if(inp.backup==="older"){gaps.push({t:"No recent full backup",f:"Take a full WebGISDR export before patching. A patch you cannot roll back from is a gamble.",d:1});}
+    if(windowScore===0){gaps.push({t:"The window is shorter than the patching",f:"Extend the window to at least "+down+" hours, or split the patch across two windows, Portal first.",d:0.5});}
+    if(inp.notified!=="yes"){gaps.push({t:"Users have not been told",f:"Post the maintenance banner in Portal and send the window notice.",d:0.5});}
+    if(compCount===0){gaps.push({t:"No components ticked",f:"Tick every component the patch touches, so the order and the downtime cover the whole deployment.",d:0.5});}
+    for(i=0;i<4;i++){if(!inp.chk[i]){gaps.push({t:"Check not done: "+CHK_LABELS[i],f:"Close it before the window.",d:0.5});}}
+    var effort = round1(0.5+0.5*gaps.length+0.25*Math.max(1,compCount));
+    var order = [];
+    for(i=0;i<7;i++){if(inp.comp[i]){order.push(COMP_LABELS[i]);}}
+    return {version:inp.version,pattern:inp.pattern,kind:inp.kind,count:count,oldest:oldest,
+      currency:currency,stagingScore:stagingScore,backupScore:backupScore,windowScore:windowScore,notifiedScore:notifiedScore,
+      chkCount:chkCount,chkScore:chkScore,score:score,verdict:verdict,vclass:vclass,
+      compCount:compCount,down:down,windowHours:windowHours,windowPass:windowScore===8,
+      gaps:gaps,effort:effort,weeks1:round1(effort/5),weeks2:round1(effort/10),order:order,
+      kindAdvice:KIND_ADVICE[inp.kind]||KIND_ADVICE.cumulative};
+  }
+
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function pill(cls,txt){return '<span class="pill '+cls+'">'+esc(txt)+'</span>';}
+
+  function render(r){
+    var h = "";
+    h += '<div class="scorecard"><p style="color:var(--muted)">Patch readiness score</p>';
+    h += '<p style="font-size:2.2rem;font-weight:800;color:var(--text)">'+r.score+' / 100</p>';
+    h += '<p class="verdict '+r.vclass+'">'+esc(r.verdict)+'</p>';
+    h += '<p>Version <b>'+esc(r.version)+'</b>, <b>'+r.count+' patch'+(r.count===1?"":"es")+' waiting</b>, oldest <b>'+r.oldest+' days</b>. Patch currency <b>'+r.currency+' / 30</b>, staging <b>'+r.stagingScore+' / 20</b>, backup <b>'+r.backupScore+' / 15</b>, window and users <b>'+(r.windowScore+r.notifiedScore)+' / 15</b>, checks <b>'+r.chkScore+' / 20</b> ('+r.chkCount+' of 4 done).</p></div>';
+    h += '<div class="card"><h3>What this patch is</h3><p>'+esc(r.kindAdvice)+'</p></div>';
+    h += '<div class="card '+(r.windowPass?"gate":"crit")+'"><h3>Downtime against your window</h3>';
+    h += '<p>Patching <b>'+r.compCount+' component'+(r.compCount===1?"":"s")+'</b> should take about <b>'+r.down+' hours</b> of downtime: restarts for each component, plus validation. Your window is <b>'+r.windowHours+' hours</b>. '+(r.windowPass?"That fits the window. "+pill("green","Fits the window"):"That does not fit the window. "+pill("red","Window too short"))+'</p>';
+    if(r.pattern==="ha"){h += '<p>Highly available deployments patch one node at a time, so one node stays up while the other restarts. The downtime above is the rolling total, not a full outage.</p>';}
+    if(r.pattern==="k8s"){h += '<p>On Kubernetes the patch is applied from the software and rolls across the pods. The downtime above is the rolling total, not a full outage.</p>';}
+    h += '<p>That time is a planning estimate from practice, not an Esri number. The first patch window times the real restarts, and the real number replaces this one.</p></div>';
+    if(r.order.length>0){
+      h += '<div class="card"><h3>The patch order</h3><p>Patch one component at a time, in this order, restarting each before moving on. Patching one component affects others, so the order is the plan.</p>';
+      r.order.forEach(function(c,i){h += '<p class="pathstep">Step '+(i+1)+': '+esc(c)+' <span>restart</span></p>';});
+      h += '</div>';
+    }
+    if(r.gaps.length===0){
+      h += '<div class="card gate"><h3>No gaps to close</h3><p>Every patch is current, staging is ready, the backup is fresh, and the window fits. Book the window.</p></div>';
+    } else {
+      h += '<div class="card"><h3>'+r.gaps.length+' gap'+(r.gaps.length>1?"s":"")+' to close before the window</h3>';
+      h += '<table><tr><th>Gap</th><th>Fix</th><th>Effort</th></tr>';
+      r.gaps.forEach(function(g){h += '<tr><td><b>'+esc(g.t)+'</b></td><td>'+esc(g.f)+'</td><td>'+g.d+' day'+(g.d!==1?"s":"")+'</td></tr>';});
+      h += '</table></div>';
+    }
+    h += '<div class="card"><h3>The patch plan</h3>';
+    h += '<p>Effort: <b>'+r.effort+' person-days</b>, about <b>'+r.weeks1+' weeks</b> for one person or <b>'+r.weeks2+' weeks</b> for a team of two.</p>';
+    h += '<p class="pathstep">Phase 1: Prep <span>'+round1(r.effort*0.3)+' days</span></p><p>Download the patches, read the readmes, take the fresh backup, and patch staging first.</p>';
+    h += '<p class="pathstep">Phase 2: Patch <span>'+round1(r.effort*0.4)+' days</span></p><p>Patch in the component order above, one component at a time, inside the window.</p>';
+    h += '<p class="pathstep">Phase 3: Validate and write up <span>'+round1(r.effort*0.3)+' days</span></p><p>Run the smoke test on production before the window closes, then write up what changed and the next patch date.</p>';
+    h += '</div>';
+    h += '<div class="card"><h3>Checklist: the patching, in order</h3><ul class="checklist">';
+    CHECKLIST.forEach(function(c){h += '<li><input type="checkbox"> <span>'+esc(c)+'</span></li>';});
+    h += '</ul></div>';
+    document.getElementById("result").innerHTML = h;
+    var boxes = document.querySelectorAll("#result .checklist input");
+    boxes.forEach(function(b){b.addEventListener("change",function(){b.parentElement.classList.toggle("done",b.checked);});});
+  }
+
+  function readInputs(){
+    var comp = [], chk = [], i;
+    for(i=1;i<=7;i++){var c=document.getElementById("comp"+i);comp.push(c?c.checked:false);}
+    for(i=1;i<=4;i++){var k=document.getElementById("chk"+i);chk.push(k?k.checked:false);}
+    return {version:document.getElementById("versionSel").value,
+      pattern:document.getElementById("patternSel").value,
+      kind:document.getElementById("kindSel").value,
+      count:document.getElementById("countInput").value,
+      oldest:document.getElementById("oldestInput").value,
+      security:document.getElementById("securitySel").value,
+      staging:document.getElementById("stagingSel").value,
+      backup:document.getElementById("backupSel").value,
+      windowHours:document.getElementById("windowInput").value,
+      notified:document.getElementById("notifiedSel").value,
+      comp:comp,chk:chk};
+  }
+
+  var PRESETS = {
+    small:{version:"11.3",pattern:"single",kind:"cumulative",count:6,oldest:120,security:"yes",staging:"none",backup:"month",windowHours:2,notified:"no",comp:[true,true,true,true,false,false,false],chk:[true,false,false,false]},
+    department:{version:"11.4",pattern:"base",kind:"cumulative",count:3,oldest:45,security:"no",staging:"same",backup:"week",windowHours:4,notified:"yes",comp:[true,true,true,true,true,false,false],chk:[true,true,true,false]},
+    enterprise:{version:"11.5",pattern:"ha",kind:"cumulative",count:1,oldest:10,security:"no",staging:"same",backup:"week",windowHours:6,notified:"yes",comp:[true,true,true,true,true,true,true],chk:[true,true,true,true]}
+  };
+
+  function applyPreset(name){
+    var p = PRESETS[name]; if(!p){return;}
+    document.getElementById("versionSel").value = p.version;
+    document.getElementById("patternSel").value = p.pattern;
+    document.getElementById("kindSel").value = p.kind;
+    document.getElementById("countInput").value = p.count;
+    document.getElementById("oldestInput").value = p.oldest;
+    document.getElementById("securitySel").value = p.security;
+    document.getElementById("stagingSel").value = p.staging;
+    document.getElementById("backupSel").value = p.backup;
+    document.getElementById("windowInput").value = p.windowHours;
+    document.getElementById("notifiedSel").value = p.notified;
+    for(var i=1;i<=7;i++){document.getElementById("comp"+i).checked = !!p.comp[i-1];}
+    for(var j=1;j<=4;j++){document.getElementById("chk"+j).checked = !!p.chk[j-1];}
+    document.querySelectorAll(".pick").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-preset")===name);});
+    document.getElementById("msg").textContent = "";
+    render(compute(readInputs()));
+  }
+
+  document.querySelectorAll(".pick").forEach(function(b){
+    b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+  });
+  document.getElementById("runBtn").addEventListener("click",function(){
+    document.querySelectorAll(".pick").forEach(function(b){b.classList.remove("active");});
+    document.getElementById("msg").textContent = "";
+    render(compute(readInputs()));
+  });
+  document.getElementById("clearBtn").addEventListener("click",function(){
+    document.getElementById("versionSel").value = "11.4";
+    document.getElementById("patternSel").value = "base";
+    document.getElementById("kindSel").value = "cumulative";
+    document.getElementById("countInput").value = 3;
+    document.getElementById("oldestInput").value = 45;
+    document.getElementById("securitySel").value = "no";
+    document.getElementById("stagingSel").value = "same";
+    document.getElementById("backupSel").value = "week";
+    document.getElementById("windowInput").value = 4;
+    document.getElementById("notifiedSel").value = "yes";
+    for(var i=1;i<=7;i++){document.getElementById("comp"+i).checked = (i<=4);}
+    for(var j=1;j<=4;j++){document.getElementById("chk"+j).checked = false;}
+    document.querySelectorAll(".pick").forEach(function(b){b.classList.remove("active");});
+    document.getElementById("result").innerHTML = "";
+    document.getElementById("msg").textContent = "Cleared. Pick a preset, or fill in your own answers and press Plan my patching.";
+  });
+  document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+  if(typeof module!=="undefined" && module.exports){module.exports={compute:compute,PRESETS:PRESETS,render:render};}
+})();
+</script>
+</body>
+</html>
