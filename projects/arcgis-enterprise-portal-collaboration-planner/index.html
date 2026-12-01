@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Portal Collaboration Planner: share maps between organisations, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Portal Collaboration Planner by Janaki Gattu. Pick the two sides, the direction, and the content, and get a readiness score out of 100, what travels as a copy and what travels as a reference, the setup steps in order, and a checklist. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input,.field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field input:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:6px}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.frow{grid-template-columns:1fr}}
+  .checkrow{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;cursor:pointer;color:#d4d4d4}
+  .checkrow input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .checkrow small{display:block;color:var(--muted);font-weight:400}
+  .runbtn{display:block;width:100%;background:var(--accent);color:#052e16;border:none;border-radius:12px;padding:16px;font-family:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;margin-top:16px}
+  .runbtn:hover{filter:brightness(1.1)}
+  #results{display:none;margin-top:28px}
+  #results.show{display:block}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1.05}
+  .scorecard .big small{font-size:1.1rem;color:var(--muted);font-weight:700}
+  .verdict{font-size:1.15rem;font-weight:800;margin-top:6px}
+  .verdict.good{color:var(--accent)}
+  .verdict.warn{color:var(--amber)}
+  .verdict.bad{color:var(--red)}
+  .scoreline{color:var(--muted);margin-top:8px}
+  .scoreline b{color:#d4d4d4}
+  .capnote{color:var(--amber);margin-top:8px;font-size:.95rem}
+  .bars{margin-top:18px}
+  .barrow{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin-top:8px;font-size:.92rem}
+  .barrow .blabel{color:var(--muted)}
+  .bartrack{background:var(--bg);border:1px solid var(--line);border-radius:999px;height:10px;overflow:hidden}
+  .barfill{height:100%;background:var(--accent);border-radius:999px}
+  .barfill.mid{background:var(--amber)}
+  .barfill.low{background:var(--red)}
+  .barval{text-align:right;color:#d4d4d4;font-weight:700}
+  .numbers{margin-top:20px}
+  .numbers h3{font-size:1rem;margin-bottom:8px}
+  .numtable{width:100%;border-collapse:collapse;font-size:.95rem}
+  .numtable td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  .numtable td:last-child{text-align:right;color:#d4d4d4;font-weight:700;white-space:nowrap}
+  .gaplist{margin-top:20px}
+  .gaplist h3{font-size:1rem;margin-bottom:8px}
+  .gap{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .gap b{color:#d4d4d4}
+  .gap .fix{color:var(--muted);font-size:.92rem;margin-top:2px}
+  .gap.none{border-left-color:var(--accent)}
+  .phases{margin-top:20px}
+  .phases h3{font-size:1rem;margin-bottom:8px}
+  .phase{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .phase b{color:var(--accent)}
+  .phase p{color:var(--muted);margin-top:2px;font-size:.95rem}
+  .checklist{margin-top:20px}
+  .checklist h3{font-size:1rem;margin-bottom:8px}
+  .checklist label{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;color:#d4d4d4;cursor:pointer}
+  .checklist input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .actbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:700;padding:10px 22px}
+  .actbtn:hover{border-color:var(--accent)}
+  .actbtn.primary{background:var(--accent);color:#052e16;border-color:var(--accent)}
+  .steps{margin-top:14px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:10px}
+  .step b{color:var(--accent)}
+  .step p{color:var(--muted);margin-top:4px}
+  .sources{margin-top:14px;color:var(--muted);font-size:.95rem}
+  .sources li{margin:8px 0 8px 18px}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px}
+  footer .cta{font-size:1.15rem;font-weight:700}
+  footer .fine{color:var(--faint);font-size:.88rem;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Working planner</p>
+  <h1>ArcGIS Enterprise Portal Collaboration Planner</h1>
+  <p class="lede">Sharing a map between two organisations sounds like sending a link. It is a trust agreement, a firewall rule, and a version check first. Pick the two sides, the direction, and the content, and this planner tells you whether the collaboration will work, what travels as a copy and what travels as a reference, and what to fix before the invite goes out.</p>
+  <p class="honest"><b>Honest note:</b> this planner runs entirely in your browser. No backend, no API key, nothing you type leaves the page. The version minimums, the host rule, the access modes, and what each item type can do come from Esri documentation, cited below. The score weights, the verdict bands, and the effort days are planning rules from practice, not Esri numbers.</p>
+</header>
+<main>
+  <h2>Two sides, one collaboration</h2>
+  <p class="secnote">Start with a sample collaboration, or answer it yourself. The lowest version in the room sets what the collaboration can do.</p>
+  <div class="pickrow presets">
+    <button class="pick presetBtn" data-preset="a">Two counties, both on 11.3<small>Send and receive, hosted layers as copies, maps and apps, everything checked. Score 100, ready to invite.</small></button>
+    <button class="pick presetBtn" data-preset="b">City on 11.1, ArcGIS Online hosts<small>Receive only, layers by reference, weekly sync, two small items still open. Score 89, ready to invite.</small></button>
+    <button class="pick presetBtn" data-preset="c">Old portal meets new portal<small>10.5 against 12.0, two-way edits, no certificate trust, no port 443. Score 36, not ready yet.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn">Clear all</button>
+
+  <h2>Who is collaborating</h2>
+  <div class="frow">
+    <div class="field">
+      <label for="ourSide"><b>Our side</b></label>
+      <select id="ourSide">
+        <option value="enterprise" selected>ArcGIS Enterprise</option>
+        <option value="online">ArcGIS Online</option>
+      </select>
+      <p class="hint">The organisation you are planning for.</p>
+    </div>
+    <div class="field">
+      <label for="ourVersion"><b>Our version</b></label>
+      <select id="ourVersion">
+        <option value="10.5">10.5</option>
+        <option value="10.5.1">10.5.1</option>
+        <option value="10.6">10.6</option>
+        <option value="10.6.1">10.6.1</option>
+        <option value="10.7">10.7</option>
+        <option value="10.7.1">10.7.1</option>
+        <option value="10.8">10.8</option>
+        <option value="10.8.1">10.8.1</option>
+        <option value="10.9">10.9</option>
+        <option value="10.9.1">10.9.1</option>
+        <option value="11.0">11.0</option>
+        <option value="11.1">11.1</option>
+        <option value="11.2">11.2</option>
+        <option value="11.3" selected>11.3</option>
+        <option value="11.4">11.4</option>
+        <option value="11.5">11.5</option>
+        <option value="12.0">12.0</option>
+        <option value="12.1">12.1</option>
+      </select>
+      <p class="hint">ArcGIS Online is always current, so it has no version to pick.</p>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="field">
+      <label for="theirSide"><b>Their side</b></label>
+      <select id="theirSide">
+        <option value="enterprise" selected>ArcGIS Enterprise</option>
+        <option value="online">ArcGIS Online</option>
+      </select>
+      <p class="hint">The other participating organisation.</p>
+    </div>
+    <div class="field">
+      <label for="theirVersion"><b>Their version</b></label>
+      <select id="theirVersion">
+        <option value="10.5">10.5</option>
+        <option value="10.5.1">10.5.1</option>
+        <option value="10.6">10.6</option>
+        <option value="10.6.1">10.6.1</option>
+        <option value="10.7">10.7</option>
+        <option value="10.7.1">10.7.1</option>
+        <option value="10.8">10.8</option>
+        <option value="10.8.1">10.8.1</option>
+        <option value="10.9">10.9</option>
+        <option value="10.9.1">10.9.1</option>
+        <option value="11.0">11.0</option>
+        <option value="11.1">11.1</option>
+        <option value="11.2">11.2</option>
+        <option value="11.3" selected>11.3</option>
+        <option value="11.4">11.4</option>
+        <option value="11.5">11.5</option>
+        <option value="12.0">12.0</option>
+        <option value="12.1">12.1</option>
+      </select>
+      <p class="hint">Enterprise to Enterprise needs 10.5 or later. With ArcGIS Online, Enterprise needs 10.5.1 or later.</p>
+    </div>
+  </div>
+
+  <h2>Direction and edits</h2>
+  <div class="frow">
+    <div class="field">
+      <label for="direction"><b>Which way does content flow</b></label>
+      <select id="direction">
+        <option value="send">We send only</option>
+        <option value="receive">We receive only</option>
+        <option value="both" selected>Send and receive</option>
+      </select>
+      <p class="hint">The access mode is set per workspace, so one workspace can send while another receives.</p>
+    </div>
+    <div class="field">
+      <label for="freshness"><b>How fresh must the copies be</b></label>
+      <select id="freshness">
+        <option value="live">Live, edits show at once</option>
+        <option value="hourly">Every hour</option>
+        <option value="daily" selected>Every day</option>
+        <option value="weekly">Every week</option>
+      </select>
+      <p class="hint">Layers shared by reference are live whatever you pick. Copies refresh on the workspace sync schedule.</p>
+    </div>
+  </div>
+  <label class="checkrow"><input type="checkbox" id="twoWayEdits" checked> <span>Edits must flow both ways<small>Two-way edits need the layers shared as copies, with sync turned on, and a named owner for edit conflicts.</small></span></label>
+
+  <h2>What will you share</h2>
+  <p class="secnote">Count what each side will put into the collaboration groups. Leave a count at zero if that type is not shared.</p>
+  <div class="frow">
+    <div class="field">
+      <label for="flCount"><b>Hosted feature layers</b></label>
+      <input type="number" id="flCount" min="0" value="0">
+      <p class="hint">The layers whose data travels with the collaboration.</p>
+    </div>
+    <div class="field">
+      <label for="flMode"><b>Feature layers travel as</b></label>
+      <select id="flMode">
+        <option value="copies" selected>Copies</option>
+        <option value="references">References</option>
+      </select>
+      <p class="hint">Copies need both Enterprise sides on 10.6 or later. At 10.5 or 10.5.1, layers travel by reference only.</p>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="field">
+      <label for="mapCount"><b>Web maps</b></label>
+      <input type="number" id="mapCount" min="0" value="0">
+      <p class="hint">Maps always travel as one-way copies. Only the sender edits them.</p>
+    </div>
+    <div class="field">
+      <label for="sceneCount"><b>Scenes</b></label>
+      <input type="number" id="sceneCount" min="0" value="0">
+      <p class="hint">Scenes travel the same way as maps: one-way copies.</p>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="field">
+      <label for="appCount"><b>Web apps</b></label>
+      <input type="number" id="appCount" min="0" value="0">
+      <p class="hint">Apps travel as one-way copies. ArcGIS Online cannot send web apps, only receive them.</p>
+    </div>
+    <div class="field">
+      <label for="fileCount"><b>Files</b></label>
+      <input type="number" id="fileCount" min="0" value="0">
+      <p class="hint">Documents and source data travel as copies. Share the source data for any map you share.</p>
+    </div>
+  </div>
+
+  <h2>Trust, network, and readiness</h2>
+  <p class="secnote">Tick what is already true. Each one is a gate: the invite cannot go out until the trust and network items are true.</p>
+  <label class="checkrow"><input type="checkbox" id="chkCert"> <span>Certificates are trusted both ways<small>Each side trusts the certificate the other side uses, or both use a public CA certificate.</small></span></label>
+  <label class="checkrow"><input type="checkbox" id="chkPort"> <span>Port 443 is open between the networks<small>Outbound 443 from each Portal to the other, needed when the two sides sit on separate networks.</small></span></label>
+  <label class="checkrow"><input type="checkbox" id="chkAdmin"> <span>Admin access on both sides<small>A named admin on each side, who can reach each other outside the portal.</small></span></label>
+  <label class="checkrow"><input type="checkbox" id="chkGroups"> <span>Groups are created and ready to link<small>The groups that will be linked to the workspace, with the members decided.</small></span></label>
+  <label class="checkrow"><input type="checkbox" id="chkPopups"> <span>Pop-ups are enabled for the invitation files<small>The invitation and the response download as files, so the browser must allow pop-ups on both portals.</small></span></label>
+  <label class="checkrow"><input type="checkbox" id="chkRules"> <span>Sharing rules are agreed in writing<small>Who sends, who receives, who owns two-way edits, and which groups are in scope.</small></span></label>
+  <label class="checkrow"><input type="checkbox" id="chkPilot"> <span>A pilot workspace is agreed<small>One pilot group and one map to prove the setup before the production groups go in.</small></span></label>
+
+  <button class="runbtn" id="runBtn">Plan my collaboration</button>
+
+  <div id="results">
+    <div class="scorecard">
+      <div class="big"><span id="scoreOut">0</span><small>/100</small></div>
+      <div class="verdict" id="verdictOut"></div>
+      <p class="scoreline" id="scoreLine"></p>
+      <p class="capnote" id="capNote" style="display:none"></p>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="numbers">
+      <h3>How the content travels</h3>
+      <table class="numtable"><tbody id="contentTable"></tbody></table>
+    </div>
+    <div class="numbers">
+      <h3>Sync and hosting</h3>
+      <table class="numtable"><tbody id="syncTable"></tbody></table>
+    </div>
+    <div class="gaplist">
+      <h3>Gaps to close, in order</h3>
+      <div id="gapList"></div>
+    </div>
+    <div class="phases">
+      <h3>The plan, in four phases</h3>
+      <div id="phaseList"></div>
+    </div>
+    <div class="steps">
+      <h3>Setup steps, in order</h3>
+      <div id="stepList"></div>
+    </div>
+    <div class="checklist">
+      <h3>Checklist: prove it before the invite goes out</h3>
+      <div id="checkList"></div>
+    </div>
+    <div class="actions">
+      <button class="actbtn primary" id="printBtn">Print the plan</button>
+      <button class="actbtn" id="copyBtn">Copy the verdict</button>
+    </div>
+    <div class="sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>Esri, Create a distributed collaboration, Portal for ArcGIS 11.3: <a href="https://enterprise.arcgis.com/en/portal/11.3/administer/linux/create-a-collaboration.htm" target="_blank" rel="noopener">enterprise.arcgis.com</a></li>
+        <li>Esri, Collaborate with earlier releases of ArcGIS Enterprise, 12.0: <a href="https://enterprise.arcgis.com/en/portal/12.0/administer/windows/collaborate-with-earlier-releases-of-arcgis-enterprise.htm" target="_blank" rel="noopener">enterprise.arcgis.com</a></li>
+        <li>Esri, Share content with collaboration groups, ArcGIS Online: <a href="https://doc.arcgis.com/en/arcgis-online/share-maps/share-content-with-collaboration-participants.htm" target="_blank" rel="noopener">doc.arcgis.com</a></li>
+        <li>Same portfolio: ArcGIS Enterprise Content Promotion Planner, ArcGIS Enterprise User Type Licence Planner, Esri COTS App Showcase.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+<footer>
+  <p class="cta">Bring the two versions, the direction, and the score, and Janaki will plan the collaboration with you.</p>
+  <p class="fine">Email <a href="mailto:gjanaki360@gmail.com?subject=Portal%20collaboration%20plan">gjanaki360@gmail.com</a> or <a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">connect on LinkedIn</a>. Built by Janaki Gattu, Enterprise GIS Consultant. <a href="../../index.html">Back to the portfolio</a>.</p>
+</footer>
+</div>
+<script>
+var VERSION_ORDER = {"10.5":100500,"10.5.1":100501,"10.6":100600,"10.6.1":100601,"10.7":100700,"10.7.1":100701,"10.8":100800,"10.8.1":100801,"10.9":100900,"10.9.1":100901,"11.0":110000,"11.1":110100,"11.2":110200,"11.3":110300,"11.4":110400,"11.5":110500,"12.0":120000,"12.1":120100};
+var VERSION_LABELS = ["10.5","10.5.1","10.6","10.6.1","10.7","10.7.1","10.8","10.8.1","10.9","10.9.1","11.0","11.1","11.2","11.3","11.4","11.5","12.0","12.1"];
+function versionNum(side, version){
+  if (side === "online") return 999999;
+  return VERSION_ORDER[version] || 0;
+}
+function versionLabel(side, version){
+  if (side === "online") return "ArcGIS Online (always current)";
+  return version;
+}
+function compute(inp){
+  var ourV = versionNum(inp.ourSide, inp.ourVersion);
+  var theirV = versionNum(inp.theirSide, inp.theirVersion);
+  var agolInvolved = inp.ourSide === "online" || inp.theirSide === "online";
+  var minVersion = agolInvolved ? 100501 : 100500;
+  var blocked = false;
+  var blockReason = "";
+  if (ourV < minVersion || theirV < minVersion){
+    blocked = true;
+    blockReason = agolInvolved ? "Enterprise needs 10.5.1 or later to collaborate with ArcGIS Online." : "Enterprise to Enterprise needs 10.5 or later on both sides.";
+  }
+  var lowest = Math.min(ourV, theirV);
+  var copiesSupported = lowest >= 100600;
+  var host = agolInvolved ? "ArcGIS Online hosts this collaboration." : "Your organisation hosts this collaboration.";
+  var hostNote = agolInvolved ? "An Enterprise organisation can only collaborate with one ArcGIS Online organisation at a time." : "The guest joins your workspace.";
+  var gaps = [];
+  function addGap(title, fix, days){
+    gaps.push({title: title, fix: fix, days: days});
+  }
+  var vPoints = 0;
+  if (!blocked){
+    var same = (ourV === theirV) || agolInvolved;
+    var apart = 0;
+    if (inp.ourSide === "enterprise" && inp.theirSide === "enterprise"){
+      apart = Math.abs(VERSION_LABELS.indexOf(inp.ourVersion) - VERSION_LABELS.indexOf(inp.theirVersion));
+    }
+    if (same) vPoints += 15;
+    else if (apart === 1) vPoints += 10;
+    else vPoints += 5;
+    if (lowest >= 110000) vPoints += 10;
+    else if (agolInvolved) vPoints += 5;
+  }
+  if (blocked) addGap("One side is below the minimum version", "Upgrade the older side to " + (agolInvolved ? "10.5.1 or later" : "10.5 or later") + " before the invite goes out.", 5.0);
+  else if (inp.ourSide === "enterprise" && inp.theirSide === "enterprise" && Math.abs(VERSION_LABELS.indexOf(inp.ourVersion) - VERSION_LABELS.indexOf(inp.theirVersion)) > 1) addGap("Versions are more than one release apart", "Upgrade the older side, or accept that the collaboration only gets the older side's features.", 5.0);
+  var dPoints = 0;
+  if (inp.direction === "both") dPoints = copiesSupported ? 15 : 8;
+  else dPoints = 12;
+  if (inp.direction === "both" && inp.twoWayEdits && inp.flCount > 0 && inp.flMode === "references") addGap("Two-way edits need copies, not references", "References are live to read, but only the owning organisation edits them. Share the layers as copies with sync turned on, or drop the two-way edits.", 1.0);
+  if (inp.twoWayEdits && inp.direction !== "both") addGap("Two-way edits need send and receive", "Change the direction to send and receive, or drop the two-way edits.", 1.0);
+  var contentProblems = 0;
+  var hasContent = inp.flCount > 0 || inp.mapCount > 0 || inp.sceneCount > 0 || inp.appCount > 0 || inp.fileCount > 0;
+  if (!hasContent){
+    addGap("Nothing chosen to share", "Count the layers, maps, apps, and files each side will share.", 0.5);
+  } else {
+    if (inp.flCount > 0 && inp.flMode === "copies" && !copiesSupported){
+      contentProblems++;
+      addGap("Feature layer copies are not available at this version", "Upgrade the older side to 10.6 or later, or share the layers by reference.", 1.0);
+    }
+    if (inp.appCount > 0 && inp.ourSide === "online"){
+      contentProblems++;
+      addGap("ArcGIS Online cannot send web apps", "Send the apps from the Enterprise side, or share the maps and let each side build its own app.", 1.0);
+    }
+    if (inp.appCount > 0 && inp.ourSide === "enterprise" && inp.theirSide === "enterprise" && theirV < ourV){
+      contentProblems++;
+      addGap("Web apps need a recipient on the same version or later", "Upgrade the recipient side, or rebuild the app on the recipient side.", 1.0);
+    }
+  }
+  var cPoints = hasContent ? Math.max(0, 20 - 5 * contentProblems) : 0;
+  var tPoints = 0;
+  if (inp.chkCert) tPoints += 10; else addGap("Certificates are not trusted both ways", "Use a public CA certificate, or exchange and trust each other's certificates.", 1.0);
+  if (inp.chkPort) tPoints += 10; else addGap("Port 443 is not open between the networks", "Ask the network team to open outbound 443 from each Portal to the other.", 0.5);
+  var checkCount = 0;
+  if (inp.chkAdmin) checkCount++; else addGap("No admin access on both sides", "Name an admin on each side and put them in touch before the invite goes out.", 0.5);
+  if (inp.chkGroups) checkCount++; else addGap("No groups ready to link to the workspace", "Create the groups and decide who belongs in each one.", 0.5);
+  if (inp.chkPopups) checkCount++; else addGap("Pop-ups are blocked", "Allow pop-ups for both portals so the invitation files can download.", 0.5);
+  if (inp.chkRules) checkCount++; else addGap("Sharing rules are not agreed", "Write down who sends, who receives, and who owns two-way edits.", 0.5);
+  if (inp.chkPilot) checkCount++; else addGap("No pilot workspace agreed", "Agree one pilot group and one map to prove the setup before the production groups.", 0.5);
+  var rPoints = checkCount * 4;
+  var score = vPoints + dPoints + cPoints + tPoints + rPoints;
+  var verdict = "";
+  var verdictClass = "";
+  if (blocked){ verdict = "Blocked: fix the version first"; verdictClass = "bad"; }
+  else if (score >= 75){ verdict = "Ready to invite"; verdictClass = "good"; }
+  else if (score >= 50){ verdict = "Fix the trust first"; verdictClass = "warn"; }
+  else { verdict = "Not ready yet"; verdictClass = "bad"; }
+  var gapDays = 0;
+  gaps.forEach(function(g){ gapDays += g.days; });
+  var effort = 1.0 + gapDays;
+  var phases = phaseSplit(effort);
+  var contentRows = buildContentRows(inp, copiesSupported);
+  var syncRows = buildSyncRows(inp, host, hostNote);
+  return {
+    score: score, verdict: verdict, verdictClass: verdictClass, blocked: blocked, blockReason: blockReason,
+    parts: [
+      {label: "Versions", points: vPoints, max: 25},
+      {label: "Direction", points: dPoints, max: 15},
+      {label: "Content fit", points: cPoints, max: 20},
+      {label: "Trust and network", points: tPoints, max: 20},
+      {label: "Readiness checks", points: rPoints, max: 20}
+    ],
+    gaps: gaps, effort: effort, phases: phases, contentRows: contentRows, syncRows: syncRows,
+    host: host, hostNote: hostNote, copiesSupported: copiesSupported, lowest: lowest,
+    ourLabel: versionLabel(inp.ourSide, inp.ourVersion), theirLabel: versionLabel(inp.theirSide, inp.theirVersion)
+  };
+}
+function phaseSplit(effort){
+  var shares = [0.25, 0.25, 0.35, 0.15];
+  var names = ["Trust and network", "Versions and content", "Build the collaboration", "Pilot and go live"];
+  var descs = [
+    "Certificates trusted both ways and port 443 open between the networks.",
+    "Versions confirmed, content rules settled, copies or references chosen per layer.",
+    "Create the collaboration and workspace, link the groups, send the invite, import the response.",
+    "One pilot group and one map through the sync, then the production groups."
+  ];
+  var days = shares.map(function(s){ return Math.round(effort * s * 10) / 10; });
+  var sum = 0;
+  days.forEach(function(d){ sum += d; });
+  var residual = Math.round((effort - sum) * 10) / 10;
+  var largest = 0;
+  days.forEach(function(d, i){ if (d > days[largest]) largest = i; });
+  days[largest] = Math.round((days[largest] + residual) * 10) / 10;
+  return days.map(function(d, i){ return {t: "Phase " + (i + 1) + ": " + names[i] + " (" + d.toFixed(1) + " days)", p: descs[i]}; });
+}
+function buildContentRows(inp, copiesSupported){
+  var rows = [];
+  if (inp.flCount > 0){
+    if (inp.flMode === "copies"){
+      rows.push(["Hosted feature layers (" + inp.flCount + ")", copiesSupported ? "Copies, edits sync on the schedule" : "References instead, copies need 10.6 or later"]);
+    } else {
+      rows.push(["Hosted feature layers (" + inp.flCount + ")", "References, live, edits show at once"]);
+    }
+  }
+  if (inp.mapCount > 0) rows.push(["Web maps (" + inp.mapCount + ")", "One-way copies, only the sender edits them"]);
+  if (inp.sceneCount > 0) rows.push(["Scenes (" + inp.sceneCount + ")", "One-way copies, only the sender edits them"]);
+  if (inp.appCount > 0){
+    if (inp.ourSide === "online") rows.push(["Web apps (" + inp.appCount + ")", "Cannot send, ArcGIS Online cannot send web apps"]);
+    else if (inp.theirSide === "enterprise" && inp.ourSide === "enterprise" && versionNum(inp.theirSide, inp.theirVersion) < versionNum(inp.ourSide, inp.ourVersion)) rows.push(["Web apps (" + inp.appCount + ")", "Cannot send, recipient must be on the same version or later"]);
+    else rows.push(["Web apps (" + inp.appCount + ")", "One-way copies, only the sender edits them"]);
+  }
+  if (inp.fileCount > 0) rows.push(["Files (" + inp.fileCount + ")", "Copies, the file travels with the item"]);
+  if (rows.length === 0) rows.push(["Nothing selected", "Choose at least one item type to share"]);
+  return rows;
+}
+function buildSyncRows(inp, host, hostNote){
+  var rows = [];
+  rows.push(["Host", host + " " + hostNote]);
+  if (inp.freshness === "live") rows.push(["Sync", "Layers shared by reference are live the moment the source edits. Anything shared as a copy still refreshes on the workspace sync schedule, so agree one anyway."]);
+  else if (inp.freshness === "hourly") rows.push(["Sync", "Copies refresh every hour. Item and metadata edits flow from sender to receiver on that schedule. References stay live whatever the schedule says."]);
+  else if (inp.freshness === "daily") rows.push(["Sync", "Copies refresh every day. Item and metadata edits flow from sender to receiver on that schedule. References stay live whatever the schedule says."]);
+  else rows.push(["Sync", "Copies refresh every week. Item and metadata edits flow from sender to receiver on that schedule. References stay live whatever the schedule says."]);
+  if (inp.twoWayEdits && inp.direction === "both") rows.push(["Two-way edits", "Edits sync both ways on the same schedule. Name one person to own edit conflicts before the first sync."]);
+  rows.push(["Direction", inp.direction === "both" ? "Send and receive" : (inp.direction === "send" ? "We send only" : "We receive only")]);
+  return rows;
+}
+var PRESETS = {
+  a: {ourSide:"enterprise", ourVersion:"11.3", theirSide:"enterprise", theirVersion:"11.3", direction:"both", twoWayEdits:true, flCount:6, flMode:"copies", mapCount:4, sceneCount:0, appCount:2, fileCount:3, freshness:"daily", chkCert:true, chkPort:true, chkAdmin:true, chkGroups:true, chkPopups:true, chkRules:true, chkPilot:true},
+  b: {ourSide:"enterprise", ourVersion:"11.1", theirSide:"online", theirVersion:"11.3", direction:"receive", twoWayEdits:false, flCount:5, flMode:"references", mapCount:3, sceneCount:0, appCount:0, fileCount:0, freshness:"weekly", chkCert:true, chkPort:true, chkAdmin:true, chkGroups:true, chkPopups:false, chkRules:true, chkPilot:false},
+  c: {ourSide:"enterprise", ourVersion:"10.5", theirSide:"enterprise", theirVersion:"12.0", direction:"both", twoWayEdits:true, flCount:8, flMode:"copies", mapCount:2, sceneCount:0, appCount:3, fileCount:0, freshness:"hourly", chkCert:false, chkPort:false, chkAdmin:true, chkGroups:false, chkPopups:true, chkRules:false, chkPilot:false}
+};
+var CHECKLIST = [
+  "Confirm both versions meet the minimum for this shape.",
+  "Decide who hosts, and name an admin on each side.",
+  "Trust each other's certificates, or use a public CA.",
+  "Open port 443 between the two networks.",
+  "Create the groups and link them to the workspace.",
+  "Choose copies or references for every feature layer.",
+  "Share the source data for any map you share.",
+  "Allow pop-ups so the invitation files can download.",
+  "Run a pilot workspace with one group before the production groups.",
+  "Agree the sync schedule and who owns two-way edit conflicts."
+];
+var SETUP_STEPS = [
+  {t: "Step 1, host: verify the prerequisites", p: "Versions, certificates, port 443, and admin access on both sides. The invite cannot go out until these are true."},
+  {t: "Step 2, host: create the collaboration and a workspace", p: "The organisation that creates the collaboration is the host. Each workspace holds one set of groups."},
+  {t: "Step 3, host: link a group to the workspace", p: "Set the access mode for the group: send, receive, or send and receive. It can differ per workspace."},
+  {t: "Step 4, host: invite the guest", p: "The guest URL must be HTTPS. The invitation downloads as a file, so pop-ups must be allowed."},
+  {t: "Step 5, guest: accept the invitation", p: "The guest accepts and sends back a response file."},
+  {t: "Step 6, host: import the invitation response", p: "Importing the response completes the trust between the two organisations."},
+  {t: "Step 7, guest: join the workspace", p: "The guest joins the workspace the host created, and the linked groups become collaboration groups."},
+  {t: "Step 8, both sides: share content to the groups", p: "Received content lands in a folder named after the collaboration, under the participating admin's folder. Check what arrived before sharing more."}
+];
+function el(id){ return document.getElementById(id); }
+function num(id){ var v = parseFloat(el(id).value); return isNaN(v) ? 0 : v; }
+function readInputs(){
+  return {
+    ourSide: el("ourSide").value, ourVersion: el("ourVersion").value,
+    theirSide: el("theirSide").value, theirVersion: el("theirVersion").value,
+    direction: el("direction").value, twoWayEdits: el("twoWayEdits").checked,
+    flCount: num("flCount"), flMode: el("flMode").value,
+    mapCount: num("mapCount"), sceneCount: num("sceneCount"),
+    appCount: num("appCount"), fileCount: num("fileCount"),
+    freshness: el("freshness").value,
+    chkCert: el("chkCert").checked, chkPort: el("chkPort").checked,
+    chkAdmin: el("chkAdmin").checked, chkGroups: el("chkGroups").checked,
+    chkPopups: el("chkPopups").checked, chkRules: el("chkRules").checked,
+    chkPilot: el("chkPilot").checked
+  };
+}
+function render(){
+  var inp = readInputs();
+  var r = compute(inp);
+  el("scoreOut").textContent = r.score;
+  var v = el("verdictOut");
+  v.textContent = r.verdict;
+  v.className = "verdict " + r.verdictClass;
+  el("scoreLine").innerHTML = "Our side <b>" + r.ourLabel + "</b>, their side <b>" + r.theirLabel + "</b>. " + r.gaps.length + " gap" + (r.gaps.length === 1 ? "" : "s") + " to close, about <b>" + r.effort.toFixed(1) + " person-days</b> (" + (r.effort / 5).toFixed(1) + " weeks for one person, " + (r.effort / 10).toFixed(1) + " weeks for a team of two).";
+  var cap = el("capNote");
+  if (r.blocked){
+    cap.style.display = "block";
+    cap.textContent = "Blocked: " + r.blockReason;
+  } else {
+    cap.style.display = "none";
+    cap.textContent = "";
+  }
+  el("bars").innerHTML = r.parts.map(function(p){
+    var cls = p.points >= p.max * 0.75 ? "" : (p.points >= p.max * 0.5 ? "mid" : "low");
+    return '<div class="barrow"><span class="blabel">' + p.label + '</span><div class="bartrack"><div class="barfill ' + cls + '" style="width:' + Math.round(p.points / p.max * 100) + '%"></div></div><span class="barval">' + p.points + "/" + p.max + '</span></div>';
+  }).join("");
+  el("contentTable").innerHTML = r.contentRows.map(function(row){ return "<tr><td>" + row[0] + "</td><td>" + row[1] + "</td></tr>"; }).join("");
+  el("syncTable").innerHTML = r.syncRows.map(function(row){ return "<tr><td>" + row[0] + "</td><td>" + row[1] + "</td></tr>"; }).join("");
+  var gl = el("gapList");
+  if (r.gaps.length === 0){
+    gl.innerHTML = '<div class="gap none"><b>No gaps to close.</b><div class="fix">The versions line up, the trust is in place, and the content can travel. Send the invite.</div></div>';
+  } else {
+    gl.innerHTML = r.gaps.map(function(g){
+      return '<div class="gap"><b>' + g.title + ' (' + g.days.toFixed(1) + ' days)</b><div class="fix">' + g.fix + '</div></div>';
+    }).join("");
+  }
+  el("phaseList").innerHTML = r.phases.map(function(p){
+    return '<div class="phase"><b>' + p.t + '</b><p>' + p.p + '</p></div>';
+  }).join("");
+  el("stepList").innerHTML = SETUP_STEPS.map(function(s){
+    return '<div class="step"><b>' + s.t + '</b><p>' + s.p + '</p></div>';
+  }).join("");
+  el("checkList").innerHTML = CHECKLIST.map(function(c){
+    return '<label><input type="checkbox"> ' + c + '</label>';
+  }).join("");
+  el("results").classList.add("show");
+}
+function applyPreset(key){
+  var p = PRESETS[key];
+  if (!p) return;
+  Object.keys(p).forEach(function(k){
+    var f = el(k);
+    if (!f) return;
+    if (f.type === "checkbox") f.checked = p[k];
+    else f.value = p[k];
+  });
+  document.querySelectorAll(".presetBtn").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-preset") === key); });
+  render();
+}
+if (typeof document !== "undefined"){
+  document.querySelectorAll(".presetBtn").forEach(function(b){
+    b.addEventListener("click", function(){ applyPreset(b.getAttribute("data-preset")); });
+  });
+  el("runBtn").addEventListener("click", render);
+  el("clearBtn").addEventListener("click", function(){
+    ["flCount","mapCount","sceneCount","appCount","fileCount"].forEach(function(id){ el(id).value = 0; });
+    ["chkCert","chkPort","chkAdmin","chkGroups","chkPopups","chkRules","chkPilot"].forEach(function(id){ el(id).checked = false; });
+    el("twoWayEdits").checked = false;
+    document.querySelectorAll(".presetBtn").forEach(function(b){ b.classList.remove("active"); });
+    render();
+  });
+  el("printBtn").addEventListener("click", function(){ window.print(); });
+  el("copyBtn").addEventListener("click", function(){
+    var inp = readInputs();
+    var r = compute(inp);
+    var text = "Portal collaboration plan: " + r.ourLabel + " with " + r.theirLabel + " scored " + r.score + "/100, verdict " + r.verdict + ".";
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text); }
+  });
+  ["ourSide","theirSide"].forEach(function(sideId){
+    el(sideId).addEventListener("change", function(){
+      var verId = sideId === "ourSide" ? "ourVersion" : "theirVersion";
+      el(verId).disabled = el(sideId).value === "online";
+    });
+  });
+  render();
+}
+if (typeof module !== "undefined" && module.exports){
+  module.exports = {compute: compute, PRESETS: PRESETS, render: render, readInputs: readInputs, phaseSplit: phaseSplit, buildContentRows: buildContentRows, buildSyncRows: buildSyncRows, CHECKLIST: CHECKLIST, SETUP_STEPS: SETUP_STEPS};
+}
+</script>
+</body>
+</html>
