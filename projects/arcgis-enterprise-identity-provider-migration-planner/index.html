@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Identity Provider Migration Planner: move sign-in to your IdP without locking anyone out, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Identity Provider Migration Planner by Janaki Gattu. Move Portal sign-in from built-in accounts to SAML or OpenID Connect and get a readiness score, the protocol choice, the group mapping, and a cutover plan with a rollback. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input[type="number"]{width:160px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem;margin-top:6px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:8px}
+  .checks{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 18px;margin-top:12px}
+  .checks label{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;color:var(--muted)}
+  .checks label:last-child{border-bottom:none}
+  .checks input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checks label b{color:#d4d4d4}
+  .checks label.done{color:var(--text)}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .card ol{margin:10px 0 0 20px;color:var(--muted)}
+  .card ol li{margin-bottom:6px}
+  .card ol li b{color:#d4d4d4}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.field,.checks,.runbtn,.printbtn,.clearbtn,.howto,footer .cta{display:none}
+    .card,.scorecard{border:1px solid #999;background:#fff}
+    .card p,.scorecard p{color:#333}
+    a{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="https://janakigattu.github.io/">&larr; Janaki Gattu, Enterprise GIS Consultant</a>
+    <p class="eyebrow">Working migration planner</p>
+    <h1>ArcGIS Enterprise Identity Provider Migration Planner</h1>
+    <p class="lede">Your staff already have a login. Move Portal sign-in to it, and one missed step locks the whole organisation out. Say where sign-in stands today and what is ready, and get a readiness score, the SAML or OpenID Connect choice, the group mapping, and a cutover plan with a rollback.</p>
+    <div class="honest"><b>Runs entirely in your browser.</b> Nothing you enter is sent or stored anywhere. The protocol facts come from Esri documentation, linked below. The score weights, the verdict bands, and the effort estimates are planning rules from practice, not Esri numbers.</div>
+  </header>
+
+  <main>
+    <h2>1. Try a sample move, or describe your own</h2>
+    <p class="secnote">The three samples are the three moves that come up most: a county that has everything ready, a city mid-move, and a department still on built-in accounts. Pick one to see how the plan reads, then change it to match your organisation.</p>
+    <div class="pickrow presets">
+      <button class="pick" type="button" data-sample="county">County, Entra ID, SAML<small>120 members, the IdP administrator engaged, groups mapped, pilot group and rollback both ready.</small></button>
+      <button class="pick" type="button" data-sample="city">City, Okta, OpenID Connect<small>45 members, the IdP side ready, groups mapped, but no pilot group and no rollback plan yet.</small></button>
+      <button class="pick" type="button" data-sample="dept">Department, built-in accounts only<small>300 members, no IdP administrator engaged, no protocol picked, nothing mapped.</small></button>
+    </div>
+
+    <h2>2. Where sign-in stands today</h2>
+    <p class="secnote">This is context for the plan. It does not change the score, because the score measures what is ready, not where you started.</p>
+    <p class="secnote"><b>Current sign-in</b></p>
+    <div class="pickrow" id="currentrow">
+      <button class="pick" type="button" data-current="builtin">Built-in accounts only<small>Everyone signs in with a Portal username and password.</small></button>
+      <button class="pick" type="button" data-current="mixed">Mixed<small>Some members use built-in accounts, some use enterprise logins.</small></button>
+      <button class="pick" type="button" data-current="saml">Already on SAML<small>Portal already federates with a SAML identity provider.</small></button>
+      <button class="pick" type="button" data-current="oidc">Already on OpenID Connect<small>Portal already signs in through an OpenID Connect provider.</small></button>
+    </div>
+    <p class="secnote" style="margin-top:18px"><b>Target protocol</b></p>
+    <div class="pickrow" id="protocolrow">
+      <button class="pick" type="button" data-protocol="saml">SAML 2.0<small>Browser-mediated sign-in, certificates to renew, IdP-initiated login and more than one IdP supported.</small></button>
+      <button class="pick" type="button" data-protocol="oidc">OpenID Connect<small>Portal calls the IdP directly, keys rotate through JWKS, one provider per organisation.</small></button>
+      <button class="pick" type="button" data-protocol="undecided">Not decided yet<small>Pick this if the protocol is still an open question.</small></button>
+    </div>
+    <p class="secnote" style="margin-top:18px"><b>Identity provider</b></p>
+    <div class="pickrow" id="idprow">
+      <button class="pick" type="button" data-idp="entra">Microsoft Entra ID</button>
+      <button class="pick" type="button" data-idp="okta">Okta</button>
+      <button class="pick" type="button" data-idp="google">Google</button>
+      <button class="pick" type="button" data-idp="adfs">AD FS</button>
+      <button class="pick" type="button" data-idp="other">Another IdP</button>
+    </div>
+
+    <h2>3. The IdP side and the protocol choice</h2>
+    <p class="secnote">The identity team owns the IdP. Nothing on the Portal side moves until they are in the room.</p>
+    <div class="checks" id="idpchecks">
+      <label><input type="checkbox" id="c-idpadmin"><span><b>The IdP administrator is engaged</b> (10 points). They hold the parameters Portal needs, and only they can change the IdP side.</span></label>
+      <label><input type="checkbox" id="c-protocolsupported"><span><b>The IdP supports the chosen protocol</b> (10 points). Most enterprise IdPs support both SAML and OpenID Connect, but confirm it for the version you run.</span></label>
+      <label><input type="checkbox" id="c-testusers"><span><b>Test users are named</b> (5 points). Five people across the groups, including one administrator, who will sign in first.</span></label>
+      <label><input type="checkbox" id="c-credential"><span><b>Certificate or secret handling is planned</b> (10 points). SAML certificates expire and must be re-imported by hand. OpenID Connect secrets rotate through the provider JWKS endpoint.</span></label>
+      <label><input type="checkbox" id="c-flow"><span><b>The login flow is agreed</b> (5 points). Service provider initiated or IdP initiated for SAML, and who opens the sign-in page first.</span></label>
+    </div>
+
+    <h2>4. The users and groups</h2>
+    <p class="secnote">Portal does not invent members. It takes the username, the email, and the group memberships the IdP sends, so the mapping is the migration.</p>
+    <div class="field">
+      <label for="members"><b>Members who will move</b></label>
+      <input type="number" id="members" min="0" step="1" value="0">
+      <p class="hint">Count everyone who signs in today, including service accounts. A number above zero earns the 5 points for knowing the size of the move.</p>
+    </div>
+    <div class="field">
+      <label for="groups"><b>Groups to map</b></label>
+      <input type="number" id="groups" min="0" step="1" value="0">
+      <p class="hint">The IdP groups that become Portal groups. If the count is zero, there is nothing to map yet.</p>
+    </div>
+    <div class="checks" id="userchecks">
+      <label><input type="checkbox" id="c-groups"><span><b>IdP groups are mapped to Portal groups</b> (10 points). Each IdP group has a named Portal group, a role, and a user type.</span></label>
+      <label><input type="checkbox" id="c-defaults"><span><b>New member defaults are set</b> (5 points). Default user type and role are set before anyone joins automatically, so the first sign-in lands in the right place.</span></label>
+      <label><input type="checkbox" id="c-suffix"><span><b>Usernames matched, or no ArcGIS Online organisation</b> (5 points). If the same IdP serves ArcGIS Online, set defaultIDPUsernameSuffix to match the short name, so one person has one username in both.</span></label>
+    </div>
+
+    <h2>5. Cutover safety</h2>
+    <p class="secnote">The two rules that keep a bad cutover recoverable: keep a way back in, and move one group before you move everyone.</p>
+    <div class="checks" id="safetychecks">
+      <label><input type="checkbox" id="c-admin"><span><b>One built-in administrator account is kept</b> (10 points). If enterprise logins fail and the built-in sign-in is disabled, you cannot get into Portal until it is re-enabled. Keep the spare key.</span></label>
+      <label><input type="checkbox" id="c-pilot"><span><b>One pilot group cuts over first</b> (10 points). A small group signs in through the IdP, uses the maps, and proves the mapping before the rest follow.</span></label>
+      <label><input type="checkbox" id="c-rollback"><span><b>The rollback steps are written down</b> (10 points). What to switch off, in what order, and who does it, so a failed cutover is a ten-minute fix, not a day of guessing.</span></label>
+    </div>
+
+    <button class="runbtn" type="button" id="runbtn">Plan my migration</button>
+    <button class="printbtn" type="button" id="printbtn">Print the plan</button>
+    <button class="clearbtn" type="button" id="clearbtn">Clear all</button>
+    <p class="msg" id="msg" aria-live="polite"></p>
+
+    <div id="results"></div>
+
+    <h2>6. SAML or OpenID Connect, side by side</h2>
+    <p class="secnote">Esri supports both. The differences are architectural, not cosmetic, and they decide which one fits your network and your identity team.</p>
+    <table>
+      <tr><th>Question</th><th>SAML 2.0</th><th>OpenID Connect</th></tr>
+      <tr><td><b>Network path</b></td><td>Sign-in is mediated entirely by the user browser. Portal never calls the IdP directly.</td><td>Portal calls the IdP directly as part of the login flow, so the network path must allow it.</td></tr>
+      <tr><td><b>What expires</b></td><td>X.509 signing certificates. They expire and must be re-imported by hand.</td><td>Client secret or key pair. Key rotation is handled through the provider JWKS endpoint.</td></tr>
+      <tr><td><b>How sign-in starts</b></td><td>Service provider initiated and IdP initiated both work.</td><td>Service provider initiated. Sign-in starts at Portal.</td></tr>
+      <tr><td><b>More than one IdP</b></td><td>A federation of identity providers can serve one organisation.</td><td>One provider per organisation.</td></tr>
+      <tr><td><b>What the IdP must send</b></td><td>NameID is mandatory, plus email, given name, surname, and group memberships.</td><td>Identifier, email, and user profile attributes, through the scopes you register.</td></tr>
+      <tr><td><b>Built-in accounts</b></td><td colspan="2">Built-in sign-in is not offered from the login manager. Members using built-in accounts must reach Portal directly, and disabling it before the IdP works locks the organisation out.</td></tr>
+    </table>
+
+    <div class="howto">
+      <h3>The eight setup steps, in order</h3>
+      <ol>
+        <li><b>Get the IdP parameters.</b> Contact the IdP administrator first and collect what Portal will ask for: the metadata or the endpoints, the client ID and secret for OpenID Connect, or the certificate and NameID format for SAML.</li>
+        <li><b>Set the new member defaults.</b> In Organization, Settings, New member defaults, pick the default user type and role before anyone joins automatically.</li>
+        <li><b>Add the login.</b> In Organization, Settings, Security, Logins, add the SAML or OpenID Connect login, and choose whether members join automatically or are added by an administrator.</li>
+        <li><b>Map the user profile.</b> Confirm NameID, email, given name, surname, and group memberships arrive from the IdP, and set defaultIDPUsernameSuffix if the same IdP serves ArcGIS Online.</li>
+        <li><b>Test with the named test users.</b> Five people across the groups sign in through the IdP and open a map, a dashboard, and an item they own.</li>
+        <li><b>Cut the pilot group over.</b> One group moves, uses the system for a week, and reports what broke before the rest follow.</li>
+        <li><b>Keep the built-in administrator.</b> Do not disable built-in sign-in until the pilot has passed and the rollback steps have been tested.</li>
+        <li><b>Cut everyone over, then clean up.</b> Move the remaining members, retire the built-in accounts that are no longer needed, and write down the certificate or secret renewal date.</li>
+      </ol>
+    </div>
+
+    <div class="sources">
+      <p>Sources: Esri Architecture Center, Decision guide, Enterprise authentication with SAML or OIDC (<a href="https://architecture.arcgis.com/en/framework/architecture-practices/decision-guides/enterprise-authentication-saml-or-oidc.html">architecture.arcgis.com</a>); Esri documentation, Configure OpenID Connect logins, Portal for ArcGIS (<a href="https://enterprise.arcgis.com/en/portal/11.1/administer/linux/openid-connect-logins.htm">enterprise.arcgis.com</a>); Esri documentation, Configure a SAML-compliant identity provider with a portal. The identity angle of the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-security-hardening-review/">ArcGIS Enterprise Security Hardening Review</a>, the licence side in the <a href="https://janakigattu.github.io/projects/arcgis-user-type-licence-planner/">ArcGIS Enterprise User Type Licence Planner</a>, and the sharing side in the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-portal-collaboration-planner/">ArcGIS Enterprise Portal Collaboration Planner</a>. Score weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers, and nothing typed is sent or stored.</p>
+    </div>
+  </main>
+
+  <footer>
+    <h2>One login for the whole organisation. Keep the spare key.</h2>
+    <p>Email Janaki with the protocol you picked, the IdP, and the score, and she will tell you whether the move is a week of configuration or a project with a pilot: <b>gjanaki360@gmail.com</b></p>
+    <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Identity%20provider%20migration%20plan">Email Janaki the migration plan &rarr;</a>
+  </footer>
+</div>
+
+<script>
+var ITEMS = [
+  {id:"idpadmin", label:"Get the IdP administrator on the plan", fix:"Book the IdP administrator, agree the protocol, and collect the parameters Portal will ask for.", days:1.0, phase:1, points:10},
+  {id:"protocolsupported", label:"Confirm the IdP supports the chosen protocol", fix:"Ask the IdP administrator to confirm SAML 2.0 or OpenID Connect support for the version you run.", days:1.0, phase:1, points:10},
+  {id:"testusers", label:"Name five test users across the groups", fix:"Pick five people across the groups, including one administrator, who will sign in first.", days:0.5, phase:1, points:5},
+  {id:"protocolchosen", label:"Pick SAML or OpenID Connect before configuring anything", fix:"Choose the protocol with the IdP administrator, using the comparison table below, and record the reasons.", days:0.5, phase:1, points:5},
+  {id:"credential", label:"Plan the certificate renewal or the secret rotation", fix:"Write down who renews the SAML certificate or rotates the OpenID Connect secret, and the date it expires.", days:0.5, phase:1, points:10},
+  {id:"flow", label:"Agree the login flow with the IdP administrator", fix:"Agree service provider initiated or IdP initiated for SAML, and who opens the sign-in page first.", days:0.5, phase:1, points:5},
+  {id:"membercount", label:"Count the members who will move", fix:"Count everyone who signs in today, including service accounts, so the pilot and the cutover are sized right.", days:0.5, phase:2, points:5},
+  {id:"groups", label:"Map the IdP groups to Portal groups", fix:"List each IdP group with its Portal group, role, and user type, and get the identity team to confirm it.", days:1.0, phase:2, points:10},
+  {id:"defaults", label:"Set the new member defaults first", fix:"Set the default user type and role in Organization, Settings, New member defaults before anyone joins.", days:0.5, phase:2, points:5},
+  {id:"suffix", label:"Match the username suffix with ArcGIS Online", fix:"If the same IdP serves ArcGIS Online, set defaultIDPUsernameSuffix to the short name, or confirm there is no ArcGIS Online organisation.", days:0.5, phase:2, points:5},
+  {id:"admin", label:"Keep one built-in administrator account", fix:"Keep one built-in administrator with its password in the safe, and test that it signs in directly.", days:0.5, phase:4, points:10},
+  {id:"pilot", label:"Cut one pilot group over first", fix:"Pick one group, move it, and give it a week on the new sign-in before the rest follow.", days:0.5, phase:3, points:10},
+  {id:"rollback", label:"Write the rollback steps before the cutover", fix:"Write what to switch off, in what order, and who does it, then test the rollback with the pilot group.", days:1.0, phase:4, points:10}
+];
+
+var PHASES = [
+  {n:1, name:"Agree the identity", desc:"IdP administrator, protocol, and credential handling settled with the identity team."},
+  {n:2, name:"Map the users and groups", desc:"Every member counted, every group mapped, defaults set before anyone joins."},
+  {n:3, name:"Pilot with one group", desc:"One group signs in through the IdP and proves the mapping for a week."},
+  {n:4, name:"Cut over and clean up", desc:"Everyone moves, the built-in administrator stays, the rollback is tested, and the renewal date is written down."}
+];
+
+var CHECKLIST = [
+  "The IdP administrator is engaged and the parameters are in hand.",
+  "The protocol is picked, SAML or OpenID Connect, with the reasons recorded.",
+  "The certificate renewal or secret rotation owner and date are written down.",
+  "Every member is counted, including service accounts.",
+  "Every IdP group has a Portal group, a role, and a user type.",
+  "New member defaults are set before anyone joins automatically.",
+  "Usernames match ArcGIS Online, or there is no ArcGIS Online organisation.",
+  "Five test users across the groups have signed in and opened a map.",
+  "One pilot group has used the new sign-in for a week.",
+  "One built-in administrator account is kept, and the rollback steps are tested."
+];
+
+var SAMPLES = {
+  county: {current:"builtin", protocol:"saml", idp:"entra", members:120, groups:8, idpadmin:true, protocolsupported:true, testusers:true, credential:true, flow:true, membercount:true, groupsMapped:true, defaults:true, suffix:true, admin:true, pilot:true, rollback:true},
+  city: {current:"builtin", protocol:"oidc", idp:"okta", members:45, groups:6, idpadmin:true, protocolsupported:true, testusers:true, credential:true, flow:true, membercount:true, groupsMapped:true, defaults:true, suffix:true, admin:true, pilot:false, rollback:false},
+  dept: {current:"builtin", protocol:"undecided", idp:"other", members:0, groups:0, idpadmin:false, protocolsupported:false, testusers:false, credential:false, flow:false, membercount:false, groupsMapped:false, defaults:false, suffix:false, admin:false, pilot:false, rollback:false}
+};
+
+function escapeHtml(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function planMigration(state){
+  var score = 0;
+  var gaps = [];
+  function add(ok, itemId){
+    var item = null;
+    for (var i = 0; i < ITEMS.length; i++){ if (ITEMS[i].id === itemId){ item = ITEMS[i]; break; } }
+    if (ok){ score += item.points; }
+    else { gaps.push(item); }
+  }
+  add(state.idpadmin, "idpadmin");
+  add(state.protocolsupported, "protocolsupported");
+  add(state.testusers, "testusers");
+  add(state.protocol !== "undecided", "protocolchosen");
+  add(state.credential, "credential");
+  add(state.flow, "flow");
+  add(state.members > 0, "membercount");
+  add(state.groupsMapped, "groups");
+  add(state.defaults, "defaults");
+  add(state.suffix, "suffix");
+  add(state.admin, "admin");
+  add(state.pilot, "pilot");
+  add(state.rollback, "rollback");
+  var verdict = "";
+  var vclass = "";
+  var cap = "";
+  if (score >= 75){ verdict = "Ready to federate"; vclass = "green"; }
+  else if (score >= 50){ verdict = "Fix the identity gaps first"; vclass = "amber"; }
+  else { verdict = "Not ready yet"; vclass = "red"; }
+  if (!state.admin && score >= 50){
+    verdict = "Fix the identity gaps first";
+    vclass = "amber";
+    cap = "No built-in administrator is kept, so a failed enterprise login would lock the organisation out. The verdict is capped until the spare account is kept.";
+  }
+  if (!state.pilot && score >= 75){
+    verdict = "Fix the identity gaps first";
+    vclass = "amber";
+    cap = "No pilot group cuts over first, so the whole organisation would move on an unproven mapping. The verdict is capped until one group proves it.";
+  }
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = Math.round(effort * 10) / 10;
+  var phases = PHASES.map(function(p){
+    var days = 0;
+    gaps.forEach(function(g){ if (g.phase === p.n){ days += g.days; } });
+    days = Math.round(days * 10) / 10;
+    return {n:p.n, name:p.name, desc:p.desc, days:days};
+  });
+  return {
+    score: score,
+    verdict: verdict,
+    vclass: vclass,
+    cap: cap,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: Math.round(effort / 5 * 10) / 10,
+    weeksTwo: Math.round(effort / 10 * 10) / 10,
+    members: state.members,
+    groups: state.groups,
+    protocol: state.protocol,
+    idp: state.idp
+  };
+}
+
+function protocolLabel(p){
+  if (p === "saml") return "SAML 2.0";
+  if (p === "oidc") return "OpenID Connect";
+  return "Not decided yet";
+}
+
+function idpLabel(i){
+  if (i === "entra") return "Microsoft Entra ID";
+  if (i === "okta") return "Okta";
+  if (i === "google") return "Google";
+  if (i === "adfs") return "AD FS";
+  return "Another IdP";
+}
+
+function renderMigration(result){
+  var html = "";
+  html += '<div class="scorecard"><p><b>Readiness score: ' + result.score + ' out of 100.</b> ' + result.members + ' members, ' + result.groups + ' groups, ' + escapeHtml(protocolLabel(result.protocol)) + ' through ' + escapeHtml(idpLabel(result.idp)) + '.</p><p class="verdict ' + result.vclass + '">' + escapeHtml(result.verdict) + '</p>';
+  if (result.cap){ html += '<p><b>Cap applied:</b> ' + escapeHtml(result.cap) + '</p>'; }
+  if (result.gaps.length === 0){
+    html += '<p>No gaps. The identity team is engaged, the groups are mapped, the pilot group is ready, and the rollback is written. Federate on the plan below.</p>';
+  } else {
+    html += '<p>' + result.gaps.length + ' gaps to close, about ' + result.effort + ' person-days of work: ' + result.weeksOne + ' weeks for one person, ' + result.weeksTwo + ' weeks for a team of two. Close them in phase order, top of the list first.</p>';
+  }
+  html += '</div>';
+  if (result.gaps.length){
+    html += '<div class="card crit"><h3>Gaps to close</h3><table><tr><th>Gap</th><th>Fix</th><th>Effort</th></tr>';
+    result.gaps.forEach(function(g){
+      html += '<tr><td><b>' + escapeHtml(g.label) + '</b></td><td>' + escapeHtml(g.fix) + '</td><td>' + g.days + ' day' + (g.days === 1 ? '' : 's') + '</td></tr>';
+    });
+    html += '</table></div>';
+  }
+  html += '<div class="card gate"><h3>The plan, in four phases</h3><table><tr><th>Phase</th><th>What happens</th><th>Effort</th></tr>';
+  result.phases.forEach(function(p){
+    html += '<tr><td><b>' + p.n + '. ' + escapeHtml(p.name) + '</b></td><td>' + escapeHtml(p.desc) + '</td><td>' + p.days + ' day' + (p.days === 1 ? '' : 's') + '</td></tr>';
+  });
+  html += '</table><p style="margin-top:10px">Phase effort adds up to the ' + result.effort + ' person-days above. Allow about half a day of verification per phase on top of that, to test the sign-in and the mapping before the next phase starts.</p></div>';
+  html += '<div class="card"><h3>Checklist: ten items before the cutover</h3><ul class="checklist">';
+  CHECKLIST.forEach(function(item, idx){
+    html += '<li><input type="checkbox" id="chk' + idx + '"><label for="chk' + idx + '">' + escapeHtml(item) + '</label></li>';
+  });
+  html += '</ul></div>';
+  return html;
+}
+
+function readState(){
+  var protocol = "undecided";
+  var current = "builtin";
+  var idp = "other";
+  var p = document.querySelector("#protocolrow .pick.active");
+  if (p){ protocol = p.getAttribute("data-protocol"); }
+  var c = document.querySelector("#currentrow .pick.active");
+  if (c){ current = c.getAttribute("data-current"); }
+  var d = document.querySelector("#idprow .pick.active");
+  if (d){ idp = d.getAttribute("data-idp"); }
+  function chk(id){ var el = document.getElementById(id); return el ? el.checked : false; }
+  function num(id){ var el = document.getElementById(id); var v = el ? parseInt(el.value, 10) : 0; return isNaN(v) ? 0 : Math.max(0, v); }
+  return {
+    current: current, protocol: protocol, idp: idp,
+    members: num("members"), groups: num("groups"),
+    idpadmin: chk("c-idpadmin"), protocolsupported: chk("c-protocolsupported"), testusers: chk("c-testusers"),
+    credential: chk("c-credential"), flow: chk("c-flow"),
+    groupsMapped: chk("c-groups"), defaults: chk("c-defaults"), suffix: chk("c-suffix"),
+    admin: chk("c-admin"), pilot: chk("c-pilot"), rollback: chk("c-rollback")
+  };
+}
+
+function applyState(state){
+  function pick(rowId, attr, value){
+    document.querySelectorAll("#" + rowId + " .pick").forEach(function(btn){
+      btn.classList.toggle("active", btn.getAttribute(attr) === value);
+    });
+  }
+  pick("currentrow", "data-current", state.current);
+  pick("protocolrow", "data-protocol", state.protocol);
+  pick("idprow", "data-idp", state.idp);
+  function setChk(id, v){ var el = document.getElementById(id); if (el){ el.checked = !!v; } }
+  function setNum(id, v){ var el = document.getElementById(id); if (el){ el.value = v; } }
+  setNum("members", state.members);
+  setNum("groups", state.groups);
+  setChk("c-idpadmin", state.idpadmin);
+  setChk("c-protocolsupported", state.protocolsupported);
+  setChk("c-testusers", state.testusers);
+  setChk("c-credential", state.credential);
+  setChk("c-flow", state.flow);
+  setChk("c-groups", state.groupsMapped);
+  setChk("c-defaults", state.defaults);
+  setChk("c-suffix", state.suffix);
+  setChk("c-admin", state.admin);
+  setChk("c-pilot", state.pilot);
+  setChk("c-rollback", state.rollback);
+  document.querySelectorAll(".checks label").forEach(function(l){
+    var input = l.querySelector("input");
+    if (input){ l.classList.toggle("done", input.checked); }
+  });
+}
+
+if (typeof document !== "undefined" && document.getElementById){
+  document.querySelectorAll("#currentrow .pick, #protocolrow .pick, #idprow .pick").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var row = btn.parentElement;
+      row.querySelectorAll(".pick").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      document.getElementById("results").innerHTML = "";
+      document.getElementById("msg").textContent = "";
+    });
+  });
+  document.querySelectorAll(".pick[data-sample]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".pick[data-sample]").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(SAMPLES[btn.getAttribute("data-sample")]);
+      document.getElementById("msg").textContent = "";
+      document.getElementById("results").innerHTML = "";
+    });
+  });
+  document.querySelectorAll(".checks input").forEach(function(input){
+    input.addEventListener("change", function(){
+      input.closest("label").classList.toggle("done", input.checked);
+    });
+  });
+  document.getElementById("runbtn").addEventListener("click", function(){
+    var state = readState();
+    document.getElementById("msg").textContent = "";
+    document.getElementById("results").innerHTML = renderMigration(planMigration(state));
+    document.getElementById("results").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+  document.getElementById("printbtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearbtn").addEventListener("click", function(){
+    applyState({current:"builtin", protocol:"undecided", idp:"other", members:0, groups:0, idpadmin:false, protocolsupported:false, testusers:false, credential:false, flow:false, groupsMapped:false, defaults:false, suffix:false, admin:false, pilot:false, rollback:false});
+    document.querySelectorAll(".pick[data-sample]").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+  document.getElementById("results").addEventListener("click", function(e){
+    var input = e.target;
+    if (input && input.tagName === "INPUT" && input.type === "checkbox"){
+      var li = input.closest("li");
+      if (li){ li.classList.toggle("done", input.checked); }
+    }
+  });
+}
+</script>
+</body>
+</html>
