@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Data Retention and Deletion Planner: keep what you must, delete the rest, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Data Retention and Deletion Planner by Janaki Gattu. Say what your assistant keeps and for how long, and get a retention readiness score, the storage it costs, and the plan to delete on schedule. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field select{margin-bottom:10px}
+  .radios label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .radios input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Data Retention and Deletion Planner</h1>
+  <p class="lede">Your assistant remembers everything it was ever told. The question is whether anyone decided what it should forget, and when. A log with real names in it is a record with a retention duty, not a debug file. Say what your assistant keeps and for how long, and get a retention readiness score, the storage it costs, and the plan to delete on schedule.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The recommended retentions, score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. Public records duties vary by state and by organisation, so have your records officer or counsel confirm the numbers before you publish a schedule.</p>
+</header>
+<main>
+  <h2>Your assistant and what it keeps</h2>
+  <p class="secnote">Three presets to start from, or fill in your own answers. Everything below feeds the score.</p>
+  <div class="presets">
+    <button class="preset" data-preset="tidy">Small team, tidy</button>
+    <button class="preset" data-preset="department">Department, logs pile up</button>
+    <button class="preset" data-preset="agency">Public agency, no schedule</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label for="assistantName">Assistant name <small>The assistant this schedule covers.</small></label>
+      <input type="text" id="assistantName" placeholder="e.g. Permit Questions">
+    </div>
+    <div class="field">
+      <label for="sessionsPerDay">Sessions per day <small>How many conversations the assistant handles on a normal day.</small></label>
+      <input type="number" id="sessionsPerDay" min="0" placeholder="e.g. 400">
+    </div>
+    <div class="field">
+      <label for="logSizeKb">Average log size per session, in KB <small>One session of questions, answers, and tool calls. 10 to 30 KB is typical for a text assistant.</small></label>
+      <input type="number" id="logSizeKb" min="0" placeholder="e.g. 25">
+    </div>
+    <div class="field">
+      <label>Public records or legal hold <small>Does a public records duty apply to this assistant, or is a legal hold in place?</small></label>
+      <div class="radios">
+        <label><input type="radio" name="duty" value="none" checked> No public records duty, no hold</label>
+        <label><input type="radio" name="duty" value="duty"> Public records duty applies</label>
+        <label><input type="radio" name="duty" value="hold"> A litigation hold is in place</label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="retLogs">Conversation logs <small>What the assistant was asked and what it answered.</small></label>
+      <select id="retLogs">
+        <option value="undecided" selected>Not decided yet</option>
+        <option value="0">Delete immediately</option>
+        <option value="30">Keep 30 days</option>
+        <option value="90">Keep 90 days</option>
+        <option value="365">Keep 1 year</option>
+        <option value="1095">Keep 3 years</option>
+        <option value="2555">Keep 7 years</option>
+        <option value="forever">Keep forever</option>
+      </select>
+      <div class="checks"><label><input type="checkbox" id="pdLogs"> Holds personal data (names, addresses, parcel IDs)</label></div>
+    </div>
+    <div class="field">
+      <label for="retPrompts">Prompts and evals <small>The instructions, the test questions, and the scores.</small></label>
+      <select id="retPrompts">
+        <option value="undecided" selected>Not decided yet</option>
+        <option value="0">Delete immediately</option>
+        <option value="30">Keep 30 days</option>
+        <option value="90">Keep 90 days</option>
+        <option value="365">Keep 1 year</option>
+        <option value="1095">Keep 3 years</option>
+        <option value="2555">Keep 7 years</option>
+        <option value="forever">Keep forever</option>
+      </select>
+      <div class="checks"><label><input type="checkbox" id="pdPrompts"> Holds personal data (names, addresses, parcel IDs)</label></div>
+    </div>
+    <div class="field">
+      <label for="retUserdata">User data and attachments <small>Files, photos, and forms users upload with a question.</small></label>
+      <select id="retUserdata">
+        <option value="undecided" selected>Not decided yet</option>
+        <option value="0">Delete immediately</option>
+        <option value="30">Keep 30 days</option>
+        <option value="90">Keep 90 days</option>
+        <option value="365">Keep 1 year</option>
+        <option value="1095">Keep 3 years</option>
+        <option value="2555">Keep 7 years</option>
+        <option value="forever">Keep forever</option>
+      </select>
+      <div class="checks"><label><input type="checkbox" id="pdUserdata"> Holds personal data (names, addresses, parcel IDs)</label></div>
+    </div>
+    <div class="field">
+      <label for="retDocs">Documents and embeddings <small>The knowledge base and the vector index built from it.</small></label>
+      <select id="retDocs">
+        <option value="undecided" selected>Not decided yet</option>
+        <option value="0">Delete immediately</option>
+        <option value="30">Keep 30 days</option>
+        <option value="90">Keep 90 days</option>
+        <option value="365">Keep 1 year</option>
+        <option value="1095">Keep 3 years</option>
+        <option value="2555">Keep 7 years</option>
+        <option value="forever">Keep forever</option>
+      </select>
+      <div class="checks"><label><input type="checkbox" id="pdDocs"> Holds personal data (names, addresses, parcel IDs)</label></div>
+    </div>
+    <div class="field">
+      <label for="retCost">Cost and usage records <small>The billing, the run counts, and the monthly totals.</small></label>
+      <select id="retCost">
+        <option value="undecided" selected>Not decided yet</option>
+        <option value="0">Delete immediately</option>
+        <option value="30">Keep 30 days</option>
+        <option value="90">Keep 90 days</option>
+        <option value="365">Keep 1 year</option>
+        <option value="1095">Keep 3 years</option>
+        <option value="2555">Keep 7 years</option>
+        <option value="forever">Keep forever</option>
+      </select>
+      <div class="checks"><label><input type="checkbox" id="pdCost"> Holds personal data (names, addresses, parcel IDs)</label></div>
+    </div>
+    <div class="field">
+      <label for="retAudit">Audit trails <small>Who changed the prompts, the access, and the settings, and when.</small></label>
+      <select id="retAudit">
+        <option value="undecided" selected>Not decided yet</option>
+        <option value="0">Delete immediately</option>
+        <option value="30">Keep 30 days</option>
+        <option value="90">Keep 90 days</option>
+        <option value="365">Keep 1 year</option>
+        <option value="1095">Keep 3 years</option>
+        <option value="2555">Keep 7 years</option>
+        <option value="forever">Keep forever</option>
+      </select>
+      <div class="checks"><label><input type="checkbox" id="pdAudit"> Holds personal data (names, addresses, parcel IDs)</label></div>
+    </div>
+    <div class="field full">
+      <label>Deletion that actually runs <small>Tick everything that is true today.</small></label>
+      <div class="checks">
+        <label><input type="checkbox" id="autoDelete"> Deletion runs automatically on the schedule, not by hand</label>
+        <label><input type="checkbox" id="deleteProof"> A record is kept of what was deleted, and when</label>
+        <label><input type="checkbox" id="deleteTested"> The deletion was tested in the last year</label>
+        <label><input type="checkbox" id="retentionOwner"> A named person owns the retention schedule</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Who can see what it kept</label>
+      <div class="checks">
+        <label><input type="checkbox" id="accessLimited"> Log access is limited to named roles, not everyone on the team</label>
+        <label><input type="checkbox" id="dataMasked"> Personal data is masked or stripped in the logs</label>
+        <label><input type="checkbox" id="vendorBlocked"> The vendor cannot read your logs without your approval</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Legal hold, publication, and review</label>
+      <div class="checks">
+        <label><input type="checkbox" id="holdProcess"> A legal hold process is written down, and the team knows it</label>
+        <label><input type="checkbox" id="schedulePublished"> The retention schedule is published where the team can find it</label>
+        <label><input type="checkbox" id="scheduleReviewed"> The schedule was reviewed in the last year</label>
+        <label><input type="checkbox" id="nextReviewDate"> The next review date is set</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="checkBtn">Check my retention</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a real retention schedule works, in five steps</h3>
+    <ol>
+      <li><b>List everything the assistant keeps.</b> Conversation logs, prompts and evals, user uploads, documents and embeddings, cost records, audit trails. If a store is not on the list, it has no retention, and it will be kept forever by default.</li>
+      <li><b>Give each one a number of days, in writing.</b> A retention that says "as long as needed" is not a retention. Ninety days for conversation logs, one year for prompts and documents, three years for cost records, seven years for audit trails is the planning-rule starting point this planner uses.</li>
+      <li><b>Put the deletion on a schedule that runs itself.</b> A job that deletes on the schedule, a record of what was deleted and when, and a test once a year that proves the job actually deletes. Deletion by hand, when someone remembers, is not deletion.</li>
+      <li><b>Lock down who can see what is kept.</b> Logs hold real user questions, so they need the same access rules as any other record with personal data in it. Mask or strip the personal data at the door, and keep the vendor out of your logs unless you approve it.</li>
+      <li><b>Handle the hold before the hold happens.</b> Write the legal hold process while nobody needs it: who freezes deletion, what gets frozen, and who signs it off. A hold that arrives before the process exists is a scramble, and the deletion that ran that week is already gone.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: the harness thinking, including full logging as the sixth gate, from Janaki Gattu's LinkedIn article <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering</a> (24 Nov 2026). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/ai-agent-monitoring-dashboard/">AI Agent Monitoring Dashboard</a> shows the logs the retention schedule has to cover, the <a href="https://janakigattu.github.io/projects/ai-document-sensitivity-scanner/">AI Document Sensitivity Scanner</a> says what must not go into the assistant at all, the <a href="https://janakigattu.github.io/projects/ai-assistant-sla-builder/">AI Assistant SLA Builder</a> writes the retention promise into the agreement, the <a href="https://janakigattu.github.io/projects/ai-acceptable-use-policy-builder/">AI Acceptable Use Policy Builder</a> sets the rules staff follow, and the <a href="https://janakigattu.github.io/projects/ai-assistant-decommission-planner/">AI Assistant Decommission Planner</a> lists what the assistant still holds when it ends. Scoring weights, verdict bands, recommended retentions, and effort estimates are planning rules from practice, not vendor numbers.</p>
+  </div>
+</main>
+<footer>
+  <h2>Keep what you must. Delete the rest.</h2>
+  <p>Retention is not filing. It is deciding, in advance, what your assistant is allowed to remember and for how long, and then proving the forgetting happens. <b>Email Janaki</b> with the assistant name, the longest retention in your schedule, and the score, and she will tell you what to fix first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20retention%20plan%20for%20my%20team">Email Janaki about your retention schedule &rarr;</a>
+</footer>
+</div>
+<script>
+var TYPES=[
+  {id:"logs",label:"Conversation logs",rec:90,recLabel:"90 days"},
+  {id:"prompts",label:"Prompts and evals",rec:365,recLabel:"1 year"},
+  {id:"userdata",label:"User data and attachments",rec:90,recLabel:"90 days"},
+  {id:"docs",label:"Documents and embeddings",rec:365,recLabel:"1 year"},
+  {id:"cost",label:"Cost and usage records",rec:1095,recLabel:"3 years"},
+  {id:"audit",label:"Audit trails",rec:2555,recLabel:"7 years"}
+];
+var PHASES=["Decide what to keep","Set the deletion running","Lock down who can see it","Prove it and review it"];
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function retDays(v){
+  if(v==="forever")return Infinity;
+  if(v==="undecided")return null;
+  return parseInt(v,10);
+}
+function retLabel(v){
+  if(v==="forever")return "Keep forever";
+  if(v==="undecided")return "Not decided";
+  if(v==="0")return "Delete immediately";
+  if(v==="30")return "30 days";
+  if(v==="90")return "90 days";
+  if(v==="365")return "1 year";
+  if(v==="1095")return "3 years";
+  if(v==="2555")return "7 years";
+  return v;
+}
+function fmtKb(kb){
+  if(kb==null)return "not sized";
+  if(kb>=1048576)return (kb/1048576).toFixed(1)+" GB";
+  if(kb>=1024)return Math.round(kb/1024)+" MB";
+  return Math.round(kb)+" KB";
+}
+function verdictFor(total,cap){
+  var v=total>=75?"Ready to keep what you must and delete the rest":(total>=50?"Fix the retention gaps first":"Do not trust the retention yet");
+  if(cap&&v==="Ready to keep what you must and delete the rest")v="Fix the retention gaps first";
+  return v;
+}
+function compute(s){
+  var schedule=0;
+  var anyPersonal=false;
+  var personalForever=false;
+  TYPES.forEach(function(t){
+    var days=retDays(s["ret"+capFirst(t.id)]);
+    if(days!==null&&days!==Infinity)schedule+=5;
+    if(s["pd"+capFirst(t.id)])anyPersonal=true;
+    if(s["pd"+capFirst(t.id)]&&(days===Infinity||days===null))personalForever=true;
+  });
+  var deletion=(s.autoDelete?10:0)+(s.deleteProof?5:0)+(s.deleteTested?5:0)+(s.retentionOwner?5:0);
+  var access=(s.accessLimited?10:0)+(s.dataMasked?5:0)+(s.vendorBlocked?5:0);
+  var dutyOk=0;
+  if(s.duty==="none")dutyOk=5;
+  else if(s.duty==="duty"){
+    var aDays=retDays(s.retAudit);
+    var cDays=retDays(s.retCost);
+    if(aDays!==null&&aDays>=365&&cDays!==null&&cDays>=365)dutyOk=5;
+  }else if(s.duty==="hold"){
+    if(s.holdProcess)dutyOk=5;
+  }
+  var legal=(s.holdProcess?5:0)+dutyOk+(s.schedulePublished?5:0);
+  var review=(s.scheduleReviewed?5:0)+(s.nextReviewDate?5:0);
+  var total=schedule+deletion+access+legal+review;
+  var cap=null;
+  if(personalForever)cap="personal";
+  else if((s.duty==="duty"||s.duty==="hold")&&!s.holdProcess)cap="hold";
+  var verdict=verdictFor(total,cap);
+  var gaps=[];
+  TYPES.forEach(function(t){
+    var key=capFirst(t.id);
+    var days=retDays(s["ret"+key]);
+    if(days===Infinity||days===null){
+      gaps.push({id:"ret"+key,title:"No retention set for "+t.label.toLowerCase(),fix:"Pick a retention and put it in the schedule. "+t.recLabel+" is the planning-rule starting point.",days:1,phase:"Decide what to keep"});
+    }else if(s["pd"+key]&&days>t.rec&&days>90){
+      gaps.push({id:"short"+key,title:"Personal data in "+t.label.toLowerCase()+" is kept "+retLabel(s["ret"+key]).toLowerCase(),fix:"Shorten it to 90 days, and mask or strip the personal data at the door.",days:1,phase:"Decide what to keep"});
+    }
+  });
+  if(!s.autoDelete)gaps.push({id:"auto",title:"Deletion runs by hand, or not at all",fix:"Put the deletion on a schedule that runs itself, and keep a record of what was deleted and when.",days:3,phase:"Set the deletion running"});
+  if(!s.deleteProof)gaps.push({id:"proof",title:"No record of what was deleted",fix:"Log every deletion run with the date, the type, and the count, so the forgetting can be proved.",days:1,phase:"Prove it and review it"});
+  if(!s.deleteTested)gaps.push({id:"tested",title:"The deletion has never been tested",fix:"Run the deletion on a test set and check the records are actually gone. A job that has never been tested is a hope.",days:1,phase:"Set the deletion running"});
+  if(!s.retentionOwner)gaps.push({id:"owner",title:"Nobody owns the retention schedule",fix:"Name one person who owns the schedule and answers for it when the review comes round.",days:0.5,phase:"Decide what to keep"});
+  if(!s.accessLimited)gaps.push({id:"access",title:"Log access is not limited to named roles",fix:"Limit log access to named roles, the same way you would limit access to any record with personal data in it.",days:1,phase:"Lock down who can see it"});
+  if(!s.dataMasked&&anyPersonal)gaps.push({id:"masked",title:"Personal data is not masked in the logs",fix:"Mask or strip names, addresses, and parcel IDs before the text is written to the log.",days:2,phase:"Lock down who can see it"});
+  if(!s.vendorBlocked)gaps.push({id:"vendor",title:"The vendor can read your logs",fix:"Ask the vendor, in writing, who can read your logs and for what reason, and turn off any access you did not approve.",days:1,phase:"Lock down who can see it"});
+  if((s.duty==="duty"||s.duty==="hold")&&!s.holdProcess)gaps.push({id:"hold",title:"No written legal hold process",fix:"Write the hold process now: who freezes deletion, what gets frozen, and who signs it off.",days:2,phase:"Prove it and review it"});
+  if(s.duty==="duty"){
+    var aD=retDays(s.retAudit);
+    var cD=retDays(s.retCost);
+    if((aD!==null&&aD!==Infinity&&aD<365)||(cD!==null&&cD!==Infinity&&cD<365)){
+      gaps.push({id:"dutyaudit",title:"Audit or cost records are kept under a year while a public records duty applies",fix:"Keep audit trails and cost records at least a year, and confirm the number with your records officer.",days:1,phase:"Decide what to keep"});
+    }
+  }
+  if(!s.schedulePublished)gaps.push({id:"published",title:"The schedule is not published to the team",fix:"Publish the schedule where the team can find it, so the retention is a decision everyone can see.",days:0.5,phase:"Prove it and review it"});
+  if(!s.scheduleReviewed)gaps.push({id:"reviewed",title:"The schedule has not been reviewed in a year",fix:"Review the schedule against what the assistant actually keeps now, and update the numbers that drifted.",days:0.5,phase:"Prove it and review it"});
+  if(!s.nextReviewDate)gaps.push({id:"nextdate",title:"No next review date is set",fix:"Set the next review date today, so the schedule is reviewed on a date, not when someone remembers.",days:0.5,phase:"Prove it and review it"});
+  var effort=gaps.reduce(function(a,g){return a+g.days;},0);
+  effort=Math.round(effort*2)/2;
+  var phases=PHASES.map(function(p){
+    var d=gaps.filter(function(g){return g.phase===p;}).reduce(function(a,g){return a+g.days;},0);
+    return {name:p,days:Math.round(d*2)/2};
+  });
+  var sessions=Math.max(0,Math.floor(Number(s.sessionsPerDay)||0));
+  var kbPer=Math.max(0,Number(s.logSizeKb)||0);
+  var logDays=retDays(s.retLogs);
+  var storage=null;
+  if(sessions>0&&kbPer>0){
+    if(logDays===Infinity)storage={mode:"forever",annualKb:sessions*kbPer*365,recKb:sessions*kbPer*90};
+    else if(logDays===null)storage={mode:"undecided",annualKb:null,recKb:sessions*kbPer*90};
+    else storage={mode:"bounded",nowKb:sessions*kbPer*logDays,recKb:sessions*kbPer*90};
+  }
+  return {parts:{schedule:schedule,deletion:deletion,access:access,legal:legal,review:review},total:total,cap:cap,verdict:verdict,gaps:gaps,effort:effort,phases:phases,sessions:sessions,kbPer:kbPer,storage:storage,anyPersonal:anyPersonal};
+}
+function capFirst(t){return t.charAt(0).toUpperCase()+t.slice(1);}
+function readState(){
+  function radio(name){var el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:"";}
+  var st={
+    assistantName:document.getElementById("assistantName").value,
+    sessionsPerDay:document.getElementById("sessionsPerDay").value,
+    logSizeKb:document.getElementById("logSizeKb").value,
+    duty:radio("duty"),
+    autoDelete:document.getElementById("autoDelete").checked,
+    deleteProof:document.getElementById("deleteProof").checked,
+    deleteTested:document.getElementById("deleteTested").checked,
+    retentionOwner:document.getElementById("retentionOwner").checked,
+    accessLimited:document.getElementById("accessLimited").checked,
+    dataMasked:document.getElementById("dataMasked").checked,
+    vendorBlocked:document.getElementById("vendorBlocked").checked,
+    holdProcess:document.getElementById("holdProcess").checked,
+    schedulePublished:document.getElementById("schedulePublished").checked,
+    scheduleReviewed:document.getElementById("scheduleReviewed").checked,
+    nextReviewDate:document.getElementById("nextReviewDate").checked
+  };
+  TYPES.forEach(function(t){
+    var key=capFirst(t.id);
+    st["ret"+key]=document.getElementById("ret"+key).value;
+    st["pd"+key]=document.getElementById("pd"+key).checked;
+  });
+  return st;
+}
+function render(){
+  var s=readState();
+  var r=compute(s);
+  var cls=r.total>=75?"":(r.total>=50?"amber":"red");
+  var nameText=s.assistantName?esc(s.assistantName):"this assistant";
+  var html="";
+  html+='<div class="scorecard"><div class="big '+cls+'">'+r.total+' / 100</div><div class="verdict">'+esc(r.verdict)+'</div>';
+  html+='<p>Retention readiness for <b>'+nameText+'</b>';
+  if(r.sessions>0)html+=' at <b>'+r.sessions+' sessions a day</b>';
+  html+='.</p>';
+  html+='<p>Retention schedule <b>'+r.parts.schedule+' of 30</b>, deletion that runs <b>'+r.parts.deletion+' of 25</b>, access control <b>'+r.parts.access+' of 20</b>, legal hold and records <b>'+r.parts.legal+' of 15</b>, review habit <b>'+r.parts.review+' of 10</b>.</p>';
+  if(r.cap==="personal")html+='<p><b>Personal data is kept forever, or with no retention set.</b> That caps the verdict at Fix the retention gaps first, whatever the score says. A log with real names in it is a record with a retention duty, and forever is not a retention.</p>';
+  else if(r.cap==="hold")html+='<p><b>A public records duty or a legal hold applies, and no hold process is written down.</b> That caps the verdict at Fix the retention gaps first, whatever the score says. Write the process before the hold arrives, not after.</p>';
+  html+='</div>';
+  html+='<div class="panel"><h3>The retention schedule, type by type</h3><table><tr><th>What the assistant keeps</th><th>Kept now</th><th>Recommended</th><th>What happens</th></tr>';
+  TYPES.forEach(function(t){
+    var key=capFirst(t.id);
+    var days=retDays(s["ret"+key]);
+    var now=retLabel(s["ret"+key]);
+    var note="";
+    if(days===Infinity)note="Never deleted. Set a retention.";
+    else if(days===null)note="No retention set yet.";
+    else if(days>t.rec)note="Longer than recommended. Shorten it to "+t.recLabel+".";
+    else if(days===t.rec)note="Matches the recommended retention.";
+    else note="Shorter than recommended. Fine, if the team agrees.";
+    html+='<tr><td><b>'+esc(t.label)+'</b>'+(s["pd"+key]?'<br>holds personal data':'')+'</td><td>'+esc(now)+'</td><td>'+esc(t.recLabel)+'</td><td>'+esc(note)+'</td></tr>';
+  });
+  html+='</table></div>';
+  if(r.storage){
+    html+='<div class="panel"><h3>What the logs cost to keep</h3>';
+    if(r.storage.mode==="forever"){
+      html+='<p>Conversation logs are kept forever, so the storage grows without bound: about <b>'+fmtKb(r.storage.annualKb)+' a year</b> at '+r.sessions+' sessions a day. At the recommended 90 days the logs would hold <b>'+fmtKb(r.storage.recKb)+'</b>.</p>';
+    }else if(r.storage.mode==="undecided"){
+      html+='<p>No retention is set for conversation logs, so the storage cannot be sized. At the recommended 90 days the logs would hold <b>'+fmtKb(r.storage.recKb)+'</b> at '+r.sessions+' sessions a day.</p>';
+    }else{
+      html+='<p>Conversation logs hold <b>'+fmtKb(r.storage.nowKb)+'</b> at the current retention. At the recommended 90 days they would hold <b>'+fmtKb(r.storage.recKb)+'</b>';
+      if(r.storage.nowKb>r.storage.recKb)html+=': shortening the retention frees about <b>'+fmtKb(r.storage.nowKb-r.storage.recKb)+'</b>';
+      html+='.</p>';
+    }
+    html+='</div>';
+  }
+  if(r.gaps.length){
+    html+='<div class="panel"><h3>'+r.gaps.length+' gap'+(r.gaps.length>1?"s":"")+' to close, '+r.effort+' person-day'+(r.effort===1?"":"s")+' of work</h3><ol>';
+    r.gaps.forEach(function(g){html+='<li><b>'+esc(g.title)+'</b> ('+g.days+' day'+(g.days===1?"":"s")+'). '+esc(g.fix)+'</li>';});
+    html+='</ol></div>';
+  }else{
+    html+='<div class="panel"><h3>No gaps</h3><p>Every check passed. Every type has a retention, the deletion runs on its own, the access is limited, and the schedule is reviewed. Run the deletion test once more before the next review date, and keep it that way.</p></div>';
+  }
+  html+='<div class="panel"><h3>Four-phase plan, '+r.effort+' person-days</h3><table><tr><th>Phase</th><th>Days</th><th>Weeks, one person</th><th>Weeks, team of two</th></tr>';
+  r.phases.forEach(function(p){
+    html+='<tr><td>'+esc(p.name)+'</td><td>'+p.days+'</td><td>'+(p.days/5).toFixed(1)+'</td><td>'+(p.days/10).toFixed(1)+'</td></tr>';
+  });
+  html+='<tr><td><b>Total</b></td><td><b>'+r.effort+'</b></td><td><b>'+(r.effort/5).toFixed(1)+'</b></td><td><b>'+(r.effort/10).toFixed(1)+'</b></td></tr></table></div>';
+  html+='<div class="panel"><h3>Retention checklist</h3><ol>';
+  ["List every store the assistant writes to, and put each one on the schedule.","Give every type a number of days, in writing, and publish the schedule.","Put the deletion on a job that runs itself, and keep a record of what it deletes.","Test the deletion once a year on a test set, and check the records are gone.","Name one person who owns the schedule and answers for it.","Limit log access to named roles, and mask personal data at the door.","Ask the vendor, in writing, who can read your logs.","Write the legal hold process before the hold arrives.","Confirm the audit and cost retentions with your records officer.","Set the next review date, and review the schedule against what the assistant actually keeps."].forEach(function(c){html+='<li>'+esc(c)+'</li>';});
+  html+='</ol></div>';
+  document.getElementById("results").innerHTML=html;
+  document.getElementById("results").style.display="block";
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+var PRESETS={
+  tidy:{assistantName:"Permit Questions",sessionsPerDay:"400",logSizeKb:"25",duty:"none",retLogs:"90",retPrompts:"365",retUserdata:"90",retDocs:"365",retCost:"1095",retAudit:"2555",pdLogs:true,pdPrompts:false,pdUserdata:true,pdDocs:false,pdCost:false,pdAudit:false,autoDelete:true,deleteProof:true,deleteTested:true,retentionOwner:true,accessLimited:true,dataMasked:true,vendorBlocked:true,holdProcess:true,schedulePublished:true,scheduleReviewed:true,nextReviewDate:true},
+  department:{assistantName:"Document Intake",sessionsPerDay:"800",logSizeKb:"8",duty:"duty",retLogs:"forever",retPrompts:"365",retUserdata:"90",retDocs:"365",retCost:"1095",retAudit:"2555",pdLogs:true,pdPrompts:false,pdUserdata:true,pdDocs:false,pdCost:false,pdAudit:false,autoDelete:true,deleteProof:true,deleteTested:false,retentionOwner:true,accessLimited:true,dataMasked:false,vendorBlocked:false,holdProcess:false,schedulePublished:false,scheduleReviewed:false,nextReviewDate:false},
+  agency:{assistantName:"Public Records Assistant",sessionsPerDay:"500",logSizeKb:"15",duty:"hold",retLogs:"forever",retPrompts:"undecided",retUserdata:"forever",retDocs:"undecided",retCost:"forever",retAudit:"forever",pdLogs:true,pdPrompts:false,pdUserdata:true,pdDocs:false,pdCost:false,pdAudit:false,autoDelete:false,deleteProof:false,deleteTested:false,retentionOwner:false,accessLimited:true,dataMasked:false,vendorBlocked:false,holdProcess:false,schedulePublished:false,scheduleReviewed:false,nextReviewDate:false}
+};
+function setRadio(name,val){var els=document.querySelectorAll('input[name="'+name+'"]');els.forEach(function(el){el.checked=(el.value===val);});}
+function applyPreset(p){
+  document.getElementById("assistantName").value=p.assistantName;
+  document.getElementById("sessionsPerDay").value=p.sessionsPerDay;
+  document.getElementById("logSizeKb").value=p.logSizeKb;
+  setRadio("duty",p.duty);
+  TYPES.forEach(function(t){
+    var key=capFirst(t.id);
+    document.getElementById("ret"+key).value=p["ret"+key];
+    document.getElementById("pd"+key).checked=!!p["pd"+key];
+  });
+  document.getElementById("autoDelete").checked=!!p.autoDelete;
+  document.getElementById("deleteProof").checked=!!p.deleteProof;
+  document.getElementById("deleteTested").checked=!!p.deleteTested;
+  document.getElementById("retentionOwner").checked=!!p.retentionOwner;
+  document.getElementById("accessLimited").checked=!!p.accessLimited;
+  document.getElementById("dataMasked").checked=!!p.dataMasked;
+  document.getElementById("vendorBlocked").checked=!!p.vendorBlocked;
+  document.getElementById("holdProcess").checked=!!p.holdProcess;
+  document.getElementById("schedulePublished").checked=!!p.schedulePublished;
+  document.getElementById("scheduleReviewed").checked=!!p.scheduleReviewed;
+  document.getElementById("nextReviewDate").checked=!!p.nextReviewDate;
+  document.querySelectorAll(".preset").forEach(function(b){b.classList.remove("active");});
+  render();
+}
+document.querySelectorAll(".preset[data-preset]").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".preset").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    applyPreset(PRESETS[b.getAttribute("data-preset")]);
+  });
+});
+document.getElementById("clearAll").addEventListener("click",function(){
+  document.querySelectorAll(".preset").forEach(function(x){x.classList.remove("active");});
+  document.getElementById("assistantName").value="";
+  document.getElementById("sessionsPerDay").value="";
+  document.getElementById("logSizeKb").value="";
+  setRadio("duty","none");
+  TYPES.forEach(function(t){
+    var key=capFirst(t.id);
+    document.getElementById("ret"+key).value="undecided";
+    document.getElementById("pd"+key).checked=false;
+  });
+  document.getElementById("autoDelete").checked=false;
+  document.getElementById("deleteProof").checked=false;
+  document.getElementById("deleteTested").checked=false;
+  document.getElementById("retentionOwner").checked=false;
+  document.getElementById("accessLimited").checked=false;
+  document.getElementById("dataMasked").checked=false;
+  document.getElementById("vendorBlocked").checked=false;
+  document.getElementById("holdProcess").checked=false;
+  document.getElementById("schedulePublished").checked=false;
+  document.getElementById("scheduleReviewed").checked=false;
+  document.getElementById("nextReviewDate").checked=false;
+  document.getElementById("results").style.display="none";
+  document.getElementById("results").innerHTML="";
+});
+document.getElementById("checkBtn").addEventListener("click",render);
+document.getElementById("printBtn").addEventListener("click",function(){render();window.print();});
+</script>
+</body>
+</html>
