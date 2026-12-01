@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Pilot Retrospective Reviewer: scale it, fix it, or stop it, by Janaki Gattu</title>
+<meta name="description" content="A working AI Pilot Retrospective Reviewer by Janaki Gattu. Enter what the pilot promised and what actually happened, and get a score out of 100, a scale, fix, or stop verdict, the lessons with the evidence, and the payback. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:6px}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.frow{grid-template-columns:1fr}}
+  .runbtn{display:block;width:100%;background:var(--accent);color:#052e16;border:none;border-radius:12px;padding:16px;font-family:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;margin-top:16px}
+  .runbtn:hover{filter:brightness(1.1)}
+  #results{display:none;margin-top:28px}
+  #results.show{display:block}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1.05}
+  .scorecard .big small{font-size:1.1rem;color:var(--muted);font-weight:700}
+  .verdict{font-size:1.15rem;font-weight:800;margin-top:6px}
+  .verdict.good{color:var(--accent)}
+  .verdict.warn{color:var(--amber)}
+  .verdict.bad{color:var(--red)}
+  .scoreline{color:var(--muted);margin-top:8px}
+  .scoreline b{color:#d4d4d4}
+  .capnote{color:var(--amber);margin-top:8px;font-size:.95rem}
+  .bars{margin-top:18px}
+  .barrow{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin-top:8px;font-size:.92rem}
+  .barrow .blabel{color:var(--muted)}
+  .bartrack{background:var(--bg);border:1px solid var(--line);border-radius:999px;height:10px;overflow:hidden}
+  .barfill{height:100%;background:var(--accent);border-radius:999px}
+  .barfill.mid{background:var(--amber)}
+  .barfill.low{background:var(--red)}
+  .barval{text-align:right;color:#d4d4d4;font-weight:700}
+  .numbers{margin-top:20px}
+  .numbers h3{font-size:1rem;margin-bottom:8px}
+  .numtable{width:100%;border-collapse:collapse;font-size:.95rem}
+  .numtable td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted)}
+  .numtable td:last-child{text-align:right;color:#d4d4d4;font-weight:700;white-space:nowrap}
+  .gaplist{margin-top:20px}
+  .gaplist h3{font-size:1rem;margin-bottom:8px}
+  .gap{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .gap b{color:#d4d4d4}
+  .gap .fix{color:var(--muted);font-size:.92rem;margin-top:2px}
+  .gap.none{border-left-color:var(--accent)}
+  .phases{margin-top:20px}
+  .phases h3{font-size:1rem;margin-bottom:8px}
+  .phase{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .phase b{color:var(--accent)}
+  .phase p{color:var(--muted);margin-top:2px;font-size:.95rem}
+  .checklist{margin-top:20px}
+  .checklist h3{font-size:1rem;margin-bottom:8px}
+  .checklist label{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;color:#d4d4d4;cursor:pointer}
+  .checklist input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .actbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:700;padding:10px 22px}
+  .actbtn:hover{border-color:var(--accent)}
+  .actbtn.primary{background:var(--accent);color:#052e16;border-color:var(--accent)}
+  .empty{margin-top:28px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;color:var(--muted);display:none}
+  .empty.show{display:block}
+  .steps{margin-top:14px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:10px}
+  .step b{color:var(--accent)}
+  .step p{color:var(--muted);margin-top:4px}
+  .sources{margin-top:14px;color:var(--muted);font-size:.95rem}
+  .sources li{margin:8px 0 8px 18px}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px}
+  footer .cta{font-size:1.15rem;font-weight:700}
+  footer .fine{color:var(--faint);font-size:.88rem;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Working reviewer</p>
+  <h1>AI Pilot Retrospective Reviewer</h1>
+  <p class="lede">The pilot proved the hours. The question now is whether the pilot proved the assistant. Enter what the pilot promised and what actually happened, and this reviewer gives you a score out of 100, a verdict to scale it, fix it and run it again, or stop it, and the lessons with the evidence behind each one.</p>
+  <p class="honest"><b>Honest note:</b> this reviewer runs entirely in your browser. No backend, no API key, nothing you type leaves the page. The score weights, the verdict bands, the loaded rate of $85 an hour, and the 48 working weeks are planning rules from practice, not vendor numbers. A retrospective is only as honest as the numbers you put in it.</p>
+</header>
+<main>
+  <h2>What the pilot promised, and what happened</h2>
+  <p class="secnote">Start with a sample pilot, or answer it yourself. The success number you set at the start is the one this reviewer judges the pilot against.</p>
+  <div class="pickrow presets">
+    <button class="pick presetBtn" data-preset="a">Document intake, beat the target<small>6 hours saved a week against a target of 4, 18 of 20 using it, 2 wrong answers. Score 96, scale it.</small></button>
+    <button class="pick presetBtn" data-preset="b">Support assistant, users drifted away<small>2 hours saved against a target of 5, 9 of 30 using it, users voting it down. Score 59, fix it and run it again.</small></button>
+    <button class="pick presetBtn" data-preset="c">Regulated rollout, too many wrong answers<small>1.5 hours saved against a target of 3, 80 wrong answers in 500 sessions, 6 incidents. Score 36, stop it.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn">Clear all</button>
+
+  <div class="field">
+    <label for="assistantName">Assistant and pilot name</label>
+    <input type="text" id="assistantName" placeholder="For example: GIS Helpdesk pilot, March to April">
+    <p class="hint">Optional. It appears on the printed review so the team knows which pilot this is.</p>
+  </div>
+
+  <h2>The promise</h2>
+  <p class="secnote">What the pilot was supposed to prove, in the numbers you set before it started.</p>
+  <div class="frow">
+    <div class="field">
+      <label for="targetHours">Target hours saved <b>per user, per week</b></label>
+      <input type="number" id="targetHours" min="0" step="0.5" value="0">
+      <p class="hint">The success number from the pilot plan. The harness rule is to judge the pilot on a verifiable outcome, and this is that number.</p>
+    </div>
+    <div class="field">
+      <label for="pilotWeeks">Pilot length, <b>in weeks</b></label>
+      <input type="number" id="pilotWeeks" min="0" step="1" value="0">
+      <p class="hint">How long the pilot ran. A two week pilot proves less than an eight week one.</p>
+    </div>
+  </div>
+
+  <h2>What actually happened</h2>
+  <p class="secnote">The measured results, not the feeling about the pilot. Count them from the logs and the feedback, not from memory.</p>
+  <div class="frow">
+    <div class="field">
+      <label for="actualHours">Hours saved <b>per user, per week</b></label>
+      <input type="number" id="actualHours" min="0" step="0.5" value="0">
+      <p class="hint">Measured, not estimated. Time studies, ticket times, or the before and after count.</p>
+    </div>
+    <div class="field">
+      <label for="pilotUsers">People in the pilot</label>
+      <input type="number" id="pilotUsers" min="0" step="1" value="0">
+      <p class="hint">Everyone who was given the assistant, whether they used it or not.</p>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="field">
+      <label for="activeUsers">Weekly active users</label>
+      <input type="number" id="activeUsers" min="0" step="1" value="0">
+      <p class="hint">People who used it in a typical week. Adoption is active users divided by pilot users.</p>
+    </div>
+    <div class="field">
+      <label for="sessionsPerWeek">Sessions in a typical week</label>
+      <input type="number" id="sessionsPerWeek" min="0" step="1" value="0">
+      <p class="hint">Needed to turn the wrong answers into a rate. Without it, the quality score is a guess.</p>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="field">
+      <label for="wrongAnswers">Wrong answers in a typical week</label>
+      <input type="number" id="wrongAnswers" min="0" step="1" value="0">
+      <p class="hint">Answers a user flagged as wrong, incomplete, or made up. At 10 percent of sessions or more, the pilot cannot scale.</p>
+    </div>
+    <div class="field">
+      <label for="incidents">Incidents during the pilot</label>
+      <input type="number" id="incidents" min="0" step="1" value="0">
+      <p class="hint">Times the assistant had to be stopped, fixed, or escalated to a human. Each one costs 3 points.</p>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="field">
+      <label for="thumbsUp">Thumbs up</label>
+      <input type="number" id="thumbsUp" min="0" step="1" value="0">
+      <p class="hint">Users who said the answer helped.</p>
+    </div>
+    <div class="field">
+      <label for="thumbsDown">Thumbs down</label>
+      <input type="number" id="thumbsDown" min="0" step="1" value="0">
+      <p class="hint">Users who said the answer did not help. The feedback tracker is where the reasons live.</p>
+    </div>
+  </div>
+
+  <h2>What it cost</h2>
+  <p class="secnote">The money, so the verdict can weigh the value against the bill.</p>
+  <div class="frow">
+    <div class="field">
+      <label for="buildCost">One-off build cost, <b>in dollars</b></label>
+      <input type="number" id="buildCost" min="0" step="100" value="0">
+      <p class="hint">What the pilot cost to build, once.</p>
+    </div>
+    <div class="field">
+      <label for="monthlyCost">Running cost, <b>dollars per month</b></label>
+      <input type="number" id="monthlyCost" min="0" step="10" value="0">
+      <p class="hint">Model and hosting, plus the review time the rollout planner priced.</p>
+    </div>
+  </div>
+  <div class="field">
+    <label for="reviewHours">Review hours spent, <b>per week</b></label>
+    <input type="number" id="reviewHours" min="0" step="0.5" value="0">
+    <p class="hint">The human hours spent checking answers. If nobody reviewed anything, the wrong answers were found by users, not by the team.</p>
+  </div>
+
+  <button class="runbtn" id="runBtn">Review my pilot</button>
+
+  <div id="results">
+    <div class="scorecard">
+      <div class="big"><span id="scoreBig">0</span><small> / 100</small></div>
+      <p class="verdict" id="verdictLine"></p>
+      <p class="scoreline" id="scoreLine"></p>
+      <p class="capnote" id="capNote" style="display:none"></p>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="numbers">
+      <h3>The money, at the pilot's own rate</h3>
+      <table class="numtable" id="numTable"></table>
+    </div>
+    <div class="gaplist">
+      <h3>Lessons, with the evidence</h3>
+      <div id="gapList"></div>
+    </div>
+    <div class="phases">
+      <h3>What happens next</h3>
+      <div id="phaseList"></div>
+    </div>
+    <div class="checklist">
+      <h3>Checklist: close the pilot properly</h3>
+      <div id="checkList"></div>
+    </div>
+    <div class="actions">
+      <button class="actbtn primary" id="printBtn">Print this review</button>
+      <button class="actbtn" id="copyBtn">Copy the verdict</button>
+    </div>
+  </div>
+  <div class="empty" id="emptyBox">Enter the pilot's numbers first. The reviewer needs at least the target hours, the hours saved, and the people in the pilot before it can score anything.</div>
+
+  <h2>How the score works</h2>
+  <div class="steps">
+    <div class="step"><b>Value, 40 points.</b><p>Hours saved against the target is worth 20, adoption is worth 20. A pilot that saves hours nobody uses scores half of nothing.</p></div>
+    <div class="step"><b>Quality, 30 points.</b><p>Wrong answers are worth 15 and fall to zero at a 10 percent wrong rate. Incidents are worth 15 and each one costs 3 points.</p></div>
+    <div class="step"><b>Cost, 15 points.</b><p>The running cost against the weekly value. Full points when the cost is a quarter of the value or less, zero when the cost is more than the value.</p></div>
+    <div class="step"><b>Sentiment, 15 points.</b><p>The share of thumbs up. No votes means no signal, and the reviewer says so instead of guessing.</p></div>
+    <div class="step"><b>Two caps keep the score honest.</b><p>A wrong-answer rate of 10 percent or more, or adoption under 20 percent, caps the verdict at fix it and run it again, whatever the score says. Scaling an assistant nobody uses, or one that is wrong one time in ten, is not a scale decision.</p></div>
+  </div>
+
+  <h2>Sources</h2>
+  <ul class="sources">
+    <li><a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-agents-ship-from-janaki-gattu-7zqpc/" target="_blank" rel="noopener">Harness Engineering: The Discipline That Separates Agents That Ship From Agents That Stall</a> (LinkedIn, 24 Nov 2026). Judge the pilot on a verifiable outcome, and the six gates of the Harness Readiness Check.</li>
+    <li><a href="../ai-pilot-planner/index.html">AI Pilot Planner</a>. Where the target hours, the pilot users, and the 30-day plan come from.</li>
+    <li><a href="../ai-pilot-roi-calculator/index.html">AI Pilot ROI Calculator</a>. Where the payback maths and the loaded rate of $85 an hour come from.</li>
+    <li><a href="../ai-assistant-adoption-report/index.html">AI Assistant Adoption Report</a>. Where the week four adoption, containment, and satisfaction rates come from.</li>
+    <li><a href="../ai-assistant-feedback-tracker/index.html">AI Assistant Feedback Tracker</a>. Where the thumbs up and down, and the reasons behind them, are collected.</li>
+    <li><a href="../ai-agent-failure-review/index.html">AI Agent Failure Review</a>. Where an incident becomes a root cause and a retest set.</li>
+  </ul>
+</main>
+<footer>
+  <p class="cta">The pilot is over. The decision is next. Email Janaki with the pilot name, the score, and the verdict, and she will tell you whether to scale it, fix it, or stop it.</p>
+  <p class="fine"><a href="mailto:gjanaki360@gmail.com?subject=AI%20pilot%20retrospective">Email Janaki: gjanaki360@gmail.com</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a> &middot; <a href="https://janakigattu.github.io/" target="_blank" rel="noopener">Portfolio</a></p>
+  <p class="fine">Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. Runs entirely in your browser. Nothing you type leaves the page.</p>
+</footer>
+</div>
+<script>
+var RATE = 85;
+var WEEKS_YEAR = 48;
+var PRESETS = {
+  a: {assistantName:"Document intake pilot", targetHours:4, actualHours:6, pilotUsers:20, activeUsers:18, sessionsPerWeek:400, wrongAnswers:2, incidents:0, buildCost:8000, monthlyCost:400, pilotWeeks:6, thumbsUp:45, thumbsDown:5, reviewHours:4},
+  b: {assistantName:"Support assistant pilot", targetHours:5, actualHours:2, pilotUsers:30, activeUsers:9, sessionsPerWeek:300, wrongAnswers:6, incidents:1, buildCost:12000, monthlyCost:600, pilotWeeks:8, thumbsUp:12, thumbsDown:18, reviewHours:6},
+  c: {assistantName:"Regulated rollout pilot", targetHours:3, actualHours:1.5, pilotUsers:25, activeUsers:10, sessionsPerWeek:500, wrongAnswers:80, incidents:6, buildCost:15000, monthlyCost:900, pilotWeeks:6, thumbsUp:5, thumbsDown:25, reviewHours:10}
+};
+function num(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function pct(x){ return Math.round(x * 1000) / 10 + "%"; }
+function money(n){ return "$" + Math.round(n).toLocaleString("en-US"); }
+function compute(inp){
+  var t = num(inp.targetHours), a = num(inp.actualHours);
+  var users = num(inp.pilotUsers), active = num(inp.activeUsers);
+  var sessions = num(inp.sessionsPerWeek);
+  var wrong = num(inp.wrongAnswers), inc = num(inp.incidents);
+  var build = num(inp.buildCost), monthly = num(inp.monthlyCost);
+  var up = num(inp.thumbsUp), down = num(inp.thumbsDown);
+
+  var hoursRatio = t > 0 ? Math.min(a / t, 1) : 0;
+  var hoursScore = Math.round(20 * hoursRatio);
+  var adoption = users > 0 ? active / users : 0;
+  var adoptionScore = Math.round(20 * Math.min(adoption, 1));
+  var valueScore = hoursScore + adoptionScore;
+
+  var wrongRate = sessions > 0 ? wrong / sessions : null;
+  var wrongScore = wrongRate === null ? 0 : Math.round(15 * (1 - Math.min(wrongRate / 0.10, 1)));
+  var incidentScore = Math.max(0, 15 - 3 * inc);
+  var qualityScore = wrongScore + incidentScore;
+
+  var weeklyValue = a * active * RATE;
+  var weeklyCost = monthly / 4.33;
+  var costRatio = weeklyValue > 0 ? weeklyCost / weeklyValue : null;
+  var costScore = costRatio === null ? 0 : costRatio <= 0.25 ? 15 : costRatio <= 0.5 ? 10 : costRatio <= 1 ? 5 : 0;
+
+  var votes = up + down;
+  var satisfaction = votes > 0 ? up / votes : null;
+  var sentimentScore = satisfaction === null ? 0 : Math.round(15 * satisfaction);
+
+  var score = valueScore + qualityScore + costScore + sentimentScore;
+  var verdict = score >= 75 ? "Scale it" : score >= 50 ? "Fix it and run it again" : "Stop it";
+  var capped = null;
+  if (wrongRate !== null && wrongRate >= 0.10 && verdict === "Scale it") { verdict = "Fix it and run it again"; capped = "wrong answers at " + pct(wrongRate) + " of sessions"; }
+  if (adoption < 0.20 && users > 0 && verdict === "Scale it") { verdict = "Fix it and run it again"; capped = "adoption under 20 percent"; }
+
+  var gaps = [];
+  if (t > 0 && a < t) gaps.push({points: 20 - hoursScore, lesson: "The pilot saved fewer hours than it promised", fix: "Ask the users who saved nothing what they still do by hand, and put that task in the next run."});
+  if (users > 0 && adoption < 0.8) gaps.push({points: 20 - adoptionScore, lesson: "Most of the pilot group never became weekly users", fix: "Name a champion in each team and train the group that never tried it, before you scale."});
+  if (wrongRate !== null && wrongRate > 0.02) gaps.push({points: 15 - wrongScore, lesson: "Wrong answers showed up in the weekly log", fix: "Add the wrong answers to the eval set and re-test before the next run."});
+  if (sessions <= 0) gaps.push({points: 5, lesson: "No sessions were counted, so the wrong-answer rate is unknown", fix: "Count sessions per week before the next run, or the next score is a guess."});
+  if (inc > 0) gaps.push({points: 15 - incidentScore, lesson: "The pilot had incidents that needed a human", fix: "Write each incident up in the failure review and fix the cause, not the symptom."});
+  if (costScore < 15) gaps.push({points: 15 - costScore, lesson: "The running cost eats too much of the value", fix: "Cut the review hours or move the workload to the cheaper tier the model picker names."});
+  if (satisfaction !== null && satisfaction < 0.7) gaps.push({points: 15 - sentimentScore, lesson: "More users voted the assistant down than up", fix: "Read the down-vote comments in the feedback tracker and fix the top issue first."});
+  if (votes === 0) gaps.push({points: 5, lesson: "Nobody was asked what they thought", fix: "Ask for a thumbs up or down on every answer for two weeks."});
+  gaps.sort(function(x, y){ return y.points - x.points; });
+  var lessons = gaps.slice(0, 3);
+
+  var annualValue = weeklyValue * WEEKS_YEAR;
+  var annualCost = monthly * 12;
+  var netAnnual = annualValue - annualCost;
+  var weeklyNet = weeklyValue - weeklyCost;
+  var paybackMonths = weeklyNet > 0 && build > 0 ? (build / weeklyNet) / 4.33 : (build === 0 ? 0 : null);
+  var costPerHour = (a > 0 && active > 0) ? monthly / (a * active * 4.33) : null;
+
+  var effort = verdict === "Scale it" ? 2.0 : verdict === "Fix it and run it again" ? Math.max(1.5, gaps.length * 1.5) : 1.0;
+  var phases;
+  if (verdict === "Scale it") {
+    phases = [
+      {t: "Week 1: pick the rollout wave", p: "Name the next teams, the champions in each one, and the date each wave goes live."},
+      {t: "Week 2: move the pilot users to the full team", p: "Roll out in waves, not all at once, and keep the review rota from the pilot."},
+      {t: "Weeks 3 to 4: watch the weekly numbers", p: "Adoption, wrong-answer rate, and satisfaction, every week, against the pilot's own numbers."}
+    ];
+  } else if (verdict === "Fix it and run it again") {
+    phases = [
+      {t: "Week 1: fix the top lesson", p: "One fix at a time, starting with the lesson that cost the most points."},
+      {t: "Week 2: re-test on the eval set", p: "Add the wrong answers to the eval set and run the harness before anyone uses it again."},
+      {t: "Weeks 3 to 4: run the pilot again", p: "Same success number, same pilot group, so the second score can be compared with the first."}
+    ];
+  } else {
+    phases = [
+      {t: "Day 1: tell the team and the sponsor, in writing", p: "What the pilot proved, what it cost, and why stopping is the right call."},
+      {t: "Week 1: keep the notes and the eval set", p: "The lessons and the test questions are worth more than the assistant was."},
+      {t: "Week 2: pick the next use case, if there is one", p: "A use case with a clearer success number, or a smaller pilot group."}
+    ];
+  }
+
+  return {
+    score: score, verdict: verdict, capped: capped,
+    hoursScore: hoursScore, adoptionScore: adoptionScore, valueScore: valueScore,
+    wrongScore: wrongScore, incidentScore: incidentScore, qualityScore: qualityScore,
+    costScore: costScore, sentimentScore: sentimentScore,
+    hoursRatio: hoursRatio, adoption: adoption, wrongRate: wrongRate,
+    satisfaction: satisfaction, votes: votes, sessions: sessions,
+    weeklyValue: weeklyValue, weeklyCost: weeklyCost, annualValue: annualValue,
+    annualCost: annualCost, netAnnual: netAnnual, paybackMonths: paybackMonths,
+    costPerHour: costPerHour, gaps: gaps, lessons: lessons,
+    effort: effort, phases: phases, incidents: inc, wrong: wrong
+  };
+}
+function el(id){ return document.getElementById(id); }
+function readInputs(){
+  var ids = ["assistantName","targetHours","actualHours","pilotUsers","activeUsers","sessionsPerWeek","wrongAnswers","incidents","buildCost","monthlyCost","pilotWeeks","thumbsUp","thumbsDown","reviewHours"];
+  var out = {};
+  ids.forEach(function(id){ out[id] = el(id).value; });
+  return out;
+}
+function render(){
+  var inp = readInputs();
+  var numeric = ["targetHours","actualHours","pilotUsers","activeUsers","sessionsPerWeek","wrongAnswers","incidents","buildCost","monthlyCost","pilotWeeks","thumbsUp","thumbsDown","reviewHours"];
+  var any = numeric.some(function(id){ return num(inp[id]) > 0; });
+  el("results").classList.remove("show");
+  el("emptyBox").classList.remove("show");
+  if (!any) { el("emptyBox").classList.add("show"); return; }
+  var r = compute(inp);
+  var name = (inp.assistantName || "").trim();
+  el("scoreBig").textContent = r.score;
+  var v = el("verdictLine");
+  v.textContent = r.verdict + (name ? " for " + name : "");
+  v.className = "verdict " + (r.verdict === "Scale it" ? "good" : r.verdict === "Fix it and run it again" ? "warn" : "bad");
+  el("scoreLine").innerHTML = "Value <b>" + r.valueScore + "/40</b> &middot; Quality <b>" + r.qualityScore + "/30</b> &middot; Cost <b>" + r.costScore + "/15</b> &middot; Sentiment <b>" + r.sentimentScore + "/15</b> &middot; Effort to act: <b>" + r.effort.toFixed(1) + " person-days</b>";
+  var cap = el("capNote");
+  if (r.capped) { cap.style.display = "block"; cap.textContent = "Capped at fix it and run it again: " + r.capped + ". The score says scale it, the evidence says not yet."; }
+  else { cap.style.display = "none"; }
+  var bars = [
+    {label: "Value delivered", val: r.valueScore, max: 40},
+    {label: "Quality", val: r.qualityScore, max: 30},
+    {label: "Cost discipline", val: r.costScore, max: 15},
+    {label: "User sentiment", val: r.sentimentScore, max: 15}
+  ];
+  el("bars").innerHTML = bars.map(function(b){
+    var pc = Math.round(b.val / b.max * 100);
+    var cls = pc >= 75 ? "" : pc >= 50 ? "mid" : "low";
+    return '<div class="barrow"><span class="blabel">' + b.label + '</span><span class="bartrack"><span class="barfill ' + cls + '" style="width:' + pc + '%"></span></span><span class="barval">' + b.val + "/" + b.max + '</span></div>';
+  }).join("");
+  var rows = [
+    ["Weekly value (hours saved x users x $85)", money(r.weeklyValue)],
+    ["Weekly running cost", money(r.weeklyCost)],
+    ["Annual value at this rate (48 weeks)", money(r.annualValue)],
+    ["Annual running cost", money(r.annualCost)],
+    ["Net annual value", money(r.netAnnual)],
+    ["Payback on the build cost", r.paybackMonths === null ? "Does not pay back at this rate" : r.paybackMonths === 0 ? "No build cost to pay back" : r.paybackMonths.toFixed(1) + " months"],
+    ["Cost per hour saved", r.costPerHour === null ? "No hours saved to price" : "$" + r.costPerHour.toFixed(2)],
+    ["Adoption", pct(r.adoption) + " of the pilot group active weekly"],
+    ["Wrong-answer rate", r.wrongRate === null ? "Unknown, no sessions counted" : pct(r.wrongRate) + " of sessions"],
+    ["User satisfaction", r.satisfaction === null ? "No votes collected" : pct(r.satisfaction) + " thumbs up (" + r.votes + " votes)"]
+  ];
+  el("numTable").innerHTML = rows.map(function(row){ return "<tr><td>" + row[0] + "</td><td>" + row[1] + "</td></tr>"; }).join("");
+  var gl = el("gapList");
+  if (r.lessons.length === 0) {
+    gl.innerHTML = '<div class="gap none"><b>No lessons to fix.</b><div class="fix">The pilot hit its number, the users stayed, and the answers held up. Write the scale plan and move on.</div></div>';
+  } else {
+    gl.innerHTML = r.lessons.map(function(g){
+      return '<div class="gap"><b>' + g.lesson + ' (' + g.points + ' points)</b><div class="fix">' + g.fix + '</div></div>';
+    }).join("");
+  }
+  el("phaseList").innerHTML = r.phases.map(function(p){
+    return '<div class="phase"><b>' + p.t + '</b><p>' + p.p + '</p></div>';
+  }).join("");
+  var checklist = [
+    "Tell the pilot group the verdict, in writing, with the score.",
+    "Record the hours saved, the adoption, and the wrong-answer rate in one place.",
+    "Keep the eval set: the wrong answers are the next test questions.",
+    "Tell the sponsor the payback months and the net annual value.",
+    "Decide who owns the assistant after the pilot, by name.",
+    "Keep the review rota running until the first scale wave is live.",
+    "Archive the pilot notes so the next pilot starts from them, not from memory.",
+    "Close the pilot in the tracker: scale, fix and rerun, or stop.",
+    "Thank the pilot users and say what changes because of what they said.",
+    "Set the date for the next review, four weeks after the decision."
+  ];
+  el("checkList").innerHTML = checklist.map(function(c){
+    return '<label><input type="checkbox"> ' + c + '</label>';
+  }).join("");
+  el("results").classList.add("show");
+}
+function applyPreset(key){
+  var p = PRESETS[key];
+  if (!p) return;
+  Object.keys(p).forEach(function(k){ var f = el(k); if (f) f.value = p[k]; });
+  document.querySelectorAll(".presetBtn").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-preset") === key); });
+  render();
+}
+document.querySelectorAll(".presetBtn").forEach(function(b){
+  b.addEventListener("click", function(){ applyPreset(b.getAttribute("data-preset")); });
+});
+el("runBtn").addEventListener("click", render);
+el("clearBtn").addEventListener("click", function(){
+  ["assistantName","targetHours","actualHours","pilotUsers","activeUsers","sessionsPerWeek","wrongAnswers","incidents","buildCost","monthlyCost","pilotWeeks","thumbsUp","thumbsDown","reviewHours"].forEach(function(id){ el(id).value = id === "assistantName" ? "" : 0; });
+  document.querySelectorAll(".presetBtn").forEach(function(b){ b.classList.remove("active"); });
+  el("results").classList.remove("show");
+  el("emptyBox").classList.remove("show");
+});
+el("printBtn").addEventListener("click", function(){ window.print(); });
+el("copyBtn").addEventListener("click", function(){
+  var inp = readInputs();
+  var r = compute(inp);
+  var text = "AI pilot retrospective: " + (inp.assistantName || "pilot") + " scored " + r.score + "/100, verdict " + r.verdict + ".";
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text); }
+});
+</script>
+</body>
+</html>
