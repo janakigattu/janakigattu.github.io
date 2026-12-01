@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Field Readiness Checker: send it where the signal does not reach, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Field Readiness Checker by Janaki Gattu. Say how your field crew works and what your assistant can do offline, and get a readiness score, the gaps to close, an offline plan, and a sync plan. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .radios label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .radios input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Field Readiness Checker</h1>
+  <p class="lede">Your field crew works where the signal does not. An assistant built for the office will fail them at the worst moment: at the asset, with gloves on, no bars on the phone. Say how the crew works and what the assistant can do offline, and get a readiness score, the gaps, and the plan to send it to the field.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The scores, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your crew and your assistant</h2>
+  <p class="secnote">Three presets to start from, or fill in your own answers. Everything below feeds the score.</p>
+  <div class="presets">
+    <button class="preset" data-preset="county">County roads crew, offline valleys</button>
+    <button class="preset" data-preset="city">City inspections, patchy signal</button>
+    <button class="preset" data-preset="utility">Utility crew, no signal, online-only assistant</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label for="task">The field task <small>What the crew asks the assistant to do on site.</small></label>
+      <select id="task">
+        <option value="inspect">Inspect an asset and record its condition</option>
+        <option value="damage">Triage a damage report from the public</option>
+        <option value="permit">Look up a permit or parcel on site</option>
+        <option value="safety">Run a safety checklist before work starts</option>
+        <option value="workorder">Find the next work order and its location</option>
+        <option value="resident">Answer a resident's question at their door</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="connectivity">Connectivity where the crew works</label>
+      <div class="radios">
+        <label><input type="radio" name="connectivity" value="offline" checked> No signal most of the day</label>
+        <label><input type="radio" name="connectivity" value="intermittent"> Signal comes and goes</label>
+        <label><input type="radio" name="connectivity" value="online"> Good signal all day</label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="crewSize">Crew size <small>How many people carry the assistant into the field?</small></label>
+      <input type="number" id="crewSize" min="0" placeholder="e.g. 6">
+    </div>
+    <div class="field">
+      <label for="fieldHours">Field hours per person per day</label>
+      <input type="number" id="fieldHours" min="0" placeholder="e.g. 8">
+    </div>
+    <div class="field full">
+      <label>How the assistant answers without a connection</label>
+      <div class="radios">
+        <label><input type="radio" name="offlineMode" value="full" checked> Fully offline, from downloaded documents and data</label>
+        <label><input type="radio" name="offlineMode" value="partly"> Some answers need a connection</label>
+        <label><input type="radio" name="offlineMode" value="none"> Every answer needs a connection</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Field data packaged before the crew leaves</label>
+      <div class="radios">
+        <label><input type="radio" name="dataPackaged" value="yes" checked> Yes, maps, parcels, and work orders downloaded</label>
+        <label><input type="radio" name="dataPackaged" value="partly"> Partly, some of it is packaged</label>
+        <label><input type="radio" name="dataPackaged" value="no"> No, nothing is packaged</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>How the crew talks to it</label>
+      <div class="radios">
+        <label><input type="radio" name="inputMode" value="voice-typed" checked> Voice and typed</label>
+        <label><input type="radio" name="inputMode" value="typed"> Typed only</label>
+        <label><input type="radio" name="inputMode" value="voice"> Voice only</label>
+        <label><input type="radio" name="inputMode" value="photo"> Photo only</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Safety-critical answers <small>For example, is this line live, is this trench safe to enter.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="safety" value="never" checked> The assistant never answers safety questions</label>
+        <label><input type="radio" name="safety" value="reviewed"> It does, and every safety answer is reviewed by a person</label>
+        <label><input type="radio" name="safety" value="sampled"> It does, and safety answers are sampled</label>
+        <label><input type="radio" name="safety" value="unreviewed"> It does, and nobody reviews them</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Sync when the crew comes back</label>
+      <div class="radios">
+        <label><input type="radio" name="syncMode" value="auto" checked> Automatic when back in coverage</label>
+        <label><input type="radio" name="syncMode" value="manual"> A manual sync step</label>
+        <label><input type="radio" name="syncMode" value="none"> No sync plan</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>When the office and the field disagree <small>The conflict rule for the sync.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="conflictRule" value="field" checked> Field edits win</label>
+        <label><input type="radio" name="conflictRule" value="office"> Office edits win</label>
+        <label><input type="radio" name="conflictRule" value="person"> A person decides each one</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Already in place</label>
+      <div class="checks">
+        <label><input type="checkbox" id="fallback"> A named person the crew can call when the assistant cannot answer</label>
+        <label><input type="checkbox" id="trained"> The crew has been trained on the offline routine</label>
+        <label><input type="checkbox" id="reviewed"> Field answers are reviewed each week</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="checkBtn">Check my assistant</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How field readiness works, in four steps</h3>
+    <ol>
+      <li><b>Package before you leave.</b> ArcGIS Field Maps downloads map areas for offline use, and Survey123 works offline by default. The assistant needs the same treatment: its documents and data downloaded to the device before the crew leaves Wi-Fi.</li>
+      <li><b>Prove it with the connection off.</b> Test the assistant in the actual dead zone, not in the office. If it needs a connection for every answer, it is an office tool, not a field tool.</li>
+      <li><b>Keep a human in the safety loop.</b> A safety answer the assistant gives in the field is a decision. The harness rule stands: a person stays in charge of the decisions that can hurt someone.</li>
+      <li><b>Sync on return, with a conflict rule.</b> Field edits and office edits will disagree. Decide before the first day whether the field wins, the office wins, or a person decides each one.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: ArcGIS Field Maps offline map areas and sync (Esri documentation, Download maps); Survey123 offline by design (Esri community guidance); the harness thinking, including the human in charge and the fallback on the third failed call, from Janaki Gattu's LinkedIn article Harness Engineering (24 Nov 2026). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/field-data-collection-planner/">Field Data Collection Planner</a> sizes the field job, the <a href="https://janakigattu.github.io/projects/ai-assistant-escalation-planner/">AI Assistant Escalation Planner</a> plans the handoff when the assistant cannot answer, and the <a href="https://janakigattu.github.io/projects/ai-assistant-human-in-the-loop-checker/">AI Assistant Human-in-the-Loop Checker</a> sets the review rule. Scoring weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+  </div>
+</main>
+<footer>
+  <h2>Send it to the field on a plan, not on a hope.</h2>
+  <p>An assistant that works in the office and fails at the asset costs the crew a day and costs you the trust the pilot earned. <b>Email Janaki</b> with the field task, the connectivity where the crew works, and the score, and she will tell you what to fix first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20field%20readiness%20for%20my%20crew">Email Janaki about field readiness &rarr;</a>
+</footer>
+</div>
+<script>
+var TASKS={
+  inspect:{label:"Inspect an asset and record its condition",pack:["Asset records and the condition form","Offline map area for the work zone","The assistant's documents on asset conditions"]},
+  damage:{label:"Triage a damage report from the public",pack:["Damage report form and the parcel map","Offline map area for the work zone","The assistant's documents on damage categories"]},
+  permit:{label:"Look up a permit or parcel on site",pack:["Permits and parcel records","Offline map area for the work zone","The assistant's documents on permits and parcels"]},
+  safety:{label:"Run a safety checklist before work starts",pack:["Safety checklist and the safety documents","Offline map area for the work zone","The assistant's documents on safety rules"]},
+  workorder:{label:"Find the next work order and its location",pack:["Work orders and asset locations","Offline map area for the work zone","The assistant's documents on work order priorities"]},
+  resident:{label:"Answer a resident's question at their door",pack:["Parcel and permit records and the contact list","Offline map area for the work zone","The assistant's documents on resident questions"]}
+};
+var OFFLINE_POINTS={full:25,partly:12,none:0};
+var DATA_POINTS={yes:20,partly:10,no:0};
+var INPUT_POINTS={"voice-typed":15,typed:10,voice:8,photo:5};
+var SAFETY_POINTS={never:20,reviewed:20,sampled:10,unreviewed:0};
+var SYNC_POINTS={auto:10,manual:5,none:0};
+var GAPS=[
+  {id:"offline-mode",title:"The assistant cannot answer offline",fix:"Give it a downloaded knowledge pack for the task, and move the answers the crew needs most offline first.",days:function(s){return s.offlineMode==="none"?5:3;},when:function(s){return s.offlineMode!=="full";},phase:"Prove it offline"},
+  {id:"data-packaged",title:"Field data is not packaged before the crew leaves",fix:"Define offline map areas for the work zone and download the work orders, parcels, and basemap on Wi-Fi before the crew leaves.",days:function(s){return s.dataPackaged==="no"?2:1;},when:function(s){return s.dataPackaged!=="yes";},phase:"Package the field kit"},
+  {id:"input",title:"The crew cannot talk to it with gloves on",fix:"Add voice input for gloved hands, and keep typed input for noisy sites.",days:function(s){return s.inputMode==="photo"?3:(s.inputMode==="typed"?2:1);},when:function(s){return s.inputMode!=="voice-typed";},phase:"Prove it offline"},
+  {id:"safety",title:"Safety answers go out without a person reviewing them",fix:"Stop safety answers until a named person reviews every one, and write the review step into the field routine.",days:function(s){return s.safety==="unreviewed"?2:1;},when:function(s){return s.safety==="sampled"||s.safety==="unreviewed";},phase:"Prove it offline"},
+  {id:"sync",title:"No reliable sync when the crew comes back",fix:"Turn on automatic sync for when the crew is back in coverage, and write the conflict rule down before the first day.",days:function(s){return s.syncMode==="none"?2:1;},when:function(s){return s.syncMode!=="auto";},phase:"Package the field kit"},
+  {id:"fallback",title:"No named person to call when the assistant cannot answer",fix:"Name the person, put the number on the crew sheet, and agree the hours they cover.",days:function(){return 0.5;},when:function(s){return !s.fallback;},phase:"Train the crew"},
+  {id:"training",title:"The crew has not been trained on the offline routine",fix:"Run one offline drill with the crew, with the connection off, before go-live.",days:function(){return 1;},when:function(s){return !s.trained;},phase:"Train the crew"},
+  {id:"review",title:"Field answers are never reviewed",fix:"Put the week's field answers on the weekly review and log the wrong ones.",days:function(){return 0.5;},when:function(s){return !s.reviewed;},phase:"Go live and review"},
+  {id:"signal-gap",title:"The assistant has never been tested in the actual dead zone",fix:"Take it to the valley, the basement, or the far field and run the task with the connection off before you promise the crew it works.",days:function(){return 1;},when:function(s){return s.connectivity==="offline"&&s.offlineMode!=="full";},phase:"Go live and review"}
+];
+var PHASES=["Package the field kit","Prove it offline","Train the crew","Go live and review"];
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function verdictFor(total,cap){
+  var v=total>=75?"Field-ready":(total>=50?"Fix the offline gaps first":"Do not send it to the field");
+  if(cap==="do-not-send")v="Do not send it to the field";
+  else if(cap==="fix-first"&&v==="Field-ready")v="Fix the offline gaps first";
+  return v;
+}
+function compute(s){
+  var parts={
+    offline:OFFLINE_POINTS[s.offlineMode]||0,
+    data:DATA_POINTS[s.dataPackaged]||0,
+    input:INPUT_POINTS[s.inputMode]||0,
+    safety:SAFETY_POINTS[s.safety]||0,
+    sync:SYNC_POINTS[s.syncMode]||0,
+    ready:(s.fallback?4:0)+(s.trained?3:0)+(s.reviewed?3:0)
+  };
+  var total=parts.offline+parts.data+parts.input+parts.safety+parts.sync+parts.ready;
+  var cap=null;
+  if(s.connectivity==="offline"&&s.offlineMode==="none")cap="do-not-send";
+  else if(s.safety==="unreviewed")cap="fix-first";
+  var verdict=verdictFor(total,cap);
+  var gaps=GAPS.filter(function(g){return g.when(s);}).map(function(g){
+    return {id:g.id,title:g.title,fix:g.fix,days:g.days(s),phase:g.phase};
+  });
+  var effort=gaps.reduce(function(a,g){return a+g.days;},0);
+  effort=Math.round(effort*2)/2;
+  var phases=PHASES.map(function(p){
+    var d=gaps.filter(function(g){return g.phase===p;}).reduce(function(a,g){return a+g.days;},0);
+    return {name:p,days:Math.round(d*2)/2};
+  });
+  var task=TASKS[s.task]||TASKS.inspect;
+  var crew=Math.max(0,Math.floor(Number(s.crewSize)||0));
+  var hours=Math.max(0,Number(s.fieldHours)||0);
+  return {parts:parts,total:total,cap:cap,verdict:verdict,gaps:gaps,effort:effort,phases:phases,task:task,crew:crew,hours:hours};
+}
+function readState(){
+  function radio(name){var el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:"";}
+  return {
+    task:document.getElementById("task").value,
+    connectivity:radio("connectivity"),
+    crewSize:document.getElementById("crewSize").value,
+    fieldHours:document.getElementById("fieldHours").value,
+    offlineMode:radio("offlineMode"),
+    dataPackaged:radio("dataPackaged"),
+    inputMode:radio("inputMode"),
+    safety:radio("safety"),
+    syncMode:radio("syncMode"),
+    conflictRule:radio("conflictRule"),
+    fallback:document.getElementById("fallback").checked,
+    trained:document.getElementById("trained").checked,
+    reviewed:document.getElementById("reviewed").checked
+  };
+}
+function render(){
+  var s=readState();
+  var r=compute(s);
+  var cls=r.total>=75?"":(r.total>=50?"amber":"red");
+  var conflictText={field:"Field edits win.",office:"Office edits win.",person:"A person decides each conflict."}[s.conflictRule]||"";
+  var syncText={auto:"Sync runs automatically when the crew is back in coverage.",manual:"Sync is a manual step the crew runs when back in coverage.",none:"There is no sync step yet, so field edits stay on the device."}[s.syncMode]||"";
+  var html="";
+  html+='<div class="scorecard"><div class="big '+cls+'">'+r.total+' / 100</div><div class="verdict">'+esc(r.verdict)+'</div>';
+  html+='<p>The task is <b>'+esc(r.task.label)+'</b>. The crew works <b>'+(s.connectivity==="offline"?"where there is no signal most of the day":(s.connectivity==="intermittent"?"where the signal comes and goes":"where there is good signal all day"))+'</b>';
+  if(r.crew>0)html+=' with <b>'+r.crew+' people</b>';
+  if(r.hours>0)html+=' for <b>'+r.hours+' field hours a day</b>';
+  html+='.</p>';
+  html+='<p>Offline answers <b>'+r.parts.offline+' of 25</b>, packaged data <b>'+r.parts.data+' of 20</b>, input <b>'+r.parts.input+' of 15</b>, safety <b>'+r.parts.safety+' of 20</b>, sync <b>'+r.parts.sync+' of 10</b>, fallback, training, and review <b>'+r.parts.ready+' of 10</b>.</p>';
+  if(r.cap==="do-not-send")html+='<p><b>The crew works offline and the assistant needs a connection for every answer.</b> That combination caps the verdict at Do not send it to the field, whatever the score says.</p>';
+  else if(r.cap==="fix-first")html+='<p><b>Safety answers go out with nobody reviewing them.</b> That caps the verdict at Fix the offline gaps first, whatever the score says.</p>';
+  html+='</div>';
+  if(r.gaps.length){
+    html+='<div class="panel"><h3>'+r.gaps.length+' gap'+(r.gaps.length>1?"s":"")+' to close, '+r.effort+' person-day'+(r.effort===1?"":"s")+' of work</h3><ol>';
+    r.gaps.forEach(function(g){html+='<li><b>'+esc(g.title)+'</b> ('+g.days+' day'+(g.days===1?"":"s")+'). '+esc(g.fix)+'</li>';});
+    html+='</ol></div>';
+  }else{
+    html+='<div class="panel"><h3>No gaps</h3><p>Every check passed. The assistant is ready for the field as described. Test it once in the actual dead zone before the first real day, and keep the weekly review.</p></div>';
+  }
+  html+='<div class="panel"><h3>Offline plan: package this before the crew leaves</h3><ul>';
+  r.task.pack.forEach(function(p){html+='<li>'+esc(p)+'</li>';});
+  html+='<li>Basemap downloaded with the map area, so the map works with the connection off</li>';
+  html+='<li>One offline drill with the connection off, on the real task, before go-live</li></ul>';
+  html+='<p>'+esc(syncText)+' '+esc(conflictText)+'</p></div>';
+  html+='<div class="panel"><h3>Four-phase plan, '+r.effort+' person-days</h3><table><tr><th>Phase</th><th>Days</th><th>Weeks, one person</th><th>Weeks, team of two</th></tr>';
+  r.phases.forEach(function(p){
+    html+='<tr><td>'+esc(p.name)+'</td><td>'+p.days+'</td><td>'+(p.days/5).toFixed(1)+'</td><td>'+(p.days/10).toFixed(1)+'</td></tr>';
+  });
+  html+='<tr><td><b>Total</b></td><td><b>'+r.effort+'</b></td><td><b>'+(r.effort/5).toFixed(1)+'</b></td><td><b>'+(r.effort/10).toFixed(1)+'</b></td></tr></table></div>';
+  html+='<div class="panel"><h3>Field readiness checklist</h3><ol>';
+  ["Download the offline map area for tomorrow's work while on Wi-Fi.","Check the assistant answers from downloaded documents, with the connection off.","Test one safety answer and confirm a person reviews it.","Confirm the fallback person's number is on the crew sheet.","Charge devices and check the offline data is on each one.","Agree the conflict rule: field edits win, office edits win, or a person decides.","Run one offline drill with the crew before go-live.","Set automatic sync for when the crew is back in coverage.","Review the week's field answers and log the wrong ones.","Retire the offline map area when the job is done and the sync is confirmed."].forEach(function(c){html+='<li>'+esc(c)+'</li>';});
+  html+='</ol></div>';
+  document.getElementById("results").innerHTML=html;
+  document.getElementById("results").style.display="block";
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+var PRESETS={
+  county:{task:"inspect",connectivity:"offline",crewSize:"6",fieldHours:"8",offlineMode:"full",dataPackaged:"yes",inputMode:"voice-typed",safety:"reviewed",syncMode:"auto",conflictRule:"field",fallback:true,trained:true,reviewed:true},
+  city:{task:"permit",connectivity:"intermittent",crewSize:"4",fieldHours:"6",offlineMode:"partly",dataPackaged:"partly",inputMode:"typed",safety:"sampled",syncMode:"manual",conflictRule:"person",fallback:true,trained:false,reviewed:true},
+  utility:{task:"safety",connectivity:"offline",crewSize:"8",fieldHours:"9",offlineMode:"none",dataPackaged:"no",inputMode:"typed",safety:"unreviewed",syncMode:"none",conflictRule:"office",fallback:false,trained:false,reviewed:false}
+};
+function setRadio(name,val){var els=document.querySelectorAll('input[name="'+name+'"]');els.forEach(function(el){el.checked=(el.value===val);});}
+function applyPreset(p){
+  document.getElementById("task").value=p.task;
+  setRadio("connectivity",p.connectivity);
+  document.getElementById("crewSize").value=p.crewSize;
+  document.getElementById("fieldHours").value=p.fieldHours;
+  setRadio("offlineMode",p.offlineMode);
+  setRadio("dataPackaged",p.dataPackaged);
+  setRadio("inputMode",p.inputMode);
+  setRadio("safety",p.safety);
+  setRadio("syncMode",p.syncMode);
+  setRadio("conflictRule",p.conflictRule);
+  document.getElementById("fallback").checked=!!p.fallback;
+  document.getElementById("trained").checked=!!p.trained;
+  document.getElementById("reviewed").checked=!!p.reviewed;
+  document.querySelectorAll(".preset").forEach(function(b){b.classList.remove("active");});
+  render();
+}
+document.querySelectorAll(".preset[data-preset]").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".preset").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    applyPreset(PRESETS[b.getAttribute("data-preset")]);
+  });
+});
+document.getElementById("clearAll").addEventListener("click",function(){
+  document.querySelectorAll(".preset").forEach(function(x){x.classList.remove("active");});
+  document.getElementById("task").value="inspect";
+  setRadio("connectivity","offline");
+  document.getElementById("crewSize").value="";
+  document.getElementById("fieldHours").value="";
+  setRadio("offlineMode","full");
+  setRadio("dataPackaged","yes");
+  setRadio("inputMode","voice-typed");
+  setRadio("safety","never");
+  setRadio("syncMode","auto");
+  setRadio("conflictRule","field");
+  document.getElementById("fallback").checked=false;
+  document.getElementById("trained").checked=false;
+  document.getElementById("reviewed").checked=false;
+  document.getElementById("results").style.display="none";
+  document.getElementById("results").innerHTML="";
+});
+document.getElementById("checkBtn").addEventListener("click",render);
+document.getElementById("printBtn").addEventListener("click",function(){render();window.print();});
+</script>
+</body>
+</html>
