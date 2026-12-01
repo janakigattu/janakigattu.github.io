@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise on Kubernetes Deployment Planner: count the nodes before the first pod starts, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise on Kubernetes Deployment Planner by Janaki Gattu. Pick the platform, profile, and node shape and get the node count, storage classes, readiness score, and phased plan. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field input[type=date],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .radios label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .radios input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel p{color:var(--muted)}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);color:var(--muted);font-size:.95rem;vertical-align:top}
+  .panel th{color:#d4d4d4;font-size:.9rem}
+  .panel td b{color:#d4d4d4}
+  .panel ul{margin:4px 0 4px 20px;color:var(--muted)}
+  .panel li{margin-bottom:8px}
+  .panel li b{color:#d4d4d4}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    .panel,.scorecard{border:1px solid #999}
+    #results{display:block!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise on Kubernetes Deployment Planner</h1>
+  <p class="lede">Kubernetes will happily schedule your organisation onto a cluster that cannot run it. Count the nodes, name the storage, and check the certificates first, and the deployment takes an afternoon instead of a month.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The node counts, CPU and memory totals, Kubernetes version ranges, and storage classes come from Esri's published system requirements for ArcGIS Enterprise on Kubernetes 12.0 and 12.1. Effort estimates, the storage allowance, and the score weights are planning rules from practice, labelled as such on the page.</p>
+</header>
+<main>
+  <h2>Your deployment</h2>
+  <p class="secnote">Three presets to start from, or fill in your own answers. Everything below feeds the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="small">Small team dev on AKS</button>
+    <button class="preset" data-preset="department">Department production on EKS</button>
+    <button class="preset" data-preset="enterprise">Enterprise HA on GKE</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <div class="grid">
+    <div class="field full">
+      <label>Platform <small>Where the cluster runs. K3s is not supported for ArcGIS Enterprise on Kubernetes, and neither is ARM: x86_64 Linux nodes only.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="platform" id="platform-eks" value="eks"> Amazon EKS</label>
+        <label><input type="radio" name="platform" id="platform-aks" value="aks"> Azure AKS</label>
+        <label><input type="radio" name="platform" id="platform-gke" value="gke"> Google GKE</label>
+        <label><input type="radio" name="platform" id="platform-openshift" value="openshift"> Red Hat OpenShift (including ROSA and ARO)</label>
+        <label><input type="radio" name="platform" id="platform-rke2" value="rke2"> Rancher RKE2</label>
+        <label><input type="radio" name="platform" id="platform-tanzu" value="tanzu"> VMware Tanzu</label>
+        <label><input type="radio" name="platform" id="platform-undecided" value="undecided"> Not decided yet</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>ArcGIS Enterprise version <small>The Kubernetes version range and the resource totals change with the release.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="version" id="version-121" value="12.1"> 12.1 (current)</label>
+        <label><input type="radio" name="version" id="version-120" value="12.0"> 12.0</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Availability profile <small>How much of the deployment keeps running when a node fails.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="availability" id="availability-dev" value="dev"> Development and test</label>
+        <label><input type="radio" name="availability" id="availability-standard" value="standard"> Standard high availability</label>
+        <label><input type="radio" name="availability" id="availability-enhanced" value="enhanced"> Enhanced high availability</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Performance <small>Only 12.1 splits availability and performance. On 12.0 the profiles are combined, so this choice only changes the numbers for 12.1.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="performance" id="performance-standard" value="standard"> Standard performance</label>
+        <label><input type="radio" name="performance" id="performance-enhanced" value="enhanced"> Enhanced performance</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Node shape <small>Every worker node needs at least 8 vCPU, 32 GiB of memory, and a 200 GiB root disk. Bigger nodes mean fewer of them.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="nodeshape" id="nodeshape-s8_32" value="s8_32"> 8 vCPU / 32 GiB (minimum)</label>
+        <label><input type="radio" name="nodeshape" id="nodeshape-s16_32" value="s16_32"> 16 vCPU / 32 GiB</label>
+        <label><input type="radio" name="nodeshape" id="nodeshape-s16_64" value="s16_64"> 16 vCPU / 64 GiB</label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="featureGB">Hosted feature data (GB) <small>The data your hosted feature layers hold.</small></label>
+      <input type="number" id="featureGB" min="0" placeholder="e.g. 100">
+    </div>
+    <div class="field">
+      <label for="cacheGB">Tile and image cache (GB) <small>Hosted tile, image, and scene layer caches.</small></label>
+      <input type="number" id="cacheGB" min="0" placeholder="e.g. 200">
+    </div>
+    <div class="field">
+      <label for="uploadsGB">File uploads and packages (GB) <small>Items published from files, and the packages publishing workflows create.</small></label>
+      <input type="number" id="uploadsGB" min="0" placeholder="e.g. 50">
+    </div>
+    <div class="field">
+      <label>Cloud stores <small>Moving a store to a cloud service lowers what the cluster itself must run. The reduction is Esri's published figure for the profile.</small></label>
+      <div class="checks">
+        <label><input type="checkbox" id="cloudObject"> Object store in the cloud (S3, Azure Blob, or Cloud Storage)</label>
+        <label><input type="checkbox" id="cloudRelational"> Relational store in the cloud (RDS, Azure Database for PostgreSQL, or Cloud SQL)</label>
+      </div>
+    </div>
+  </div>
+
+  <h2>Ready checks</h2>
+  <p class="secnote">Tick what is already true. Every open item becomes a gap with a fix, and the score counts it.</p>
+  <div class="grid">
+    <div class="field full">
+      <div class="checks">
+        <label><input type="checkbox" id="chkNamespace"> Dedicated namespace created for this deployment</label>
+        <label><input type="checkbox" id="chkStorage"> Storage class chosen, on low-latency block storage</label>
+        <label><input type="checkbox" id="chkTls"> TLS certificate ready, with the FQDN in the Common Name and the Subject Alternative Name</label>
+        <label><input type="checkbox" id="chkIngress"> Ingress or load balancer decided (L4 TCP passthrough recommended)</label>
+        <label><input type="checkbox" id="chkQuota"> Resource quota set above the pod requests and limits</label>
+        <label><input type="checkbox" id="chkK8sVersion"> Kubernetes version inside the supported range for the release</label>
+        <label><input type="checkbox" id="chkRegistry"> Container registry access sorted, or a disconnected plan in place</label>
+        <label><input type="checkbox" id="chkSetAside"> At least 10% of node resources set aside for the cluster itself</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn" type="button">Plan my deployment</button>
+    <button class="ghost" id="printBtn" type="button" style="display:none">Print plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a Kubernetes deployment differs from a Windows or Linux one</h3>
+    <ol>
+      <li><b>There are no machines to size one by one.</b> The sizing estimator sizes Portal, Server, and Data Store machines for a Windows or Linux deployment. Here the unit is the node, and the profile sets the totals: Development, Standard, or Enhanced availability, with Standard or Enhanced performance on 12.1.</li>
+      <li><b>Storage is persistent volumes, not disks on a server.</b> The organisation needs volumes for the in-memory cache, item packages, the object store, the queue, the relational store, the spatiotemporal index, and usage metrics. Plan the storage classes before you deploy: the PV configuration cannot be changed without a redeployment.</li>
+      <li><b>Deploy with Helm, the setup wizard, or scripts.</b> Helm charts are available from 12.0 and fit a CI/CD pipeline. After deployment, the ArcGIS Enterprise Manager application, unique to the Kubernetes deployment, is where you monitor, tune, manage, and upgrade the organisation.</li>
+      <li><b>Upgrade ArcGIS Enterprise first, then the cluster.</b> Always move the organisation to the new release before upgrading Kubernetes to a newer supported version.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: Esri, <a href="https://enterprise-k8s.arcgis.com/en/12.0/deploy/" target="_blank" rel="noopener">ArcGIS Enterprise on Kubernetes 12.0 system requirements</a> (architecture profiles, node minimums, storage, cloud-store reductions); Esri, <a href="https://doc.esri.com/en/arcgis-enterprise-k8s/latest/deploy/system-requirements.html" target="_blank" rel="noopener">ArcGIS Enterprise on Kubernetes system requirements</a> (12.1 availability and performance profiles, Kubernetes 1.33 to 1.35); Esri, <a href="https://www.esri.com/arcgis-blog/products/arcgis-enterprise/announcements/whats-new-in-arcgis-enterprise-12-1-on-kubernetes" target="_blank" rel="noopener">What is new in ArcGIS Enterprise 12.1 on Kubernetes</a> (supported platforms, Karpenter, Helm); Esri, <a href="https://doc.esri.com/en/arcgis-enterprise-k8s/latest/deploy/prepare-the-cluster.html" target="_blank" rel="noopener">Prepare the cluster</a> (namespace, resource quota, network requirements). Related tools on this site: <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">ArcGIS Enterprise Sizing Estimator</a>, <a href="https://janakigattu.github.io/projects/arcgis-enterprise-federated-server-planner/">Federated Server Planner</a>, <a href="https://janakigattu.github.io/projects/arcgis-enterprise-data-store-planner/">Data Store Planner</a>, <a href="https://janakigattu.github.io/projects/arcgis-enterprise-high-availability-planner/">High Availability Planner</a>, <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">Upgrade Planner</a>, <a href="https://janakigattu.github.io/projects/arcgis-enterprise-version-support-checker/">Version Support Checker</a>.</p>
+    <p>Effort estimates, the 50 GB system storage allowance, the 10% storage headroom, the score weights, and the verdict bands are planning rules from practice, not Esri numbers.</p>
+  </div>
+</main>
+<footer>
+  <h2>Count the nodes before the first pod starts.</h2>
+  <p>Email Janaki with your platform, your availability profile, and your score, and she will walk through the plan with you before anything is deployed: <b>gjanaki360@gmail.com</b>. Or book a session and bring the cluster details.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Enterprise%20on%20Kubernetes%20deployment%20plan">Email Janaki about my Kubernetes deployment &rarr;</a>
+</footer>
+</div>
+<script>
+var RES_12_0 = {
+  dev: {minNodes: 3, cpu: 24, mem: 96},
+  standard: {minNodes: 4, cpu: 32, mem: 128},
+  enhanced: {minNodes: 7, cpu: 56, mem: 224}
+};
+var RES_12_1 = {
+  dev: {standard: {cpu: 56, mem: 111}, enhanced: {cpu: 84, mem: 135}},
+  standard: {standard: {cpu: 74, mem: 153}, enhanced: {cpu: 104, mem: 182}},
+  enhanced: {standard: {cpu: 99, mem: 204}, enhanced: {cpu: 140, mem: 230}}
+};
+var CLOUD_RED = {
+  dev: {object: {cpu: 0.5, mem: 8}, relational: {cpu: 1, mem: 4}},
+  standard: {object: {cpu: 1.5, mem: 24}, relational: {cpu: 1, mem: 4}},
+  enhanced: {object: {cpu: 4, mem: 64}, relational: {cpu: 1, mem: 4}}
+};
+var K8S_RANGE = {"12.1": "1.33 to 1.35", "12.0": "1.32 to 1.33"};
+var STORAGE_CLASS = {
+  eks: "gp3 (Amazon EBS)",
+  aks: "managed-premium (Azure Disks)",
+  gke: "pd-ssd (Persistent Disk)",
+  openshift: "vSphereVolume or Longhorn",
+  rke2: "Longhorn or vSphereVolume",
+  tanzu: "vSphereVolume (VMware)"
+};
+var PLATFORM_LABEL = {
+  eks: "Amazon EKS",
+  aks: "Azure AKS",
+  gke: "Google GKE",
+  openshift: "Red Hat OpenShift",
+  rke2: "Rancher RKE2",
+  tanzu: "VMware Tanzu",
+  undecided: "Not decided yet"
+};
+var PROFILE_LABEL = {dev: "Development and test", standard: "Standard high availability", enhanced: "Enhanced high availability"};
+var PERF_LABEL = {standard: "Standard performance", enhanced: "Enhanced performance"};
+var NODE_SHAPES = {
+  s8_32: {cpu: 8, mem: 32, label: "8 vCPU / 32 GiB"},
+  s16_32: {cpu: 16, mem: 32, label: "16 vCPU / 32 GiB"},
+  s16_64: {cpu: 16, mem: 64, label: "16 vCPU / 64 GiB"}
+};
+var BASE_DAYS = {dev: 5, standard: 8, enhanced: 12};
+var CHECKS = [
+  {id: "namespace", points: 10, t: "No dedicated namespace", f: "Create one namespace for this deployment before you run the installer. A second deployment in the same cluster needs its own namespace."},
+  {id: "storage", points: 15, t: "No storage class chosen", f: "Pick the storage class before you deploy, on low-latency block storage. The PV configuration cannot be changed without a redeployment."},
+  {id: "tls", points: 15, t: "No TLS certificate ready", f: "Get the certificate issued with the FQDN in both the Common Name and the Subject Alternative Name, or the ingress will not serve it."},
+  {id: "ingress", points: 10, t: "No ingress or load balancer decided", f: "Decide L4 TCP passthrough or L7 ingress. Esri recommends L4: the ArcGIS pods terminate TLS themselves."},
+  {id: "quota", points: 10, t: "No resource quota set", f: "Set the namespace ResourceQuota above the sum of the pod requests and limits for the profile, or pods will stay pending."},
+  {id: "k8sVersion", points: 10, t: "Kubernetes version not confirmed", f: "Check the cluster version against the release: 12.1 needs Kubernetes 1.33 to 1.35, 12.0 needs 1.32 to 1.33. Upgrade ArcGIS Enterprise first, then the cluster."},
+  {id: "registry", points: 5, t: "No registry or disconnected plan", f: "Confirm the cluster can pull the images from your registry, or plan the disconnected deployment and mirror them first."},
+  {id: "setAside", points: 10, t: "No set-aside for the cluster", f: "Keep at least 10% of the request resources free for the cluster nodes themselves, or the system pods will starve."}
+];
+var PHASES = [
+  {t: "Platform and cluster", w: 25, d: "Namespace, resource quota, node pool, and storage classes."},
+  {t: "Certificates and networking", w: 20, d: "TLS certificate, ingress or load balancer, and DNS."},
+  {t: "Deploy the organisation", w: 25, d: "Helm chart or setup wizard, configure, and create the organisation."},
+  {t: "Data stores and content", w: 15, d: "Object and relational stores, then publish the first content."},
+  {t: "Validate and hand over", w: 15, d: "ArcGIS Enterprise Manager, monitoring, backup, and handover."}
+];
+var CHECKLIST = [
+  "Namespace created, and the resource quota set above the pod requests and limits",
+  "Storage classes created on low-latency block storage",
+  "TLS certificate in place, FQDN in the Common Name and the Subject Alternative Name",
+  "Ingress or load balancer decided and tested end to end",
+  "Kubernetes version inside the supported range for the release",
+  "Container images pulled from the organisation registry, or the disconnected plan tested",
+  "Organisation deployed and the first administrator signed in",
+  "Object and relational stores verified with a test publish",
+  "A backup of the namespace configuration and the persistent volumes taken",
+  "ArcGIS Enterprise Manager open, with the first health check run"
+];
+var PRESETS = {
+  small: {platform: "aks", version: "12.1", availability: "dev", performance: "standard", nodeshape: "s8_32", feature: 20, cache: 50, uploads: 10, cloudObject: false, cloudRelational: false, checks: {namespace: true, storage: true, tls: true, ingress: true, quota: false, k8sVersion: true, registry: true, setAside: false}},
+  department: {platform: "eks", version: "12.0", availability: "standard", performance: "standard", nodeshape: "s16_64", feature: 100, cache: 200, uploads: 50, cloudObject: true, cloudRelational: false, checks: {namespace: true, storage: true, tls: true, ingress: true, quota: true, k8sVersion: true, registry: true, setAside: true}},
+  enterprise: {platform: "gke", version: "12.1", availability: "enhanced", performance: "enhanced", nodeshape: "s16_64", feature: 500, cache: 1000, uploads: 200, cloudObject: true, cloudRelational: true, checks: {namespace: true, storage: false, tls: true, ingress: false, quota: true, k8sVersion: true, registry: true, setAside: true}}
+};
+
+function num(v) {
+  var n = parseFloat(v);
+  return isNaN(n) || n < 0 ? 0 : n;
+}
+
+function round1(n) { return Math.round(n * 10) / 10; }
+
+function compute(inp) {
+  var version = inp.version || "12.1";
+  var availability = inp.availability || "dev";
+  var performance = inp.performance || "standard";
+  var shape = NODE_SHAPES[inp.nodeshape] || NODE_SHAPES.s8_32;
+  var base, floor = 0;
+  if (version === "12.0") {
+    base = {cpu: RES_12_0[availability].cpu, mem: RES_12_0[availability].mem};
+    floor = RES_12_0[availability].minNodes;
+  } else {
+    base = {cpu: RES_12_1[availability][performance].cpu, mem: RES_12_1[availability][performance].mem};
+  }
+  var cpu = base.cpu, mem = base.mem;
+  var red = CLOUD_RED[availability];
+  if (inp.cloudObject) { cpu -= red.object.cpu; mem -= red.object.mem; }
+  if (inp.cloudRelational) { cpu -= red.relational.cpu; mem -= red.relational.mem; }
+  cpu = Math.max(cpu, 0); mem = Math.max(mem, 0);
+  var nodes = Math.max(floor, Math.ceil(cpu / shape.cpu), Math.ceil(mem / shape.mem));
+  var dataGB = num(inp.feature) + num(inp.cache) + num(inp.uploads);
+  var storageGB = round1(dataGB * 1.1 + 50);
+  var score = 0, gaps = [];
+  if (inp.platform && inp.platform !== "undecided") {
+    score += 15;
+  } else {
+    gaps.push({t: "No platform chosen", f: "Pick one of the six supported platforms: EKS, AKS, GKE, Red Hat OpenShift, Rancher RKE2, or VMware Tanzu. The storage class, the load balancer, and the node types all follow from it."});
+  }
+  CHECKS.forEach(function(c) {
+    if (inp.checks && inp.checks[c.id]) { score += c.points; }
+    else { gaps.push({t: c.t, f: c.f}); }
+  });
+  var verdict;
+  if (!inp.platform || inp.platform === "undecided") { verdict = "Decide the platform first"; }
+  else if (score >= 75) { verdict = "Ready to deploy"; }
+  else if (score >= 50) { verdict = "Deploy after the prep"; }
+  else { verdict = "Decide the platform first"; }
+  var effort = BASE_DAYS[availability] + gaps.length + ((!inp.platform || inp.platform === "undecided") ? 2 : 0);
+  var phaseDays = PHASES.map(function(p) { return Math.round(effort * p.w / 100 * 2) / 2; });
+  var sum = phaseDays.reduce(function(a, b) { return a + b; }, 0);
+  var largest = 0;
+  phaseDays.forEach(function(d, i) { if (d > phaseDays[largest]) { largest = i; } });
+  phaseDays[largest] = round1(phaseDays[largest] + (effort - sum));
+  return {
+    version: version, availability: availability, performance: performance,
+    platform: inp.platform || "undecided", platformLabel: PLATFORM_LABEL[inp.platform] || PLATFORM_LABEL.undecided,
+    profileLabel: PROFILE_LABEL[availability], perfLabel: PERF_LABEL[performance],
+    shapeLabel: shape.label, k8sRange: K8S_RANGE[version],
+    storageClass: STORAGE_CLASS[inp.platform] || "Pick the platform first",
+    cpuBase: base.cpu, memBase: base.mem, cpu: round1(cpu), mem: round1(mem),
+    nodes: nodes, clusterCpu: nodes * shape.cpu, clusterMem: nodes * shape.mem,
+    dataGB: dataGB, storageGB: storageGB,
+    score: score, verdict: verdict, gaps: gaps, effort: effort,
+    weeksOne: round1(effort / 5), weeksTwo: round1(effort / 10),
+    phaseDays: phaseDays
+  };
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function readInputs() {
+  function radioVal(prefix, options, fallback) {
+    for (var i = 0; i < options.length; i++) {
+      var el = document.getElementById(prefix + "-" + options[i]);
+      if (el && el.checked) { return options[i]; }
+    }
+    return fallback;
+  }
+  var checks = {};
+  CHECKS.forEach(function(c) {
+    var el = document.getElementById("chk" + c.id.charAt(0).toUpperCase() + c.id.slice(1));
+    checks[c.id] = !!(el && el.checked);
+  });
+  return {
+    platform: radioVal("platform", ["eks", "aks", "gke", "openshift", "rke2", "tanzu", "undecided"], "undecided"),
+    version: radioVal("version", ["121", "120"], "121") === "121" ? "12.1" : "12.0",
+    availability: radioVal("availability", ["dev", "standard", "enhanced"], "dev"),
+    performance: radioVal("performance", ["standard", "enhanced"], "standard"),
+    nodeshape: radioVal("nodeshape", ["s8_32", "s16_32", "s16_64"], "s8_32"),
+    feature: document.getElementById("featureGB").value,
+    cache: document.getElementById("cacheGB").value,
+    uploads: document.getElementById("uploadsGB").value,
+    cloudObject: !!document.getElementById("cloudObject").checked,
+    cloudRelational: !!document.getElementById("cloudRelational").checked,
+    checks: checks
+  };
+}
+
+function render() {
+  var r = compute(readInputs());
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? " amber" : " red";
+  var gapsHtml = r.gaps.length === 0
+    ? "<p><b>No gaps to close.</b> Every check is ticked and the platform is chosen.</p>"
+    : "<ul>" + r.gaps.map(function(g) { return "<li><b>" + esc(g.t) + ".</b> " + esc(g.f) + "</li>"; }).join("") + "</ul>";
+  var rows = [
+    ["ArcGIS Enterprise version", r.version + " on Kubernetes"],
+    ["Availability profile", r.profileLabel + (r.version === "12.1" ? ", " + r.perfLabel : "")],
+    ["Kubernetes version", r.k8sRange],
+    ["Platform", r.platformLabel],
+    ["Worker nodes", "<b>" + r.nodes + " nodes</b> at " + r.shapeLabel + " each"],
+    ["Cluster totals", r.clusterCpu + " vCPU and " + r.clusterMem + " GiB across " + r.nodes + " nodes"],
+    ["Organisation needs", r.cpu + " vCPU and " + r.mem + " GiB (from " + r.cpuBase + " vCPU and " + r.memBase + " GiB for the profile" + (r.cpu !== r.cpuBase || r.mem !== r.memBase ? ", less the cloud stores" : "") + ")"],
+    ["Storage class", r.storageClass],
+    ["Storage to plan for", "<b>" + r.storageGB + " GB</b> (" + r.dataGB + " GB of data, plus 10% headroom, plus a 50 GB system allowance)"],
+    ["Persistent volumes", "In-memory, item packages, object, queue, relational, spatiotemporal index, usage metrics"]
+  ];
+  var phaseRows = PHASES.map(function(p, i) {
+    return "<tr><td><b>" + esc(p.t) + "</b></td><td>" + esc(p.d) + "</td><td>" + r.phaseDays[i] + " days</td></tr>";
+  }).join("");
+  var checklist = CHECKLIST.map(function(c) { return "<li>" + esc(c) + "</li>"; }).join("");
+  var html = ""
+    + "<div class=\"scorecard\"><div class=\"big" + cls + "\">" + r.score + " / 100</div>"
+    + "<p class=\"verdict\">" + esc(r.verdict) + "</p>"
+    + "<p><b>" + r.nodes + " worker nodes</b> at " + esc(r.shapeLabel) + ", " + r.storageGB + " GB of storage to plan for, and about <b>" + r.effort + " person-days</b> to deploy (" + r.weeksOne + " weeks for one person, " + r.weeksTwo + " weeks for a team of two). " + r.gaps.length + " gap" + (r.gaps.length === 1 ? "" : "s") + " to close.</p></div>"
+    + "<div class=\"panel\"><h3>Your cluster</h3><table>"
+    + rows.map(function(row) { return "<tr><th>" + esc(row[0]) + "</th><td>" + row[1] + "</td></tr>"; }).join("")
+    + "</table><p>Node minimums come from Esri's system requirements: each worker node needs at least 8 vCPU, 32 GiB of memory, and a 200 GiB root disk. The totals above are the minimums to install and configure a new organisation for the profile; add nodes when you enable more capabilities or the workload grows.</p></div>"
+    + "<div class=\"panel\"><h3>Gaps to close</h3>" + gapsHtml + "</div>"
+    + "<div class=\"panel\"><h3>Five-phase plan (" + r.effort + " person-days)</h3><table><tr><th>Phase</th><th>What happens</th><th>Effort</th></tr>" + phaseRows + "</table></div>"
+    + "<div class=\"panel\"><h3>Checklist: before the first pod starts</h3><ul>" + checklist + "</ul></div>";
+  var res = document.getElementById("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+  document.getElementById("printBtn").style.display = "";
+}
+
+function setRadio(prefix, options, value) {
+  options.forEach(function(o) {
+    var el = document.getElementById(prefix + "-" + o);
+    if (el) { el.checked = (o === value); }
+  });
+}
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  setRadio("platform", ["eks", "aks", "gke", "openshift", "rke2", "tanzu", "undecided"], p.platform);
+  setRadio("version", ["121", "120"], p.version === "12.1" ? "121" : "120");
+  setRadio("availability", ["dev", "standard", "enhanced"], p.availability);
+  setRadio("performance", ["standard", "enhanced"], p.performance);
+  setRadio("nodeshape", ["s8_32", "s16_32", "s16_64"], p.nodeshape);
+  document.getElementById("featureGB").value = p.feature;
+  document.getElementById("cacheGB").value = p.cache;
+  document.getElementById("uploadsGB").value = p.uploads;
+  document.getElementById("cloudObject").checked = p.cloudObject;
+  document.getElementById("cloudRelational").checked = p.cloudRelational;
+  CHECKS.forEach(function(c) {
+    var el = document.getElementById("chk" + c.id.charAt(0).toUpperCase() + c.id.slice(1));
+    if (el) { el.checked = !!p.checks[c.id]; }
+  });
+  document.querySelectorAll(".preset").forEach(function(b) { b.classList.toggle("active", b.dataset.preset === name); });
+}
+
+document.querySelectorAll(".preset[data-preset]").forEach(function(b) {
+  b.addEventListener("click", function() { applyPreset(b.dataset.preset); });
+});
+document.getElementById("clearAll").addEventListener("click", function() {
+  document.querySelectorAll("input[type=radio]").forEach(function(e) { e.checked = false; });
+  document.querySelectorAll("input[type=checkbox]").forEach(function(e) { e.checked = false; });
+  document.getElementById("featureGB").value = "";
+  document.getElementById("cacheGB").value = "";
+  document.getElementById("uploadsGB").value = "";
+  document.querySelectorAll(".preset").forEach(function(b) { b.classList.remove("active"); });
+  document.getElementById("results").style.display = "none";
+  document.getElementById("printBtn").style.display = "none";
+});
+document.getElementById("buildBtn").addEventListener("click", render);
+document.getElementById("printBtn").addEventListener("click", function() { window.print(); });
+applyPreset("small");
+</script>
+</body>
+</html>
