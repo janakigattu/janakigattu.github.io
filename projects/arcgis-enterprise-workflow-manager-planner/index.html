@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Workflow Manager Planner: give every GIS job an owner, a template, and a status, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Workflow Manager Planner by Janaki Gattu. Say how jobs are tracked today and what the team runs, and get a job readiness score, a job-template starter set, and the rollout plan. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  table{width:100%;border-collapse:collapse;margin:8px 0 4px}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;font-size:.95rem}
+  th{color:var(--text);background:var(--bg2)}
+  td{color:var(--muted)}
+  td b{color:#d4d4d4}
+  td input[type=number]{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-family:inherit;font-size:.95rem;color-scheme:dark}
+  td select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-family:inherit;font-size:.95rem}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+  .field label{display:block;font-weight:700;margin-bottom:4px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field select,.field input[type=number]{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:.95rem;margin-top:8px;color-scheme:dark}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel ol{margin-left:18px}
+  .panel ol li{margin:0 0 10px 0}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted)}
+  footer p{margin-bottom:10px}
+  @media(max-width:640px){table,thead,tbody,th,td,tr{display:block}thead{display:none}td{border:0;border-bottom:1px solid var(--line)}}
+  @media print{.presets,.btns,.back{display:none}body{background:#fff;color:#000}.scorecard,.panel,.field{background:#fff;border-color:#999}.lede,.secnote,.panel p,.panel li,td{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu, Enterprise GIS Consultant</a>
+  <p class="eyebrow">GIS &middot; ArcGIS Enterprise</p>
+  <h1>ArcGIS Enterprise Workflow Manager Planner</h1>
+  <p class="lede">Every GIS team has a job that lives in somebody's inbox, and when that person goes on leave, the job goes with them. Say how jobs are tracked today and what the team runs, and get a readiness score, a job-template starter set, and the plan to run every job in Workflow Manager.</p>
+  <div class="honest"><b>What this is:</b> a working planner that runs entirely in your browser. Nothing you type is sent anywhere or stored anywhere. The Workflow Manager facts come from Esri documentation, linked below. Scoring weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers.</div>
+</header>
+<main>
+  <h2>Try a sample team, or enter your own</h2>
+  <p class="secnote">Three samples, each a real shape of GIS team. Pick one, then change any answer to match your own.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="county">County, jobs run in Workflow Manager</button>
+    <button class="preset" type="button" data-preset="city">City, spreadsheets and a group queue</button>
+    <button class="preset" type="button" data-preset="dept">Department, inbox and no owner</button>
+  </div>
+
+  <h2>Step 1. How the work runs today</h2>
+  <p class="secnote">Four answers set the shape of the team. The score comes from the tracking answer and the checklist in step 3.</p>
+  <div class="field">
+    <label for="trackingToday">How are jobs tracked today?<small>The one place a job lives, or the fact that it lives nowhere.</small></label>
+    <select id="trackingToday">
+      <option value="none">Nothing formal, people remember</option>
+      <option value="sheet">A spreadsheet, or email threads</option>
+      <option value="inbox">A shared inbox or a ticket queue</option>
+      <option value="workflow">Workflow Manager, or another job tracker</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="productionData">Do these jobs change production data?<small>Edits that reach the system of record, not maps and reports.</small></label>
+    <select id="productionData">
+      <option value="yes">Yes, most of them do</option>
+      <option value="no">No, maps and reports only</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="jobsPerMonth">Jobs the team runs in a typical month<small>Leave blank if you do not know. It sizes the workload, not the score.</small></label>
+    <input type="number" id="jobsPerMonth" min="0" step="1" placeholder="e.g. 25">
+  </div>
+  <div class="field">
+    <label for="stepsPerJob">Steps in a typical job<small>The handoffs from intake to close, counting the review.</small></label>
+    <input type="number" id="stepsPerJob" min="0" step="1" placeholder="e.g. 5">
+  </div>
+  <div class="field">
+    <label for="backlogJobs">Jobs waiting right now<small>The queue that is already open, before today adds more.</small></label>
+    <input type="number" id="backlogJobs" min="0" step="1" placeholder="e.g. 12">
+  </div>
+  <div class="field">
+    <label for="teamSize">People on the team who run these jobs<small>Editors, reviewers, and the person who assigns the work.</small></label>
+    <input type="number" id="teamSize" min="0" step="1" placeholder="e.g. 4">
+  </div>
+
+  <h2>Step 2. The job types the team runs</h2>
+  <p class="secnote">Tick every type the team runs. Each one gets a starter template in the results, with the steps in order.</p>
+  <div class="field checks">
+    <label><input type="checkbox" id="typeData"> Data maintenance and corrections: fix the roads, the parcels, the assets, and post the correction.</label>
+    <label><input type="checkbox" id="typeMaps"> Map production: a map is requested, drafted, reviewed, and published.</label>
+    <label><input type="checkbox" id="typeQa"> QA review: a dataset or a map is checked, the findings are logged, and the fixes are verified.</label>
+    <label><input type="checkbox" id="typeField"> Field collection follow-up: a survey comes in, and the edit it asks for gets made.</label>
+    <label><input type="checkbox" id="typeService"> Service publishing: a new service is staged, tested, approved, and published.</label>
+    <label><input type="checkbox" id="typeRequest"> Data requests: somebody asks for data, the extract is built, reviewed, and delivered.</label>
+  </div>
+
+  <h2>Step 3. Ten job readiness checks</h2>
+  <p class="secnote">Tick what is true today. Each check carries the points shown, and each miss becomes a gap with a fix and an effort.</p>
+  <div class="field checks">
+    <label><input type="checkbox" id="checkOwner"> Every step has a named owner, a person or a group (10 points). A step owned by nobody waits for everybody.</label>
+    <label><input type="checkbox" id="checkTemplate"> Jobs are created from a written template, not from scratch each time (10 points). The template is the process, written down once and used every time.</label>
+    <label><input type="checkbox" id="checkVisibility"> The requester can see the status of their job without asking (10 points). If they have to ask, the team pays for the status in interruptions.</label>
+    <label><input type="checkbox" id="checkReview"> A second person reviews the work before it is posted to production (10 points). Nobody reviews their own edit.</label>
+    <label><input type="checkbox" id="checkVersion"> Jobs are linked to the version or branch where the edit happens (8 points). The job creates its version, and the reconcile and post step closes it.</label>
+    <label><input type="checkbox" id="checkRecurring"> Recurring jobs are scheduled, not remembered (8 points). The template creates the job on the date, not when somebody remembers it.</label>
+    <label><input type="checkbox" id="checkNotify"> The team is told when a job is assigned or a step fails (7 points). Nobody should have to check the queue to find out.</label>
+    <label><input type="checkbox" id="checkLocation"> The job location is recorded, so jobs show on a map (5 points). A list says what is waiting. A map says where.</label>
+    <label><input type="checkbox" id="checkHistory"> Job history is kept, so the who, what, and when is on record (4 points). The record of a job should survive the person who did it.</label>
+    <label><input type="checkbox" id="checkAuto"> Jobs that come from a survey or a form are created automatically (3 points). A submitted survey should create its own job.</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="checkBtn">Check my jobs</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+  <div id="results" aria-live="polite"></div>
+
+  <h2>What Workflow Manager gives you</h2>
+  <p class="secnote">The product, in the terms Esri describes it, and the reason each piece matters to a team that loses jobs in inboxes.</p>
+  <div class="panel">
+    <ul>
+      <li><b>A job is one unit of work.</b> It can be assigned to a person or a group, given a due date, and it carries its steps, its location, its attachments, and its history.</li>
+      <li><b>Every job is created from a job template.</b> The template holds the workflow diagram, the job properties, and the starting point of the work, so the same job runs the same way every time.</li>
+      <li><b>The designer is drag and drop, with a library of steps.</b> Steps open a project in ArcGIS Pro, run a geoprocessing service, collect an ArcGIS Survey123 survey, or send a request to a REST endpoint.</li>
+      <li><b>Jobs carry a location and show on a map.</b> The team sees where the work is, and requesters see where their job stands.</li>
+      <li><b>Status is live, and it feeds reports and Dashboards.</b> Job status can be monitored in real time, and an ArcGIS Dashboard can show requesters the state of their jobs without a phone call.</li>
+      <li><b>A submitted survey can create its own job.</b> A webhook on the Survey123 website creates a job in Workflow Manager when a survey is submitted, so the follow-up starts the moment the field work lands.</li>
+      <li><b>Recurring jobs can be scheduled.</b> A schedule on the job template creates the job on the date, for work that repeats every week or every quarter.</li>
+      <li><b>Automated actions need the Advanced role.</b> Scheduled job creation, sending a web request, and running further automated steps without manual intervention need a license for the ArcGIS Workflow Manager Server Advanced role.</li>
+    </ul>
+  </div>
+
+  <h2>The rollout, in order</h2>
+  <p class="secnote">The eight steps, in the order they have to happen. One template, five real jobs, then the team.</p>
+  <div class="panel">
+    <ol>
+      <li><b>List every job type and write the steps of each one,</b> with the owner of each step. The list is the rollout plan.</li>
+      <li><b>Pick the job type you run most, and build its template first.</b> One working template teaches the team more than six half-built ones.</li>
+      <li><b>Put the review step before the reconcile and post step,</b> and the version step at the start, so no edit reaches production unreviewed.</li>
+      <li><b>Run five real jobs through the template</b> with one editor and one reviewer, and write down everything that snags.</li>
+      <li><b>Fix what the trial showed,</b> then share the template with the team.</li>
+      <li><b>Connect the Survey123 webhook for jobs that start with a survey,</b> and schedule the recurring jobs on their templates.</li>
+      <li><b>Give requesters a Dashboard of job status,</b> so they stop asking and the team stops answering.</li>
+      <li><b>Review job history every month,</b> and retire the templates nobody uses.</li>
+    </ol>
+  </div>
+
+  <h2>Sources</h2>
+  <div class="panel">
+    <ul>
+      <li>Esri, <a href="https://www.esri.com/arcgis-blog/products/workflow-manager/announcements/introducing-arcgis-workflow-manager">Introducing ArcGIS Workflow Manager in ArcGIS Online</a>: a job is a single unit of work that can be assigned to a person or a group and scheduled for completion by a certain date, job templates standardize repetitive business workflows, and jobs can be associated with a geographic location and visualized on a map.</li>
+      <li>Esri Developer, <a href="https://developers.arcgis.com/workflow-manager/rest/resources-and-operations/">Resources and operations, ArcGIS Workflow Manager</a>: every job is created from a job template, job history is a log of job actions, and jobs carry attachments, location, and associations to spatial data.</li>
+      <li>Esri, <a href="https://www.esri.com/arcgis-blog/products/web-editor/data-management/orchestrating-utility-network-editing-workflows-with-arcgis-workflow-manager-and-arcgis-web-editor">Orchestrating Utility Network Editing Workflows with ArcGIS Workflow Manager and ArcGIS Web Editor</a>: job templates document, assign, and track a job through its lifecycle, and a Dashboard gives stakeholders a view of request statuses.</li>
+      <li>Esri, <a href="https://enterprise.arcgis.com/en/workflow/11.3/administer/schedule-and-manage-recurring-jobs.htm">Schedule and manage recurring jobs</a>: recurring jobs are scheduled on the job template, and automated actions need the Advanced role.</li>
+      <li>Esri, <a href="https://enterprise.arcgis.com/en/workflow/12.0/administer/create-jobs-using-a-webhook.htm">Create jobs using an ArcGIS Survey123 webhook</a>: a webhook creates jobs in Workflow Manager when a survey is submitted.</li>
+      <li>Prior and next steps on this site: the <a href="../field-data-collection-planner/index.html">Field Data Collection Planner</a> brings the field work in, the <a href="../arcgis-enterprise-branch-versioning-planner/index.html">ArcGIS Enterprise Branch Versioning Planner</a> settles how versions are made, the <a href="../utility-network-migration-planner/index.html">Utility Network Migration Planner</a> and the <a href="../enterprise-geodatabase-design-planner/index.html">Enterprise Geodatabase Design Planner</a> hold the data the jobs change, and the <a href="../enterprise-gis-governance-scorecard-agent/index.html">Enterprise GIS Governance Scorecard</a> scores the governance around all of it.</li>
+      <li>Scoring weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers.</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  <p><b>Next step:</b> email Janaki with the job type your team runs most and the score, and she will plan the Workflow Manager rollout with you: <a href="mailto:gjanaki360@gmail.com?subject=Workflow%20Manager%20plan%20for%20my%20GIS%20team">gjanaki360@gmail.com</a>. Or book a session: <a href="https://janakigattu.github.io/">janakigattu.github.io</a>.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Enterprise administration, migration, governance, and automation, plus production AI agents for GIS teams.</p>
+</footer>
+</div>
+<script>
+var TRACKING={
+  none:{points:0,label:"Nothing formal, people remember",fix:"Start tracking jobs in one place, so a job survives the person who remembers it.",days:3},
+  sheet:{points:5,label:"A spreadsheet, or email threads",fix:"Move job tracking out of the spreadsheet into a job tracker, so a job has a status and an owner instead of a row.",days:2},
+  inbox:{points:10,label:"A shared inbox or a ticket queue",fix:"Move job tracking out of the shared inbox into a job tracker, so a job has a status and an owner instead of a thread.",days:1.5},
+  workflow:{points:25,label:"Workflow Manager, or another job tracker",fix:"",days:0}
+};
+var CHECKS=[
+  {id:"owner",label:"Every step has a named owner, a person or a group",points:10,fix:"Write the owner of every step into the job template, a person or a group, and never leave a step assigned to nobody.",days:1,phase:"Write down how jobs run today"},
+  {id:"template",label:"Jobs are created from a written template, not from scratch each time",points:10,fix:"Write the template for the job type you run most, steps and owners included, and create every job of that type from it.",days:3,phase:"Build the job templates"},
+  {id:"visibility",label:"The requester can see the status of their job without asking",points:10,fix:"Give requesters the job status in the Workflow Manager web app, or on an ArcGIS Dashboard that reads the job status.",days:2,phase:"Run the first jobs in Workflow Manager"},
+  {id:"review",label:"A second person reviews the work before it is posted to production",points:10,fix:"Put a review step in the template before the reconcile and post step, and let nobody review their own edit.",days:1.5,phase:"Build the job templates"},
+  {id:"version",label:"Jobs are linked to the version or branch where the edit happens",points:8,fix:"Add a version step at the start of the template, so the job creates its version and the reconcile and post step closes it.",days:2,phase:"Build the job templates"},
+  {id:"recurring",label:"Recurring jobs are scheduled, not remembered",points:8,fix:"Set the recurring schedule on the job template, so the job is created on the date, not when somebody remembers it.",days:1.5,phase:"Build the job templates"},
+  {id:"notify",label:"The team is told when a job is assigned or a step fails",points:7,fix:"Turn on email notifications for assignment and for failed steps, so nobody has to check the queue to find out.",days:1,phase:"Run the first jobs in Workflow Manager"},
+  {id:"location",label:"The job location is recorded, so jobs show on a map",points:5,fix:"Record the location on each job, so the team sees where the work is on a map instead of in a list.",days:1,phase:"Build the job templates"},
+  {id:"history",label:"Job history is kept, so the who, what, and when is on record",points:4,fix:"Keep the job history and review it every month, so the record of each job survives the person who did it.",days:1,phase:"Watch, report, and improve"},
+  {id:"auto",label:"Jobs that come from a survey or a form are created automatically",points:3,fix:"Connect the Survey123 webhook to the job template, so a submitted survey creates its own job.",days:2,phase:"Run the first jobs in Workflow Manager"}
+];
+var JOBTYPES=[
+  {id:"data",label:"Data maintenance and corrections",steps:["Intake and assign","Create a version","Make the edit","Second-person QA review","Reconcile and post","Close the job and notify the requester"]},
+  {id:"maps",label:"Map production",steps:["Scope the request","Draft the map","Review the draft","Revise","Publish the map","Notify the requester"]},
+  {id:"qa",label:"QA review",steps:["Assign the reviewer","Run the checks","Log the findings","Fix and recheck","Sign off"]},
+  {id:"field",label:"Field collection follow-up",steps:["Survey submitted","Create the job","Assign the editor","Make the edit","QA review","Close the job"]},
+  {id:"service",label:"Service publishing",steps:["Request the service","Stage the service","Test the staged service","Approve","Publish","Announce"]},
+  {id:"request",label:"Data requests",steps:["Intake the request","Scope and estimate","Build the extract","Review","Deliver","Close the job"]}
+];
+var PHASES=["Write down how jobs run today","Build the job templates","Run the first jobs in Workflow Manager","Watch, report, and improve"];
+var PRESETS={
+  county:{tracking:"workflow",production:"yes",jobsPerMonth:40,stepsPerJob:6,backlog:2,teamSize:6,types:["data","maps","qa","field","service","request"],checks:["owner","template","visibility","review","version","recurring","notify","location","history","auto"]},
+  city:{tracking:"sheet",production:"yes",jobsPerMonth:25,stepsPerJob:5,backlog:12,teamSize:4,types:["data","maps","qa","field"],checks:["owner","review","version","notify","history"]},
+  dept:{tracking:"none",production:"yes",jobsPerMonth:15,stepsPerJob:4,backlog:25,teamSize:2,types:["data","request"],checks:["notify","history"]}
+};
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function num(v){var n=parseInt(v,10);return isNaN(n)||n<0?0:n;}
+function roundHalf(n){return Math.round(n*2)/2;}
+function verdictFor(total,caps){
+  var base=total>=75?"Ready to run jobs in Workflow Manager":(total>=50?"Build the templates first":(total>=25?"Fix the tracking first":"Jobs are falling through the cracks"));
+  var v=base;
+  var by=[];
+  if(caps.review&&v==="Ready to run jobs in Workflow Manager"){v="Build the templates first";by.push("review");}
+  if(caps.track&&(v==="Ready to run jobs in Workflow Manager"||v==="Build the templates first")){v="Fix the tracking first";by.push("track");}
+  return {verdict:v,base:base,cappedBy:by.length?by.join(" and "):null};
+}
+function compute(s){
+  var track=TRACKING[s.tracking]||TRACKING.none;
+  var checkPoints=0;
+  CHECKS.forEach(function(c){if(s.checks[c.id])checkPoints+=c.points;});
+  var total=track.points+checkPoints;
+  var caps={track:((s.tracking==="none"||s.tracking==="sheet")&&!s.checks.owner),review:(s.production==="yes"&&!s.checks.review)};
+  var verdict=verdictFor(total,caps);
+  var gaps=[];
+  if(track.days>0)gaps.push({id:"tracking",title:"Jobs are tracked as: "+track.label,fix:track.fix,days:track.days,phase:"Write down how jobs run today"});
+  CHECKS.forEach(function(c){
+    if(!s.checks[c.id])gaps.push({id:c.id,title:c.label,fix:c.fix,days:c.days,phase:c.phase});
+  });
+  var effort=roundHalf(gaps.reduce(function(a,g){return a+g.days;},0));
+  var phases=PHASES.map(function(p){
+    var d=gaps.filter(function(g){return g.phase===p;}).reduce(function(a,g){return a+g.days;},0);
+    return {name:p,days:roundHalf(d)};
+  });
+  var weeksOne=Math.round(effort/5*10)/10;
+  var weeksTwo=Math.round(effort/10*10)/10;
+  var backlogDays=roundHalf(s.backlog*0.5);
+  var stepsMonth=s.jobsPerMonth*s.stepsPerJob;
+  var templates=JOBTYPES.filter(function(t){return s.types[t.id];});
+  return {trackingPoints:track.points,checkPoints:checkPoints,total:total,caps:caps,verdict:verdict.verdict,baseVerdict:verdict.base,cappedBy:verdict.cappedBy,gaps:gaps,effort:effort,phases:phases,weeksOne:weeksOne,weeksTwo:weeksTwo,backlogDays:backlogDays,stepsMonth:stepsMonth,templates:templates};
+}
+function readState(){
+  var checks={};
+  CHECKS.forEach(function(c){checks[c.id]=document.getElementById("check"+c.id.charAt(0).toUpperCase()+c.id.slice(1)).checked;});
+  var types={};
+  JOBTYPES.forEach(function(t){types[t.id]=document.getElementById("type"+t.id.charAt(0).toUpperCase()+t.id.slice(1)).checked;});
+  return {
+    tracking:document.getElementById("trackingToday").value,
+    production:document.getElementById("productionData").value,
+    jobsPerMonth:num(document.getElementById("jobsPerMonth").value),
+    stepsPerJob:num(document.getElementById("stepsPerJob").value),
+    backlog:num(document.getElementById("backlogJobs").value),
+    teamSize:num(document.getElementById("teamSize").value),
+    checks:checks,
+    types:types
+  };
+}
+function render(){
+  var s=readState();
+  var r=compute(s);
+  var cls=r.total>=75?"":(r.total>=50?"amber":"red");
+  var html="";
+  html+='<div class="scorecard"><div class="big '+cls+'">'+r.total+' / 100</div><div class="verdict">'+esc(r.verdict)+'</div>';
+  html+='<p>Job readiness: how jobs are tracked <b>'+r.trackingPoints+' of 25</b>, the ten checks <b>'+r.checkPoints+' of 75</b>.</p>';
+  if(r.cappedBy==="track")html+='<p><b>Jobs live in a spreadsheet or nowhere, and no step has a named owner.</b> That caps the verdict at Fix the tracking first, whatever the score says. Templates cannot fix a job nobody owns.</p>';
+  else if(r.cappedBy==="review")html+='<p><b>These jobs change production data, and nobody reviews the work before it is posted.</b> That caps the verdict at Build the templates first, whatever the score says. The review step goes in the template before anything rolls out.</p>';
+  if(r.stepsMonth>0)html+='<p>The team runs about <b>'+r.stepsMonth+' steps a month</b> ('+s.jobsPerMonth+' jobs times '+s.stepsPerJob+' steps). That is the work a template has to carry.</p>';
+  if(s.backlog>0)html+='<p>Clearing the <b>'+s.backlog+' waiting jobs</b> takes about <b>'+r.backlogDays+' person-days</b> once they are started, at half a day each, on top of the fixes below.</p>';
+  html+='<p>Closing the gaps takes about <b>'+r.effort+' person-day'+(r.effort===1?"":"s")+'</b>: '+r.weeksOne+' week'+(r.weeksOne===1?"":"s")+' for one person, '+r.weeksTwo+' weeks for a team of two.</p>';
+  html+='</div>';
+  if(r.templates.length){
+    html+='<div class="panel"><h3>Job-template starter set, '+r.templates.length+' template'+(r.templates.length>1?"s":"")+'</h3><p>Start from these steps. Build the template for the job type you run most first.</p><table><tr><th>Job type</th><th>Steps, in order</th></tr>';
+    r.templates.forEach(function(t){
+      html+='<tr><td><b>'+esc(t.label)+'</b></td><td>'+t.steps.map(function(x){return esc(x);}).join(" &rarr; ")+'</td></tr>';
+    });
+    html+='</table></div>';
+  }else{
+    html+='<div class="panel"><h3>Job-template starter set</h3><p>Tick at least one job type in step 2, and the starter steps for that type will show here.</p></div>';
+  }
+  if(r.gaps.length){
+    html+='<div class="panel"><h3>'+r.gaps.length+' gap'+(r.gaps.length>1?"s":"")+' to close, '+r.effort+' person-day'+(r.effort===1?"":"s")+' of work</h3><ol>';
+    r.gaps.forEach(function(g){html+='<li><b>'+esc(g.title)+'</b> ('+g.days+' day'+(g.days===1?"":"s")+'). '+esc(g.fix)+'</li>';});
+    html+='</ol></div>';
+  }else{
+    html+='<div class="panel"><h3>No gaps</h3><p>Every job has a home, an owner, and a template. Keep the templates current, review the history monthly, and retire the ones nobody uses.</p></div>';
+  }
+  html+='<div class="panel"><h3>The rollout plan, in four phases</h3><ol>';
+  r.phases.forEach(function(p,i){html+='<li><b>Phase '+(i+1)+', '+esc(p.name)+'</b> ('+p.days+' day'+(p.days===1?"":"s")+')</li>';});
+  html+='</ol><p>'+r.weeksOne+' week'+(r.weeksOne===1?"":"s")+' for one person, '+r.weeksTwo+' weeks for a team of two, at '+r.effort+' person-days in total.</p></div>';
+  html+='<div class="panel"><h3>Printable checklist</h3><ol>';
+  html+='<li>Write down every job type the team runs, and the steps of each one.</li>';
+  html+='<li>Name the owner of every step, a person or a group, and write it in the template.</li>';
+  html+='<li>Build one job template in Workflow Manager for the job type you run most.</li>';
+  html+='<li>Put the review step in the template, before any reconcile and post step.</li>';
+  html+='<li>Link each job to the version or branch where the edit happens.</li>';
+  html+='<li>Run five real jobs through the template before rolling it out to the team.</li>';
+  html+='<li>Show requesters the job status, in the web app or on a Dashboard.</li>';
+  html+='<li>Turn on notifications for assignment and for failed steps.</li>';
+  html+='<li>Schedule the recurring jobs instead of remembering them.</li>';
+  html+='<li>Review the job history every month, and retire the templates nobody uses.</li>';
+  html+='</ol></div>';
+  var box=document.getElementById("results");
+  box.innerHTML=html;
+  box.style.display="block";
+  box.scrollIntoView();
+}
+function applyPreset(name){
+  var p=PRESETS[name];
+  if(!p)return;
+  document.getElementById("trackingToday").value=p.tracking;
+  document.getElementById("productionData").value=p.production;
+  document.getElementById("jobsPerMonth").value=p.jobsPerMonth;
+  document.getElementById("stepsPerJob").value=p.stepsPerJob;
+  document.getElementById("backlogJobs").value=p.backlog;
+  document.getElementById("teamSize").value=p.teamSize;
+  CHECKS.forEach(function(c){
+    document.getElementById("check"+c.id.charAt(0).toUpperCase()+c.id.slice(1)).checked=p.checks.indexOf(c.id)!==-1;
+  });
+  JOBTYPES.forEach(function(t){
+    document.getElementById("type"+t.id.charAt(0).toUpperCase()+t.id.slice(1)).checked=p.types.indexOf(t.id)!==-1;
+  });
+  var btns=document.querySelectorAll(".preset");
+  btns.forEach(function(b){b.classList.toggle("active",b.getAttribute("data-preset")===name);});
+  render();
+}
+function clearAll(){
+  document.getElementById("trackingToday").value="none";
+  document.getElementById("productionData").value="yes";
+  document.getElementById("jobsPerMonth").value="";
+  document.getElementById("stepsPerJob").value="";
+  document.getElementById("backlogJobs").value="";
+  document.getElementById("teamSize").value="";
+  CHECKS.forEach(function(c){
+    document.getElementById("check"+c.id.charAt(0).toUpperCase()+c.id.slice(1)).checked=false;
+  });
+  JOBTYPES.forEach(function(t){
+    document.getElementById("type"+t.id.charAt(0).toUpperCase()+t.id.slice(1)).checked=false;
+  });
+  var btns=document.querySelectorAll(".preset");
+  btns.forEach(function(b){b.classList.remove("active");});
+  var box=document.getElementById("results");
+  box.innerHTML="";
+  box.style.display="none";
+}
+document.getElementById("checkBtn").addEventListener("click",render);
+document.getElementById("clearBtn").addEventListener("click",clearAll);
+document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+document.querySelectorAll(".preset").forEach(function(b){
+  b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+});
+</script>
+</body>
+</html>
