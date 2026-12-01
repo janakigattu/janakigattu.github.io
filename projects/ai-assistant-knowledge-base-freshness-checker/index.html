@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Knowledge Base Freshness Checker: is what your assistant answers from still true, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Knowledge Base Freshness Checker by Janaki Gattu. List the documents your assistant answers from, say when each one was last reviewed, and get a freshness score out of 100, the stale documents named, and a review schedule. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input[type=number],.field input[type=text],.field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field input:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:6px}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.frow{grid-template-columns:1fr}}
+  .docrow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .docrow .dtitle{color:#d4d4d4;font-weight:700;margin-bottom:10px}
+  .docrow .dgrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+  @media(max-width:560px){.docrow .dgrid{grid-template-columns:1fr}}
+  .docrow label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .docrow input[type=text],.docrow input[type=number],.docrow select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem}
+  .docrow input:focus,.docrow select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .docrow .dchecks{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}
+  .docrow .dchecks label{display:flex;gap:8px;align-items:center;color:#d4d4d4;font-weight:400;font-size:.95rem;cursor:pointer}
+  .docrow .dchecks input{accent-color:var(--accent);width:18px;height:18px}
+  .checks{margin-top:12px}
+  .check{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-top:8px;cursor:pointer}
+  .check input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .check b{display:block}
+  .check span{color:var(--muted);font-size:.92rem}
+  .runbtn{display:block;width:100%;background:var(--accent);color:#052e16;border:none;border-radius:12px;padding:16px;font-family:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;margin-top:16px}
+  .runbtn:hover{filter:brightness(1.1)}
+  #results{display:none;margin-top:28px}
+  #results.show{display:block}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1.05}
+  .scorecard .big small{font-size:1.1rem;color:var(--muted);font-weight:700}
+  .verdict{font-size:1.15rem;font-weight:800;margin-top:6px}
+  .verdict.good{color:var(--accent)}
+  .verdict.warn{color:var(--amber)}
+  .verdict.bad{color:var(--red)}
+  .scoreline{color:var(--muted);margin-top:8px}
+  .scoreline b{color:#d4d4d4}
+  .capnote{color:var(--amber);margin-top:8px;font-size:.95rem}
+  .bars{margin-top:18px}
+  .barrow{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin-top:8px;font-size:.92rem}
+  .barrow .blabel{color:var(--muted)}
+  .bartrack{background:var(--bg);border:1px solid var(--line);border-radius:999px;height:10px;overflow:hidden}
+  .barfill{height:100%;background:var(--accent);border-radius:999px}
+  .barfill.mid{background:var(--amber)}
+  .barfill.low{background:var(--red)}
+  .barval{text-align:right;color:#d4d4d4;font-weight:700}
+  .gaplist{margin-top:20px}
+  .gaplist h3{font-size:1rem;margin-bottom:8px}
+  .gap{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .gap b{color:#d4d4d4}
+  .gap .fix{color:var(--muted);font-size:.92rem;margin-top:2px}
+  .gap.none{border-left-color:var(--accent)}
+  .dtable{margin-top:20px}
+  .dtable h3{font-size:1rem;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:700}
+  td{color:#d4d4d4}
+  .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700}
+  .tag.fresh{background:#052e16;color:var(--accent)}
+  .tag.ageing{background:#451a03;color:var(--amber)}
+  .tag.stale{background:#451a03;color:var(--amber)}
+  .tag.verystale{background:#450a0a;color:var(--red)}
+  .checklist{margin-top:20px}
+  .checklist h3{font-size:1rem;margin-bottom:8px}
+  .checklist label{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;color:#d4d4d4;cursor:pointer}
+  .checklist input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .actbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:700;padding:10px 22px}
+  .actbtn:hover{border-color:var(--accent)}
+  .actbtn.primary{background:var(--accent);color:#052e16;border-color:var(--accent)}
+  .empty{margin-top:28px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;color:var(--muted);display:none}
+  .empty.show{display:block}
+  .steps{margin-top:14px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:10px}
+  .step b{color:var(--accent)}
+  .step p{color:var(--muted);margin-top:4px}
+  .sources{margin-top:14px;color:var(--muted);font-size:.95rem}
+  .sources li{margin:8px 0 8px 18px}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px}
+  footer .cta{font-size:1.15rem;font-weight:700}
+  footer .fine{color:var(--faint);font-size:.88rem;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Working checker</p>
+  <h1>AI Assistant Knowledge Base Freshness Checker</h1>
+  <p class="lede">A grounded answer from a stale document is still a wrong answer. List the documents your assistant answers from, say when each one was last reviewed, and this checker gives you a freshness score, the stale ones named, and a review schedule that keeps the set honest.</p>
+  <p class="honest"><b>Honest note:</b> this checker runs entirely in your browser. No backend, no API key, nothing you type leaves the page. The score weights, the freshness bands, and the effort estimates are planning rules from practice, not vendor numbers. Freshness is judged on the dates you enter, so enter the real ones.</p>
+</header>
+<main>
+  <h2>The document set</h2>
+  <p class="secnote">Start with a sample set, or fill in your own. A document with no title is ignored. The review cadence is how often the document should be re-read, in months.</p>
+  <div class="pickrow presets">
+    <button class="pick" type="button" data-preset="tidy">Tidy GIS team<small>Four documents, all reviewed on time, every owner named, change log and schedule in place. Score 100, fresh enough to trust.</small></button>
+    <button class="pick active" type="button" data-preset="mixed">Department, mixed<small>Six documents, two owners missing, no change log, one checklist eight months past a three month review. Score 59, review the stale ones first.</small></button>
+    <button class="pick" type="button" data-preset="scattered">Scattered shared drives<small>Six documents, most of them years past review, no owners, no schedule, no change log. Score 15, do not trust this knowledge base.</small></button>
+  </div>
+  <div id="docrows"></div>
+  <button class="clearbtn" type="button" id="clearall">Clear all</button>
+
+  <h2>How the set is looked after</h2>
+  <p class="secnote">Three habits decide whether the documents stay fresh after the first review. Tick the ones that are true today.</p>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="gov-changelog"><span><b>A change log is kept</b><span>Every update notes the date and what changed, so the next review starts from the last change, not from scratch.</span></span></label>
+    <label class="check"><input type="checkbox" id="gov-schedule" checked><span><b>The review schedule is written down</b><span>The review date for every document sits on one page, with the owner next to it.</span></span></label>
+    <label class="check"><input type="checkbox" id="gov-retired"><span><b>Retired documents are removed</b><span>Superseded versions are taken out of the set the assistant reads from, the day they are replaced.</span></span></label>
+  </div>
+
+  <button class="runbtn" type="button" id="runbtn">Check my knowledge base</button>
+
+  <div id="results"></div>
+  <div class="empty" id="empty">Add at least one document above, with a title, months since its last review, and a review cadence, then press Check my knowledge base.</div>
+
+  <h2>How the score works</h2>
+  <div class="steps">
+    <div class="step"><b>1. Each document is scored on its own dates.</b><p>Reviewed inside its cadence scores 10. Up to half as long again scores 6. Up to twice the cadence scores 3. Past twice the cadence scores 0. The document score is worth 60 of the 100.</p></div>
+    <div class="step"><b>2. Ownership is worth 10.</b><p>A document with no named owner has no one who notices it going stale. The owner points are shared across the documents you list.</p></div>
+    <div class="step"><b>3. The habits are worth 30.</b><p>Ten each for a change log, a written review schedule, and retired documents removed. These are the three things that keep a fresh set fresh.</p></div>
+    <div class="step"><b>4. One very stale document in use caps the verdict.</b><p>If a document the assistant still reads from is past twice its review cadence, the set cannot be called fresh enough to trust, whatever the score says. Fix that document first.</p></div>
+  </div>
+
+  <h2>Sources</h2>
+  <ul class="sources">
+    <li>Harness Engineering, the discipline that separates production AI agents from demos, Janaki Gattu, LinkedIn, 24 Nov 2026. An assistant must answer from the documents it is given and say so when they do not cover the question.</li>
+    <li><a href="../document-readiness-checker-for-ai-assistants/index.html">Document Readiness Checker for AI Assistants</a>, this portfolio. The step before this one: whether the documents are fit to answer from at all.</li>
+    <li><a href="../ai-answer-groundedness-checker/index.html">AI Answer Groundedness Checker</a>, this portfolio. The step after this one: whether one answer holds up against the documents it cites.</li>
+    <li><a href="../document-grounded-ai-assistant-demo/index.html">Document-Grounded AI Assistant Demo</a>, this portfolio. What grounded answers look like when the documents behind them are current.</li>
+  </ul>
+</main>
+<footer>
+  <p class="cta">Bring Janaki the document list and the score, and she will tell you which ones to review first and what the review should change.</p>
+  <p><a href="mailto:gjanaki360@gmail.com?subject=Knowledge%20base%20freshness%20check">Email Janaki with the score &rarr;</a> &nbsp;or&nbsp; <a href="../../index.html#book">Book a session &rarr;</a></p>
+  <p class="fine">Built by Janaki Gattu, Enterprise GIS Consultant. Runs entirely in your browser. No backend, no API key, nothing you type is sent or stored.</p>
+</footer>
+</div>
+<script>
+function docPoints(age, cadence){
+  if (age <= cadence) return 10;
+  if (age <= 1.5 * cadence) return 6;
+  if (age <= 2 * cadence) return 3;
+  return 0;
+}
+function freshnessLabel(points){
+  if (points === 10) return "Fresh";
+  if (points === 6) return "Ageing";
+  if (points === 3) return "Stale";
+  return "Very stale";
+}
+function freshnessClass(points){
+  if (points === 10) return "fresh";
+  if (points === 6) return "ageing";
+  if (points === 3) return "stale";
+  return "verystale";
+}
+function verdictFor(score, capped){
+  if (score >= 75 && !capped) return "Fresh enough to trust";
+  if (score >= 50) return "Review the stale ones first";
+  return "Do not trust this knowledge base";
+}
+function verdictClass(score, capped){
+  if (score >= 75 && !capped) return "good";
+  if (score >= 50) return "warn";
+  return "bad";
+}
+function presetInputs(name){
+  if (name === "tidy") return {docs:[
+    {title:"Riverton GIS Data Sharing Policy", age:2, cadence:6, owner:true, inUse:true},
+    {title:"ArcGIS Enterprise 11.5 Upgrade Checklist", age:1, cadence:3, owner:true, inUse:true},
+    {title:"Permit Fee Schedule", age:3, cadence:6, owner:true, inUse:true},
+    {title:"Field Data Collection SOP", age:5, cadence:6, owner:true, inUse:true},
+    {title:"", age:0, cadence:6, owner:false, inUse:false},
+    {title:"", age:0, cadence:6, owner:false, inUse:false}
+  ], gov:{changeLog:true, schedule:true, retired:true}};
+  if (name === "scattered") return {docs:[
+    {title:"Riverton GIS Data Sharing Policy", age:18, cadence:6, owner:false, inUse:true},
+    {title:"ArcGIS Enterprise 11.5 Upgrade Checklist", age:12, cadence:3, owner:false, inUse:true},
+    {title:"Permit Fee Schedule", age:24, cadence:12, owner:false, inUse:true},
+    {title:"Field Data Collection SOP", age:20, cadence:6, owner:false, inUse:true},
+    {title:"ArcGIS Online Sharing Policy", age:30, cadence:12, owner:false, inUse:true},
+    {title:"Enterprise GIS Support Services Sample Scope", age:2, cadence:12, owner:true, inUse:true}
+  ], gov:{changeLog:false, schedule:false, retired:false}};
+  return {docs:[
+    {title:"Riverton GIS Data Sharing Policy", age:2, cadence:6, owner:true, inUse:true},
+    {title:"ArcGIS Enterprise 11.5 Upgrade Checklist", age:8, cadence:3, owner:true, inUse:true},
+    {title:"Permit Fee Schedule", age:4, cadence:6, owner:true, inUse:true},
+    {title:"Field Data Collection SOP", age:9, cadence:6, owner:true, inUse:true},
+    {title:"ArcGIS Online Sharing Policy", age:14, cadence:12, owner:false, inUse:true},
+    {title:"Enterprise GIS Support Services Sample Scope", age:1, cadence:12, owner:false, inUse:true}
+  ], gov:{changeLog:false, schedule:true, retired:false}};
+}
+function compute(inputs){
+  var docs = inputs.docs.filter(function(d){ return d.title && d.title.trim() !== ""; });
+  if (docs.length === 0) return null;
+  var rows = docs.map(function(d){
+    var pts = docPoints(d.age, d.cadence);
+    return {title:d.title, age:d.age, cadence:d.cadence, owner:d.owner, inUse:d.inUse, points:pts, label:freshnessLabel(pts), cls:freshnessClass(pts), overdue:Math.max(0, d.age - d.cadence), left:Math.max(0, d.cadence - d.age)};
+  });
+  var sum = rows.reduce(function(a, r){ return a + r.points; }, 0);
+  var docScore = Math.round(60 * sum / (rows.length * 10));
+  var owned = rows.filter(function(r){ return r.owner; }).length;
+  var ownerScore = Math.round(10 * owned / rows.length);
+  var gov = inputs.gov;
+  var govScore = (gov.changeLog ? 10 : 0) + (gov.schedule ? 10 : 0) + (gov.retired ? 10 : 0);
+  var score = docScore + ownerScore + govScore;
+  var capped = rows.some(function(r){ return r.inUse && r.points === 0; });
+  var verdict = verdictFor(score, capped);
+  var gaps = [];
+  rows.forEach(function(r){
+    if (r.points < 10){
+      gaps.push({title:"Review " + r.title, fix:"It is " + r.label.toLowerCase() + ", overdue by " + r.overdue + " month" + (r.overdue === 1 ? "" : "s") + " against a " + r.cadence + " month review cadence. Read it, update what changed, and reset the clock."});
+    }
+  });
+  var missingOwners = rows.length - owned;
+  if (missingOwners > 0) gaps.push({title:"Name an owner for " + missingOwners + " document" + (missingOwners > 1 ? "s" : ""), fix:"A document with no owner has no one who notices it going stale. Put one named person on each."});
+  if (!gov.changeLog) gaps.push({title:"Keep a change log", fix:"Note the date and what changed every time a document is updated, so the next review starts from the last change, not from scratch."});
+  if (!gov.schedule) gaps.push({title:"Write the review schedule down", fix:"Put the review date for every document on one page, with the owner next to it. A schedule in someone's head is not a schedule."});
+  if (!gov.retired) gaps.push({title:"Remove the retired documents", fix:"Take the superseded versions out of the set the assistant reads from. An old version in the pile is the one it will quote."});
+  var effort = gaps.length * 0.5;
+  return {score:score, verdict:verdict, capped:capped, docScore:docScore, ownerScore:ownerScore, govScore:govScore, rows:rows, gaps:gaps, effort:effort, totalDocs:rows.length, staleCount:rows.filter(function(r){ return r.points < 10; }).length};
+}
+function esc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function barRow(label, value, max){
+  var pct = Math.max(0, Math.min(100, Math.round(100 * value / max)));
+  var cls = pct >= 75 ? "" : (pct >= 50 ? "mid" : "low");
+  return '<div class="barrow"><span class="blabel">' + label + '</span><div class="bartrack"><div class="barfill ' + cls + '" style="width:' + pct + '%"></div></div><span class="barval">' + value + " / " + max + "</span></div>";
+}
+function render(result, doc){
+  var el = doc.getElementById("results");
+  var empty = doc.getElementById("empty");
+  if (!result){
+    el.classList.remove("show");
+    empty.classList.add("show");
+    return;
+  }
+  empty.classList.remove("show");
+  var vc = verdictClass(result.score, result.capped);
+  var html = '<div class="scorecard">';
+  html += '<div class="big">' + result.score + ' <small>/ 100</small></div>';
+  html += '<div class="verdict ' + vc + '">' + result.verdict + "</div>";
+  html += '<p class="scoreline"><b>' + result.totalDocs + " document" + (result.totalDocs === 1 ? "" : "s") + " checked.</b> " + result.staleCount + " of them need a review. About " + result.effort.toFixed(1) + " person-days to close the gaps.</p>";
+  if (result.capped) html += '<p class="capnote">Capped: a document the assistant still reads from is past twice its review cadence, so this set cannot be called fresh enough to trust until that document is reviewed.</p>';
+  html += '<div class="bars">';
+  html += barRow("Documents", result.docScore, 60);
+  html += barRow("Ownership", result.ownerScore, 10);
+  html += barRow("Habits", result.govScore, 30);
+  html += "</div></div>";
+  html += '<div class="dtable"><h3>Every document, and when it is next due</h3><table><thead><tr><th>Document</th><th>Freshness</th><th>Last review</th><th>Next review</th></tr></thead><tbody>';
+  result.rows.forEach(function(r){
+    var next = r.overdue > 0 ? "Overdue by " + r.overdue + " month" + (r.overdue === 1 ? "" : "s") : "Due in " + r.left + " month" + (r.left === 1 ? "" : "s");
+    html += "<tr><td>" + esc(r.title) + (r.owner ? "" : " (no owner)") + "</td><td><span class=\"tag " + r.cls + "\">" + r.label + "</span></td><td>" + r.age + " month" + (r.age === 1 ? "" : "s") + " ago</td><td>" + next + "</td></tr>";
+  });
+  html += "</tbody></table></div>";
+  html += '<div class="gaplist"><h3>The gaps to close, in order</h3>';
+  if (result.gaps.length === 0){
+    html += '<div class="gap none"><b>No gaps to close.</b><div class="fix">Every document is inside its review cadence, every owner is named, and the three habits are in place. Re-run this check next quarter.</div></div>';
+  } else {
+    result.gaps.forEach(function(g){
+      html += '<div class="gap"><b>' + esc(g.title) + '</b><div class="fix">' + esc(g.fix) + "</div></div>";
+    });
+  }
+  html += "</div>";
+  var items = [];
+  result.gaps.forEach(function(g){ items.push(g.title); });
+  ["Re-run this check every quarter", "Retire a document the day it is replaced, not the day someone notices", "Put the review cadence on the document itself, not only in the schedule", "Check the assistant answers against the newest version after every review"].forEach(function(t){ if (items.length < 10) items.push(t); });
+  html += '<div class="checklist"><h3>Checklist: keep the knowledge base fresh</h3>';
+  items.slice(0, 10).forEach(function(t){
+    html += '<label><input type="checkbox"><span>' + esc(t) + "</span></label>";
+  });
+  html += "</div>";
+  html += '<div class="actions"><button class="actbtn primary" type="button" id="copybtn">Copy summary</button><button class="actbtn" type="button" id="printbtn">Print</button></div>';
+  el.innerHTML = html;
+  el.classList.add("show");
+  var copyBtn = doc.getElementById("copybtn");
+  var printBtn = doc.getElementById("printbtn");
+  if (copyBtn) copyBtn.addEventListener("click", function(){
+    var text = "Knowledge base freshness: " + result.score + "/100, " + result.verdict + ". " + result.staleCount + " of " + result.totalDocs + " documents need a review. Top gap: " + (result.gaps.length ? result.gaps[0].title : "none") + ".";
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ copyBtn.textContent = "Copied"; }, function(){ copyBtn.textContent = "Copy failed"; });
+    } else {
+      var ta = doc.createElement("textarea");
+      ta.value = text;
+      doc.body.appendChild(ta);
+      ta.select();
+      try { doc.execCommand("copy"); copyBtn.textContent = "Copied"; } catch (e) { copyBtn.textContent = "Copy failed"; }
+      doc.body.removeChild(ta);
+    }
+  });
+  if (printBtn) printBtn.addEventListener("click", function(){ window.print(); });
+}
+var CADENCES = [1, 3, 6, 12, 24];
+function buildDocRows(doc){
+  var host = doc.getElementById("docrows");
+  if (!host) return;
+  var html = "";
+  for (var i = 0; i < 6; i++){
+    html += '<div class="docrow"><div class="dtitle">Document ' + (i + 1) + '</div><div class="dgrid">';
+    html += '<div><label for="doc-title-' + i + '">Title</label><input type="text" id="doc-title-' + i + '" placeholder="Document title"></div>';
+    html += '<div><label for="doc-age-' + i + '">Months since last review</label><input type="number" id="doc-age-' + i + '" min="0" step="1" value="0"></div>';
+    html += '<div><label for="doc-cad-' + i + '">Review every (months)</label><select id="doc-cad-' + i + '">' + CADENCES.map(function(c){ return '<option value="' + c + '"' + (c === 6 ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></div>";
+    html += '</div><div class="dchecks"><label><input type="checkbox" id="doc-owner-' + i + '"> Owner named</label><label><input type="checkbox" id="doc-use-' + i + '" checked> Still in use</label></div></div>';
+  }
+  host.innerHTML = html;
+}
+function collectInputs(doc){
+  var docs = [];
+  for (var i = 0; i < 6; i++){
+    docs.push({
+      title: doc.getElementById("doc-title-" + i).value,
+      age: parseInt(doc.getElementById("doc-age-" + i).value, 10) || 0,
+      cadence: parseInt(doc.getElementById("doc-cad-" + i).value, 10) || 6,
+      owner: doc.getElementById("doc-owner-" + i).checked,
+      inUse: doc.getElementById("doc-use-" + i).checked
+    });
+  }
+  return {docs: docs, gov:{
+    changeLog: doc.getElementById("gov-changelog").checked,
+    schedule: doc.getElementById("gov-schedule").checked,
+    retired: doc.getElementById("gov-retired").checked
+  }};
+}
+function applyPreset(name, doc){
+  var p = presetInputs(name);
+  for (var i = 0; i < 6; i++){
+    var d = p.docs[i];
+    doc.getElementById("doc-title-" + i).value = d.title;
+    doc.getElementById("doc-age-" + i).value = d.age;
+    doc.getElementById("doc-cad-" + i).value = d.cadence;
+    doc.getElementById("doc-owner-" + i).checked = d.owner;
+    doc.getElementById("doc-use-" + i).checked = d.inUse;
+  }
+  doc.getElementById("gov-changelog").checked = p.gov.changeLog;
+  doc.getElementById("gov-schedule").checked = p.gov.schedule;
+  doc.getElementById("gov-retired").checked = p.gov.retired;
+  var picks = doc.querySelectorAll ? doc.querySelectorAll(".pick[data-preset]") : [];
+  for (var j = 0; j < picks.length; j++){
+    if (picks[j].classList) picks[j].classList.toggle("active", picks[j].getAttribute("data-preset") === name);
+  }
+}
+function run(doc){
+  render(compute(collectInputs(doc)), doc);
+}
+if (typeof document !== "undefined" && document.addEventListener){
+  document.addEventListener("DOMContentLoaded", function(){
+    buildDocRows(document);
+    applyPreset("mixed", document);
+    run(document);
+    var picks = document.querySelectorAll(".pick[data-preset]");
+    for (var i = 0; i < picks.length; i++){
+      picks[i].addEventListener("click", function(){
+        applyPreset(this.getAttribute("data-preset"), document);
+        run(document);
+      });
+    }
+    document.getElementById("clearall").addEventListener("click", function(){
+      for (var k = 0; k < 6; k++){
+        document.getElementById("doc-title-" + k).value = "";
+        document.getElementById("doc-age-" + k).value = 0;
+        document.getElementById("doc-cad-" + k).value = 6;
+        document.getElementById("doc-owner-" + k).checked = false;
+        document.getElementById("doc-use-" + k).checked = true;
+      }
+      document.getElementById("gov-changelog").checked = false;
+      document.getElementById("gov-schedule").checked = false;
+      document.getElementById("gov-retired").checked = false;
+      run(document);
+    });
+    document.getElementById("runbtn").addEventListener("click", function(){ run(document); });
+  });
+}
+if (typeof module !== "undefined" && module.exports){
+  module.exports = {docPoints:docPoints, freshnessLabel:freshnessLabel, verdictFor:verdictFor, verdictClass:verdictClass, presetInputs:presetInputs, compute:compute, render:render, buildDocRows:buildDocRows, collectInputs:collectInputs, applyPreset:applyPreset, run:run};
+}
+</script>
+</body>
+</html>
