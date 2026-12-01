@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Service Level Agreement Builder: write the promise before the outage, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Service Level Agreement Builder by Janaki Gattu. Answer ten questions about your assistant and get a tailored SLA you can copy, print, and sign, plus a completeness score and the gaps to close. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field input[type=date],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .radios label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .radios input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .gaps{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .gaps h3{font-size:1.05rem;margin-bottom:10px}
+  .gaps li{margin:0 0 10px 18px;color:var(--muted)}
+  .gaps li b{color:#d4d4d4}
+  .sla{background:#fff;color:#111;border-radius:12px;padding:28px 30px;margin-bottom:16px}
+  .sla h3{font-size:1.3rem;margin-bottom:2px}
+  .sla .psub{color:#555;font-size:.92rem;margin-bottom:18px}
+  .sla h4{font-size:1.02rem;margin:18px 0 4px}
+  .sla p,.sla li{font-size:.96rem;color:#222}
+  .sla ul{margin:4px 0 4px 20px}
+  .sla li{margin-bottom:3px}
+  .sla .psig{margin-top:22px;color:#555;font-size:.92rem}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    .sla{border:0;padding:0}
+    #results{display:block!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Service Level Agreement Builder</h1>
+  <p class="lede">Nobody asks for an SLA until the assistant is down on a Monday morning. Write the promise now, while the assistant is still working, and let the monitoring dashboard hold you to it. Answer ten questions and get an SLA you can copy, print, and sign.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The SLA it writes is a starting draft for your team, not a legal document: have your own counsel review it before you sign it.</p>
+</header>
+<main>
+  <h2>Your assistant</h2>
+  <p class="secnote">Three presets to start from, or fill in your own answers. Everything below feeds the SLA.</p>
+  <div class="presets">
+    <button class="preset" data-preset="small">Small team internal assistant</button>
+    <button class="preset" data-preset="department">Department support assistant</button>
+    <button class="preset" data-preset="regulated">Regulated public service</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label for="assistantName">Assistant name</label>
+      <input type="text" id="assistantName" placeholder="e.g. Permit Questions Assistant">
+    </div>
+    <div class="field">
+      <label for="orgName">Organisation name</label>
+      <input type="text" id="orgName" placeholder="e.g. Riverton Planning Department">
+    </div>
+    <div class="field">
+      <label for="users">Users <small>How many people use this assistant?</small></label>
+      <input type="number" id="users" min="0" placeholder="e.g. 25">
+    </div>
+    <div class="field">
+      <label for="costCeiling">Monthly cost ceiling ($) <small>The most the assistant may cost to run in a month.</small></label>
+      <input type="number" id="costCeiling" min="0" placeholder="e.g. 500">
+    </div>
+    <div class="field full">
+      <label>Support hours <small>When is somebody available to fix the assistant when it breaks?</small></label>
+      <div class="radios" id="support">
+        <label><input type="radio" name="support" value="business"> Business hours only (Monday to Friday, 9am to 5pm)</label>
+        <label><input type="radio" name="support" value="extended"> Extended hours (7am to 7pm, seven days a week)</label>
+        <label><input type="radio" name="support" value="round"> 24 hours a day, 7 days a week</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Availability target <small>The share of the month the assistant must be up and answering.</small></label>
+      <div class="radios" id="availability">
+        <label><input type="radio" name="availability" value="99"> 99% (up to 7 hours 12 minutes down per month)</label>
+        <label><input type="radio" name="availability" value="99.5"> 99.5% (up to 3 hours 36 minutes down per month)</label>
+        <label><input type="radio" name="availability" value="99.9"> 99.9% (up to 43 minutes down per month)</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Response time target <small>How fast an answer must come back, most of the time.</small></label>
+      <div class="radios" id="response">
+        <label><input type="radio" name="response" value="30"> Under 30 seconds</label>
+        <label><input type="radio" name="response" value="10"> Under 10 seconds</label>
+        <label><input type="radio" name="response" value="5"> Under 5 seconds</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Groundedness target <small>The share of answers that must come from your documents, with a source shown.</small></label>
+      <div class="radios" id="grounded">
+        <label><input type="radio" name="grounded" value="90"> 90% of answers grounded in your documents</label>
+        <label><input type="radio" name="grounded" value="95"> 95% of answers grounded in your documents</label>
+        <label><input type="radio" name="grounded" value="98"> 98% of answers grounded in your documents</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Human review <small>How much of what the assistant says does a person check?</small></label>
+      <div class="radios" id="review">
+        <label><input type="radio" name="review" value="one-in-ten"> One answer in ten, checked every week</label>
+        <label><input type="radio" name="review" value="one-in-five"> One answer in five, checked every week</label>
+        <label><input type="radio" name="review" value="first-month"> Every answer, for the first month after go-live</label>
+        <label><input type="radio" name="review" value="none"> No review</label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="owner">Service owner <small>The person who owns this SLA and answers for it.</small></label>
+      <input type="text" id="owner" placeholder="e.g. GIS Manager">
+    </div>
+    <div class="field">
+      <label for="escalation">Escalation contact <small>Who gets paged when the assistant is down?</small></label>
+      <input type="text" id="escalation" placeholder="e.g. IT helpdesk">
+    </div>
+    <div class="field full">
+      <label>Review cadence <small>How often the SLA itself is reviewed against the numbers.</small></label>
+      <div class="radios" id="cadence">
+        <label><input type="radio" name="cadence" value="quarterly"> Every quarter</label>
+        <label><input type="radio" name="cadence" value="monthly"> Every month</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn">Build my SLA</button>
+    <button class="ghost" id="copyBtn" style="display:none">Copy SLA</button>
+    <button class="ghost" id="printBtn" style="display:none">Print SLA</button>
+  </div>
+
+  <div id="results">
+    <div class="scorecard" id="scorecard"></div>
+    <div class="gaps" id="gaps" style="display:none"></div>
+    <div class="sla" id="sla"></div>
+  </div>
+
+  <div class="howto">
+    <h3>How a good AI SLA is built</h3>
+    <ol>
+      <li><b>Promise numbers you can measure.</b> Availability, response time, and groundedness are all numbers the monitoring dashboard already reports. A promise nobody can check is not a promise.</li>
+      <li><b>Let the dashboard be the proof.</b> The SLA names the targets; the dashboard shows whether they were met. Review the two together, every month or every quarter, and the SLA stays honest.</li>
+      <li><b>Put the accuracy promise in writing.</b> The groundedness target and the review coverage are what stop the assistant quietly making things up. Without them, the SLA only promises that the assistant is fast and available, not that it is right.</li>
+      <li><b>Make the cost ceiling bite.</b> A ceiling that nobody enforces is decoration. Name the number, name who watches it, and say what happens when the assistant hits it.</li>
+      <li><b>Review the SLA itself.</b> Models, prices, and user counts change every few months. Put a review date on the SLA and keep it.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: the Harness Readiness Check from Janaki Gattu's article <a href="https://www.linkedin.com/in/janaki-gis-enterprise">Harness Engineering: The Discipline That Separates Working Agents from Expensive Demos</a> (LinkedIn, 24 Nov 2026), which sets the guardrails this SLA turns into promises: a human in charge, scoped write access, a fallback when a call fails, isolated execution, a cost ceiling, and full logging. The targets this SLA names are the numbers the <a href="https://janakigattu.github.io/projects/ai-agent-monitoring-dashboard/">AI Agent Monitoring Dashboard</a> reports, the groundedness target is graded by the <a href="https://janakigattu.github.io/projects/ai-agent-eval-harness/">AI Agent Eval Harness</a>, and the cost ceiling is priced by the <a href="https://janakigattu.github.io/projects/ai-cost-estimator/">AI Cost Estimator</a>. Scoring weights, verdict bands, and the downtime allowances are planning rules from practice, not vendor numbers.</p>
+  </div>
+</main>
+<footer>
+  <h2>Your SLA is a draft. Make it a promise you can keep.</h2>
+  <p>This builder gives you the words. Keeping an SLA takes the numbers behind it: the dashboard, the evals, and somebody watching the cost. <b>Email Janaki</b> with your assistant name, your availability target, and your completeness score, and she will help you turn the draft into an SLA your team can stand behind.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20SLA%20for%20my%20team">Email Janaki about your assistant SLA</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">Janaki Gattu on LinkedIn</a></p>
+</footer>
+</div>
+<script>
+const PRESETS = {
+  small: {
+    assistantName: "Permit Questions Assistant", orgName: "Example Small Business", users: 25,
+    costCeiling: 500, support: "business", availability: "99", response: "10", grounded: "95",
+    review: "one-in-ten", owner: "GIS Manager", escalation: "IT helpdesk", cadence: "quarterly"
+  },
+  department: {
+    assistantName: "Document Intake Assistant", orgName: "Example Department", users: 120,
+    costCeiling: 2000, support: "extended", availability: "99.5", response: "5", grounded: "98",
+    review: "one-in-five", owner: "Service Owner", escalation: "On-call AI support rota", cadence: "monthly"
+  },
+  regulated: {
+    assistantName: "Resident Services Assistant", orgName: "Example Public Agency", users: 400,
+    costCeiling: 5000, support: "round", availability: "99.9", response: "5", grounded: "98",
+    review: "one-in-five", owner: "Chief Information Officer", escalation: "24x7 operations desk", cadence: "monthly"
+  }
+};
+
+function readState() {
+  const picked = id => {
+    const el = document.querySelector("#" + id + " input:checked");
+    return el ? el.value : "";
+  };
+  const num = id => {
+    const v = document.getElementById(id).value;
+    return v === "" ? 0 : Number(v);
+  };
+  return {
+    assistantName: document.getElementById("assistantName").value.trim(),
+    orgName: document.getElementById("orgName").value.trim(),
+    users: num("users"),
+    costCeiling: num("costCeiling"),
+    support: picked("support"),
+    availability: picked("availability"),
+    response: picked("response"),
+    grounded: picked("grounded"),
+    review: picked("review"),
+    owner: document.getElementById("owner").value.trim(),
+    escalation: document.getElementById("escalation").value.trim(),
+    cadence: picked("cadence")
+  };
+}
+
+function downtimeMinutes(avail) {
+  const a = Number(avail);
+  if (!a) return 0;
+  return Math.round(43200 * (100 - a) / 100);
+}
+
+function downtimeText(avail) {
+  const m = downtimeMinutes(avail);
+  if (m <= 0) return "no downtime allowance set";
+  if (m < 60) return m + " minutes";
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return h + " hour" + (h > 1 ? "s" : "") + (r ? " " + r + " minutes" : "");
+}
+
+function scoreSla(s) {
+  const gaps = [];
+  let score = 0;
+  if (s.availability === "99.9") { score += 15; }
+  else if (s.availability === "99.5") { score += 12; }
+  else if (s.availability === "99") { score += 8; }
+  else { gaps.push({t: "No availability target", f: "Pick an availability target. Without one, nobody can say whether the assistant being down is a failure or a normal day."}); }
+  if (s.response === "5") { score += 10; }
+  else if (s.response === "10") { score += 8; }
+  else if (s.response === "30") { score += 5; }
+  else { gaps.push({t: "No response time target", f: "Pick a response time target. Users notice slowness before they notice anything else."}); }
+  if (s.grounded === "98") { score += 15; }
+  else if (s.grounded === "95") { score += 12; }
+  else if (s.grounded === "90") { score += 8; }
+  else { gaps.push({t: "No groundedness target", f: "Pick a groundedness target. Without one, the SLA promises the assistant is fast and available, not that it is right."}); }
+  if (s.support === "round") { score += 10; }
+  else if (s.support === "extended") { score += 8; }
+  else if (s.support === "business") { score += 6; }
+  else { gaps.push({t: "No support hours", f: "Pick the support hours. Somebody has to be available to fix the assistant when it breaks."}); }
+  if (s.review === "one-in-five") { score += 15; }
+  else if (s.review === "first-month") { score += 12; }
+  else if (s.review === "one-in-ten") { score += 10; }
+  else { gaps.push({t: "No human review rule", f: "Pick a review rule. One answer in five, checked every week, is the minimum that catches a drifting assistant."}); }
+  if (s.costCeiling > 0) { score += 10; }
+  else { gaps.push({t: "No cost ceiling", f: "Set a monthly cost ceiling. A ceiling nobody enforces is decoration, and the bill is the surprise that kills pilots."}); }
+  if (s.owner) { score += 15; }
+  else { gaps.push({t: "No service owner named", f: "Name the person who owns this SLA. A promise with no owner is a hope."}); }
+  if (s.cadence === "monthly") { score += 10; }
+  else if (s.cadence === "quarterly") { score += 7; }
+  else { gaps.push({t: "No review cadence", f: "Pick how often the SLA is reviewed against the numbers. Models, prices, and user counts change every few months."}); }
+  const verdict = score >= 75 ? "Ready to sign" : score >= 50 ? "Usable with gaps" : "Not ready yet";
+  return {score, verdict, gaps};
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function supportText(v) {
+  if (v === "business") return "Business hours only (Monday to Friday, 9am to 5pm)";
+  if (v === "extended") return "Extended hours (7am to 7pm, seven days a week)";
+  if (v === "round") return "24 hours a day, 7 days a week";
+  return "Not set yet. Add the support hours before signing this SLA.";
+}
+
+function reviewText(v) {
+  if (v === "one-in-five") return "One answer in five is checked by a named person, every week.";
+  if (v === "one-in-ten") return "One answer in ten is checked by a named person, every week.";
+  if (v === "first-month") return "Every answer is checked by a named person for the first month after go-live, then one answer in five, every week.";
+  return "No review rule is set yet. Add one before signing this SLA.";
+}
+
+function buildSlaText(s) {
+  const name = s.assistantName || "Your assistant";
+  const org = s.orgName || "Your organisation";
+  const lines = [];
+  lines.push("SERVICE LEVEL AGREEMENT: " + name);
+  lines.push(org);
+  lines.push("");
+  lines.push("1. Parties and scope");
+  lines.push("This agreement covers " + name + ", serving " + (s.users > 0 ? s.users + " users" : "the users named in the rollout plan") + " at " + org + ". It covers the assistant answering questions from the organisation's own documents. It does not cover the underlying model provider, the network, or data the team never supplied.");
+  lines.push("");
+  lines.push("2. Service levels");
+  if (s.availability) {
+    lines.push("- Availability: " + s.availability + "% of the month, allowing up to " + downtimeText(s.availability) + " of downtime per month.");
+  } else {
+    lines.push("- Availability: no target set yet. Add one before signing this SLA.");
+  }
+  if (s.response) {
+    lines.push("- Response time: answers in under " + s.response + " seconds, most of the time.");
+  } else {
+    lines.push("- Response time: no target set yet. Add one before signing this SLA.");
+  }
+  if (s.grounded) {
+    lines.push("- Groundedness: at least " + s.grounded + "% of answers grounded in the organisation's documents, with the source shown.");
+  } else {
+    lines.push("- Groundedness: no target set yet. Add one before signing this SLA.");
+  }
+  lines.push("These levels are measured from the monitoring dashboard, reviewed at every SLA review.");
+  lines.push("");
+  lines.push("3. Support hours and response");
+  lines.push("Support hours: " + supportText(s.support));
+  lines.push("When the assistant is down inside support hours, the escalation contact (" + (s.escalation || "not named yet") + ") is paged and work starts within one hour. Outside support hours, work starts at the beginning of the next support window.");
+  lines.push("");
+  lines.push("4. Accuracy and review");
+  lines.push(reviewText(s.review));
+  lines.push("The person who signs the work owns the work, even when an assistant drafted it. A failed review is logged, the answer is corrected, and the cause is fixed before the next review.");
+  lines.push("");
+  lines.push("5. Cost ceiling");
+  if (s.costCeiling > 0) {
+    lines.push("The assistant must not cost more than $" + s.costCeiling.toLocaleString("en-US") + " per month to run. When the cost reaches 80% of the ceiling, the service owner is told. When it hits the ceiling, the assistant is paused until the owner decides what changes.");
+  } else {
+    lines.push("No cost ceiling is set yet. Add one before signing this SLA.");
+  }
+  lines.push("");
+  lines.push("6. Exclusions");
+  lines.push("- Outages of the underlying model provider, outside the organisation's control.");
+  lines.push("- Answers about subjects the organisation never gave the assistant documents for.");
+  lines.push("- Answers a user accepted without the review the SLA requires.");
+  lines.push("- Downtime during a maintenance window the users were told about in advance.");
+  lines.push("");
+  lines.push("7. Ownership, review, and sign-off");
+  lines.push("Service owner: " + (s.owner || "Not named yet") + ". Escalation contact: " + (s.escalation || "Not named yet") + ".");
+  lines.push("This SLA is reviewed " + (s.cadence === "monthly" ? "every month" : s.cadence === "quarterly" ? "every quarter" : "at a cadence to be set") + " against the monitoring dashboard numbers, and the targets are revised when the numbers say they should be.");
+  lines.push("");
+  lines.push("This is a starting draft, not a legal document. Have your own counsel review it before you sign it.");
+  return lines.join("\n");
+}
+
+function buildSlaHtml(s) {
+  const name = s.assistantName || "Your assistant";
+  const org = s.orgName || "Your organisation";
+  const levels = [];
+  if (s.availability) { levels.push("<li><b>Availability:</b> " + esc(s.availability) + "% of the month, allowing up to " + esc(downtimeText(s.availability)) + " of downtime per month.</li>"); }
+  else { levels.push("<li><b>Availability:</b> no target set yet. Add one before signing this SLA.</li>"); }
+  if (s.response) { levels.push("<li><b>Response time:</b> answers in under " + esc(s.response) + " seconds, most of the time.</li>"); }
+  else { levels.push("<li><b>Response time:</b> no target set yet. Add one before signing this SLA.</li>"); }
+  if (s.grounded) { levels.push("<li><b>Groundedness:</b> at least " + esc(s.grounded) + "% of answers grounded in the organisation's documents, with the source shown.</li>"); }
+  else { levels.push("<li><b>Groundedness:</b> no target set yet. Add one before signing this SLA.</li>"); }
+  const costLine = s.costCeiling > 0
+    ? "The assistant must not cost more than <b>$" + esc(s.costCeiling.toLocaleString("en-US")) + "</b> per month to run. When the cost reaches 80% of the ceiling, the service owner is told. When it hits the ceiling, the assistant is paused until the owner decides what changes."
+    : "No cost ceiling is set yet. Add one before signing this SLA.";
+  return "<h3>Service Level Agreement: " + esc(name) + "</h3>"
+    + "<p class=\"psub\">" + esc(org) + "</p>"
+    + "<h4>1. Parties and scope</h4><p>This agreement covers <b>" + esc(name) + "</b>, serving " + (s.users > 0 ? "<b>" + esc(s.users) + " users</b>" : "the users named in the rollout plan") + " at " + esc(org) + ". It covers the assistant answering questions from the organisation's own documents. It does not cover the underlying model provider, the network, or data the team never supplied.</p>"
+    + "<h4>2. Service levels</h4><ul>" + levels.join("") + "</ul><p>These levels are measured from the monitoring dashboard, reviewed at every SLA review.</p>"
+    + "<h4>3. Support hours and response</h4><p>Support hours: " + esc(supportText(s.support)) + "</p><p>When the assistant is down inside support hours, the escalation contact (" + esc(s.escalation || "not named yet") + ") is paged and work starts within one hour. Outside support hours, work starts at the beginning of the next support window.</p>"
+    + "<h4>4. Accuracy and review</h4><p>" + esc(reviewText(s.review)) + "</p><p>The person who signs the work owns the work, even when an assistant drafted it. A failed review is logged, the answer is corrected, and the cause is fixed before the next review.</p>"
+    + "<h4>5. Cost ceiling</h4><p>" + costLine + "</p>"
+    + "<h4>6. Exclusions</h4><ul><li>Outages of the underlying model provider, outside the organisation's control.</li><li>Answers about subjects the organisation never gave the assistant documents for.</li><li>Answers a user accepted without the review the SLA requires.</li><li>Downtime during a maintenance window the users were told about in advance.</li></ul>"
+    + "<h4>7. Ownership, review, and sign-off</h4><p>Service owner: " + esc(s.owner || "Not named yet") + ". Escalation contact: " + esc(s.escalation || "Not named yet") + ".</p><p>This SLA is reviewed " + (s.cadence === "monthly" ? "every month" : s.cadence === "quarterly" ? "every quarter" : "at a cadence to be set") + " against the monitoring dashboard numbers, and the targets are revised when the numbers say they should be.</p>"
+    + "<p class=\"psig\">This is a starting draft, not a legal document. Have your own counsel review it before you sign it.</p>";
+}
+
+function render() {
+  const s = readState();
+  const r = scoreSla(s);
+  const cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  document.getElementById("scorecard").innerHTML =
+    "<div class=\"big " + cls + "\">" + r.score + " / 100</div>"
+    + "<div class=\"verdict\">" + r.verdict + "</div>"
+    + "<p>" + (r.gaps.length
+      ? "Close the <b>" + r.gaps.length + " gap" + (r.gaps.length > 1 ? "s" : "") + "</b> below and the score goes up."
+      : "Every section is covered. Have counsel review it, then sign it.") + "</p>";
+  const gapsEl = document.getElementById("gaps");
+  if (r.gaps.length) {
+    gapsEl.style.display = "block";
+    gapsEl.innerHTML = "<h3>Gaps to close</h3><ul>" + r.gaps.map(g => "<li><b>" + esc(g.t) + ".</b> " + esc(g.f) + "</li>").join("") + "</ul>";
+  } else {
+    gapsEl.style.display = "none";
+  }
+  document.getElementById("sla").innerHTML = buildSlaHtml(s);
+  document.getElementById("results").style.display = "block";
+  document.getElementById("copyBtn").style.display = "";
+  document.getElementById("printBtn").style.display = "";
+  document.getElementById("results").scrollIntoView({behavior: "smooth"});
+  window.lastSlaText = buildSlaText(s);
+}
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  document.getElementById("assistantName").value = p.assistantName;
+  document.getElementById("orgName").value = p.orgName;
+  document.getElementById("users").value = p.users;
+  document.getElementById("costCeiling").value = p.costCeiling;
+  const setRadio = (id, value) => {
+    document.querySelectorAll("#" + id + " input").forEach(e => { e.checked = e.value === value; });
+  };
+  setRadio("support", p.support);
+  setRadio("availability", p.availability);
+  setRadio("response", p.response);
+  setRadio("grounded", p.grounded);
+  setRadio("review", p.review);
+  setRadio("cadence", p.cadence);
+  document.getElementById("owner").value = p.owner;
+  document.getElementById("escalation").value = p.escalation;
+  document.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.preset === name));
+}
+
+document.querySelectorAll(".preset[data-preset]").forEach(b => {
+  b.addEventListener("click", () => applyPreset(b.dataset.preset));
+});
+document.getElementById("clearAll").addEventListener("click", () => {
+  document.querySelectorAll("input[type=radio]").forEach(e => { e.checked = false; });
+  document.getElementById("assistantName").value = "";
+  document.getElementById("orgName").value = "";
+  document.getElementById("users").value = "";
+  document.getElementById("costCeiling").value = "";
+  document.getElementById("owner").value = "";
+  document.getElementById("escalation").value = "";
+  document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+  document.getElementById("results").style.display = "none";
+  document.getElementById("copyBtn").style.display = "none";
+  document.getElementById("printBtn").style.display = "none";
+});
+document.getElementById("buildBtn").addEventListener("click", render);
+document.getElementById("copyBtn").addEventListener("click", function() {
+  const text = window.lastSlaText || "";
+  const done = () => { this.textContent = "Copied"; setTimeout(() => { this.textContent = "Copy SLA"; }, 2000); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else { fallbackCopy(text, done); }
+});
+function fallbackCopy(text, done) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); done(); } catch (e) { /* copy failed, user can select the SLA text */ }
+  document.body.removeChild(ta);
+}
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+applyPreset("small");
+</script>
+</body>
+</html>
