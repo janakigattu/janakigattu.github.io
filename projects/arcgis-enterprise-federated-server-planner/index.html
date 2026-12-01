@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Federated Server Planner: add the server roles your Portal needs, in the right order, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Federated Server Planner by Janaki Gattu. Say which server roles the team needs and get the federation order, the version rule for each role, a readiness score, and a plan to add them without breaking the deployment. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input[type="number"]{width:160px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem;margin-top:6px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:8px}
+  .checks{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 18px;margin-top:12px}
+  .checks label{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;color:var(--muted)}
+  .checks label:last-child{border-bottom:none}
+  .checks input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checks label b{color:#d4d4d4}
+  .checks label.done{color:var(--text)}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .card ol{margin:10px 0 0 20px;color:var(--muted)}
+  .card ol li{margin-bottom:6px}
+  .card ol li b{color:#d4d4d4}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.field,.checks,.runbtn,.printbtn,.clearbtn,.howto,footer .cta{display:none}
+    .card,.scorecard{border:1px solid #999;background:#fff}
+    .card p,.scorecard p{color:#333}
+    a{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="https://janakigattu.github.io/">&larr; Janaki Gattu, Enterprise GIS Consultant</a>
+    <p class="eyebrow">Working federation planner</p>
+    <h1>ArcGIS Enterprise Federated Server Planner</h1>
+    <p class="lede">Your Portal can run alone, but it cannot do the work alone. Say which server roles the team needs, and get the federation order, the version rule for each role, and the plan to add them without breaking the deployment.</p>
+    <div class="honest"><b>Runs entirely in your browser.</b> Nothing you enter is sent or stored anywhere. The version rules come from Esri documentation, linked below. The score weights, the verdict bands, and the effort estimates are planning rules from practice, not Esri numbers.</div>
+  </header>
+
+  <main>
+    <h2>1. Try a sample deployment, or describe your own</h2>
+    <p class="secnote">The three samples are the three moves that come up most: a department adding two roles with everything ready, a city adding big data and real-time roles with two gaps open, and a small team federating its first extra server. Pick one to see how the plan reads, then change it to match your deployment.</p>
+    <div class="pickrow presets">
+      <button class="pick" type="button" data-sample="dept">Department adding notebooks and imagery<small>Portal 11.5, hosting server already designated, Image Server and Notebook Server, every check done.</small></button>
+      <button class="pick" type="button" data-sample="city">City adding GeoAnalytics and GeoEvent<small>Portal 11.3, hosting server already designated, GeoAnalytics and GeoEvent, but the admin certificate is untrusted and the spatiotemporal store is not ready.</small></button>
+      <button class="pick" type="button" data-sample="small">Small team, first federated server<small>Portal 11.5, no hosting server planned, one extra GIS Server a version behind, only the licences in hand.</small></button>
+    </div>
+
+    <h2>2. The Portal and the new servers</h2>
+    <p class="secnote">The version rule is simple and strict: the hosting server and most roles must match the Portal version exactly. Only an additional GIS Server site and an Image Server site not used for raster analytics or image hosting may run one version behind.</p>
+    <p class="secnote"><b>Portal version</b></p>
+    <div class="pickrow" id="portalrow">
+      <button class="pick" type="button" data-portal="10.9.1">10.9.1</button>
+      <button class="pick" type="button" data-portal="11.0">11.0</button>
+      <button class="pick" type="button" data-portal="11.1">11.1</button>
+      <button class="pick" type="button" data-portal="11.2">11.2</button>
+      <button class="pick" type="button" data-portal="11.3">11.3</button>
+      <button class="pick" type="button" data-portal="11.4">11.4</button>
+      <button class="pick" type="button" data-portal="11.5">11.5</button>
+      <button class="pick" type="button" data-portal="12.0">12.0</button>
+      <button class="pick" type="button" data-portal="12.1">12.1</button>
+      <button class="pick" type="button" data-portal="12.2">12.2</button>
+    </div>
+    <p class="secnote" style="margin-top:18px"><b>Version of the new server sites</b></p>
+    <div class="pickrow" id="serverrow">
+      <button class="pick" type="button" data-server="same">Same as Portal<small>Every role can federate. This is the only version that works for the hosting server and the must-match roles.</small></button>
+      <button class="pick" type="button" data-server="one">One version behind<small>Only an additional GIS Server or a dynamic Image Server site may run one version behind. Every other role must wait for the upgrade.</small></button>
+      <button class="pick" type="button" data-server="two">Two or more behind<small>Retired versions are not guaranteed to be compatible. Bring the sites to the Portal version first.</small></button>
+    </div>
+
+    <h2>3. The hosting server</h2>
+    <p class="secnote">One GIS Server site is the hosting server. Without it, Portal members cannot publish hosted feature, tile, or scene layers. The hosting server must match the Portal version.</p>
+    <div class="pickrow" id="hostingrow">
+      <button class="pick" type="button" data-hosting="designated">Already designated<small>A federated GIS Server site is already the hosting server, at the Portal version.</small></button>
+      <button class="pick" type="button" data-hosting="will">Will designate the first federated GIS Server<small>The first GIS Server site in this plan becomes the hosting server.</small></button>
+      <button class="pick" type="button" data-hosting="none">No hosting server planned<small>No hosted layers yet, and none planned in this move.</small></button>
+    </div>
+    <div class="field">
+      <label for="machines"><b>Machines per site</b></label>
+      <input type="number" id="machines" min="1" max="3" step="1" value="1">
+      <p class="hint">GeoEvent Server and Notebook Server run on one machine only, whatever you enter. GeoAnalytics Server runs on 1 or 3 machines, so an entry of 2 counts as 1.</p>
+    </div>
+
+    <h2>4. The server roles to add</h2>
+    <p class="secnote">Tick every role the team needs. Each role needs its own licence, and most roles need their own site. A role can be configured on a site only when the site meets the requirements for that role.</p>
+    <div class="checks" id="rolechecks">
+      <label><input type="checkbox" id="r-gis"><span><b>Additional GIS Server</b> (admin port 6443). Extra capacity for map and feature services, or a second site for a busy department. May run one version behind Portal.</span></label>
+      <label><input type="checkbox" id="r-image"><span><b>Image Server, dynamic image services</b> (admin port 6443). Mosaic datasets served as dynamic image services. May run one version behind Portal.</span></label>
+      <label><input type="checkbox" id="r-raster"><span><b>Image Server, Raster Analytics</b> (admin port 6443). Distributed raster analysis. Must match the Portal version. Only one Raster Analytics site per deployment.</span></label>
+      <label><input type="checkbox" id="r-geoanalytics"><span><b>GeoAnalytics Server</b> (admin port 6443). Big data analysis. Must match the Portal version. Needs a spatiotemporal big data store on its own machine. One site per deployment, 1 or 3 machines.</span></label>
+      <label><input type="checkbox" id="r-geoevent"><span><b>GeoEvent Server</b> (admin port 6443). Real-time feeds from sensors and systems. Must match the Portal version. One machine only.</span></label>
+      <label><input type="checkbox" id="r-notebook"><span><b>Notebook Server</b> (admin port 11443). ArcGIS Notebooks, one isolated container per author. Must match the Portal version. One machine only, with a Web Adaptor.</span></label>
+      <label><input type="checkbox" id="r-workflow"><span><b>Workflow Manager Server</b> (admin port 6443). Job management for repeatable GIS work. Must match the Portal version.</span></label>
+      <label><input type="checkbox" id="r-mission"><span><b>Mission Server</b> (admin port 20443). Field mission management and tracking. Must match the Portal version.</span></label>
+      <label><input type="checkbox" id="r-knowledge"><span><b>Knowledge Server</b> (admin port 6443). Knowledge graphs from your data. Must match the Portal version. Needs a graph store.</span></label>
+    </div>
+
+    <h2>5. Readiness checks</h2>
+    <p class="secnote">Federation fails on the basics: a missing licence, a closed port, or a certificate Portal does not trust. Tick what is already true.</p>
+    <div class="checks" id="readychecks">
+      <label><input type="checkbox" id="c-licences"><span><b>Licences for every role are in My Esri</b> (10 points). Each federated site needs an ArcGIS Server licence for the role it runs.</span></label>
+      <label><input type="checkbox" id="c-port"><span><b>Port 7443 is open between each server and Portal</b> (10 points). The server must reach Portal directly over port 7443. A forward proxy cannot sit in between.</span></label>
+      <label><input type="checkbox" id="c-servicesurl"><span><b>Services URL decided for each site</b> (5 points). Scheme, host, and a single-level context. This is the URL clients will use to reach the services.</span></label>
+      <label><input type="checkbox" id="c-admincert"><span><b>TLS certificate on each admin URL is trusted by Portal</b> (10 points). The certificate must be trusted by Portal or contain the URL hostname.</span></label>
+      <label><input type="checkbox" id="c-adaptor"><span><b>ArcGIS Web Adaptor planned for each site</b> (5 points). A multi-machine site must be reached through its Web Adaptor or load balancer URL.</span></label>
+      <label><input type="checkbox" id="c-datastore"><span><b>Data stores the roles need are ready</b> (10 points). A relational data store for the hosting server, a spatiotemporal big data store if GeoAnalytics Server is in the plan, and a graph store if Knowledge Server is in the plan.</span></label>
+    </div>
+
+    <button class="runbtn" type="button" id="runbtn">Plan my federation</button>
+    <button class="printbtn" type="button" id="printbtn">Print the plan</button>
+    <button class="clearbtn" type="button" id="clearbtn">Clear all</button>
+    <p class="msg" id="msg" aria-live="polite"></p>
+
+    <div id="results"></div>
+
+    <h2>6. Which roles must match the Portal version</h2>
+    <p class="secnote">Esri states the rule plainly: the installed versions of ArcGIS Server and Portal for ArcGIS must be identical, with two exceptions. A site running a retired version is not guaranteed to be compatible with a newer Portal.</p>
+    <table>
+      <tr><th>Role</th><th>Version rule</th><th>Why</th></tr>
+      <tr><td><b>Hosting server</b></td><td>Must match Portal</td><td>The base deployment, including the hosting server, must all be at the same version as Portal.</td></tr>
+      <tr><td><b>GeoEvent, GeoAnalytics, Raster Analytics</b></td><td>Must match Portal</td><td>Esri names these three explicitly: they must match the Portal version.</td></tr>
+      <tr><td><b>Notebook, Workflow Manager, Mission, Knowledge</b></td><td>Must match Portal</td><td>No exception is published for these roles, so the identical-version rule applies.</td></tr>
+      <tr><td><b>Additional GIS Server, dynamic Image Server</b></td><td>May run one version behind</td><td>The only published exception, for sites at version 10.5 or later that are not the hosting server, a Raster Analytics site, or an Image Hosting site.</td></tr>
+      <tr><td><b>Any site two or more behind</b></td><td>Upgrade first</td><td>Retired versions are not guaranteed to be compatible with new versions.</td></tr>
+    </table>
+
+    <div class="howto">
+      <h3>The eight setup steps, in order</h3>
+      <ol>
+        <li><b>Build each server site at the Portal version.</b> The only sites that may run one version behind are an additional GIS Server site and a dynamic Image Server site.</li>
+        <li><b>Install and configure a Web Adaptor for each site.</b> A multi-machine site is reached through its Web Adaptor or load balancer URL.</li>
+        <li><b>Open port 7443 between each server and Portal.</b> Leave no forward proxy in between: the server must reach Portal directly.</li>
+        <li><b>Add the server site in Portal.</b> In Organization, Settings, Servers, click Add server site.</li>
+        <li><b>Give the Services URL and the Administration URL.</b> The Services URL is scheme, host, and a single-level context. The Administration URL is the address Portal uses to reach every machine in the site.</li>
+        <li><b>Federate the site.</b> Services already on the site become Portal items, and the Portal security store takes over access to the server.</li>
+        <li><b>Configure the server role, and designate the hosting server.</b> One GIS Server site is the hosting server. Only a hosting server lets Portal members publish hosted layers.</li>
+        <li><b>Validate each site from the Servers page.</b> Publish a test hosted feature layer through the hosting server before the team starts using the new roles.</li>
+      </ol>
+    </div>
+
+    <div class="sources">
+      <p>Sources: Esri documentation, Federate an ArcGIS Server site with your portal, Portal for ArcGIS 11.1 (<a href="https://enterprise.arcgis.com/en/portal/11.1/administer/windows/federate-an-arcgis-server-site-with-your-portal.htm">enterprise.arcgis.com</a>); Esri documentation, ArcGIS Enterprise server roles, 11.3 (<a href="https://enterprise.arcgis.com/en/get-started/11.3/windows/additional-server-deployment.htm">enterprise.arcgis.com</a>); Esri documentation, Configure servers, Portal for ArcGIS 11.3 (<a href="https://gis4.montgomerycountymd.gov/arcgis/help/en/portal/11.3/administer/windows/configure-servers.htm">gis4.montgomerycountymd.gov</a>). The sizing side is in the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">ArcGIS Enterprise Sizing Estimator</a>, the stores in the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-data-store-planner/">ArcGIS Enterprise Data Store Planner</a>, the second copies in the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-high-availability-planner/">ArcGIS Enterprise High Availability Planner</a>, the real-time feeds in the <a href="https://janakigattu.github.io/projects/arcgis-geoevent-server-planner/">ArcGIS GeoEvent Server Planner</a>, the notebooks in the <a href="https://janakigattu.github.io/projects/arcgis-notebook-automation-gallery/">ArcGIS Notebook Automation Gallery</a>, and the version order in the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a>. Score weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers, and nothing typed is sent or stored.</p>
+    </div>
+  </main>
+
+  <footer>
+    <h2>One Portal, the right servers behind it.</h2>
+    <p>Email Janaki with the roles you need, the Portal version, and the score, and she will tell you whether the federation is a week of configuration or a project with a pilot: <b>gjanaki360@gmail.com</b></p>
+    <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Federated%20server%20plan">Email Janaki the federation plan &rarr;</a>
+  </footer>
+</div>
+
+<script>
+var ROLES = [
+  {id:"gis", name:"Additional GIS Server", what:"Extra capacity for map and feature services, or a second site for a busy department.", match:"lag", store:"None", port:"6443", days:1.0, multi:true},
+  {id:"image", name:"Image Server, dynamic image services", what:"Mosaic datasets served as dynamic image services.", match:"lag", store:"None", port:"6443", days:1.0, multi:true},
+  {id:"raster", name:"Image Server, Raster Analytics", what:"Distributed raster analysis. Only one Raster Analytics site per deployment.", match:"must", store:"None", port:"6443", days:1.5, multi:true},
+  {id:"geoanalytics", name:"GeoAnalytics Server", what:"Big data analysis. One site per deployment, 1 or 3 machines.", match:"must", store:"Spatiotemporal big data store, on its own machine", port:"6443", days:2.0, multi:true},
+  {id:"geoevent", name:"GeoEvent Server", what:"Real-time feeds from sensors and systems. One machine only.", match:"must", store:"None", port:"6443", days:1.0, multi:false},
+  {id:"notebook", name:"Notebook Server", what:"ArcGIS Notebooks, one isolated container per author.", match:"must", store:"None", port:"11443", days:1.5, multi:false},
+  {id:"workflow", name:"Workflow Manager Server", what:"Job management for repeatable GIS work.", match:"must", store:"None", port:"6443", days:1.0, multi:true},
+  {id:"mission", name:"Mission Server", what:"Field mission management and tracking.", match:"must", store:"None", port:"20443", days:1.0, multi:true},
+  {id:"knowledge", name:"Knowledge Server", what:"Knowledge graphs from your data.", match:"must", store:"Graph store", port:"6443", days:1.5, multi:true}
+];
+
+var CHECKS = [
+  {id:"licences", label:"Get the licences for every role from My Esri", fix:"Download the ArcGIS Server licence for each role from My Esri before building the site.", days:0.5, points:10},
+  {id:"port", label:"Open port 7443 between each server and Portal", fix:"Open port 7443 from each server to Portal, and take any forward proxy out of that path.", days:0.5, points:10},
+  {id:"servicesurl", label:"Decide the Services URL for each site", fix:"Pick the scheme, host, and single-level context for each site, and use the same form everywhere.", days:0.5, points:5},
+  {id:"admincert", label:"Trust the admin URL certificate on Portal", fix:"Use a CA-signed certificate on each admin URL, or add the certificate to the Portal trust store.", days:0.5, points:10},
+  {id:"adaptor", label:"Plan a Web Adaptor for each site", fix:"Install and configure a Web Adaptor for each site, and use its URL for multi-machine sites.", days:0.5, points:5},
+  {id:"datastore", label:"Ready the data stores the roles need", fix:"Stand up the relational store for the hosting server, the spatiotemporal store for GeoAnalytics Server, and the graph store for Knowledge Server.", days:1.5, points:10}
+];
+
+var PHASES = [
+  {n:1, name:"Licences and network", desc:"Licences in hand, port 7443 open, certificates trusted, URLs decided."},
+  {n:2, name:"Build the sites", desc:"Each server site installed at the right version, with its Web Adaptor."},
+  {n:3, name:"Federate in order", desc:"Hosting server first, then the must-match roles, then the roles that may lag."},
+  {n:4, name:"Configure roles and the hosting server", desc:"Server roles switched on, one GIS Server site designated as the hosting server."},
+  {n:5, name:"Validate and hand over", desc:"Each site validated, a test hosted layer published, the runbook written down."}
+];
+
+var CHECKLIST = [
+  "Licences for every role are in My Esri.",
+  "Port 7443 is open between each server and Portal, with no forward proxy in between.",
+  "A Services URL is decided for each site: scheme, host, single-level context.",
+  "The TLS certificate on each admin URL is trusted by Portal.",
+  "A Web Adaptor is planned for each site.",
+  "The relational data store is ready for the hosting server.",
+  "The spatiotemporal big data store is ready, if GeoAnalytics Server is in the plan.",
+  "The graph store is ready, if Knowledge Server is in the plan.",
+  "The federation order is written down, hosting server first.",
+  "Each site is validated in Portal after federating, and the hosting server is set."
+];
+
+var SAMPLES = {
+  dept:{portal:"11.5", server:"same", hosting:"designated", machines:1, roles:{gis:false, image:true, raster:false, geoanalytics:false, geoevent:false, notebook:true, workflow:false, mission:false, knowledge:false}, licences:true, port:true, servicesurl:true, admincert:true, adaptor:true, datastore:true},
+  city:{portal:"11.3", server:"same", hosting:"designated", machines:1, roles:{gis:false, image:false, raster:false, geoanalytics:true, geoevent:true, notebook:false, workflow:false, mission:false, knowledge:false}, licences:true, port:true, servicesurl:true, admincert:false, adaptor:true, datastore:false},
+  small:{portal:"11.5", server:"one", hosting:"none", machines:1, roles:{gis:true, image:false, raster:false, geoanalytics:false, geoevent:false, notebook:false, workflow:false, mission:false, knowledge:false}, licences:true, port:false, servicesurl:false, admincert:false, adaptor:false, datastore:false}
+};
+
+function r1(x){ return Math.round(x * 10) / 10; }
+
+function escapeHtml(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function roleMachines(role, machines){
+  if (role.id === "geoevent" || role.id === "notebook"){ return 1; }
+  if (role.id === "geoanalytics"){ return machines >= 3 ? 3 : 1; }
+  return machines;
+}
+
+function planFederation(state){
+  var machines = Math.max(1, Math.min(3, state.machines || 1));
+  var selected = ROLES.filter(function(r){ return state.roles && state.roles[r.id]; });
+  var versionPoints = state.server === "same" ? 25 : state.server === "one" ? 15 : 5;
+  var hostingPoints = 0;
+  if (state.hosting === "designated"){ hostingPoints = 15; }
+  else if (state.hosting === "will" && state.roles && state.roles.gis){ hostingPoints = 10; }
+  var rolesPoints = selected.length ? 10 : 0;
+  var checksPoints = 0;
+  CHECKS.forEach(function(c){ if (state[c.id]){ checksPoints += c.points; } });
+  var score = selected.length ? versionPoints + hostingPoints + rolesPoints + checksPoints : 0;
+  var gaps = [];
+  if (!selected.length){
+    gaps.push({label:"Pick at least one server role", fix:"Choose the roles the team needs, starting with the work the Portal cannot do alone.", days:0.5});
+  }
+  if (state.hosting === "none"){
+    gaps.push({label:"Designate a hosting server", fix:"Without a hosting server, Portal members cannot publish hosted feature, tile, or scene layers. Add a GIS Server site and designate it.", days:1.0});
+  }
+  if (state.hosting === "will" && !(state.roles && state.roles.gis)){
+    gaps.push({label:"Add a GIS Server site to host from", fix:"Only a GIS Server site can be the hosting server. Add one to the plan first.", days:1.0});
+  }
+  if (state.hosting === "designated" && state.server !== "same"){
+    gaps.push({label:"Bring the hosting server to the Portal version", fix:"The hosting server must match the Portal version. Upgrade it before federating anything else.", days:1.0});
+  }
+  selected.forEach(function(role){
+    if (state.server === "two"){
+      gaps.push({label:"Bring the " + role.name + " site to Portal " + state.portal + " before federating", fix:"A site two or more versions behind is not guaranteed to be compatible. Upgrade the site first.", days:1.0});
+    } else if (state.server === "one" && role.match === "must"){
+      gaps.push({label:"Bring the " + role.name + " site to Portal " + state.portal + " before federating", fix:"This role must match the Portal version. Upgrade the site first.", days:1.0});
+    }
+  });
+  CHECKS.forEach(function(c){
+    if (!state[c.id]){ gaps.push({label:c.label, fix:c.fix, days:c.days}); }
+  });
+  var capped = false;
+  var capReasons = [];
+  var mustBlocked = state.server !== "same" && (selected.some(function(r){ return r.match === "must"; }) || state.hosting === "designated");
+  if (mustBlocked){
+    capped = true;
+    capReasons.push("A must-match role or the hosting server is behind the Portal version, and cannot federate until it is upgraded.");
+  }
+  if (state.roles && state.roles.geoanalytics && !state.datastore){
+    capped = true;
+    capReasons.push("GeoAnalytics Server cannot run without a spatiotemporal big data store on its own machine.");
+  }
+  if (state.roles && state.roles.knowledge && !state.datastore){
+    capped = true;
+    capReasons.push("Knowledge Server cannot run without a graph store.");
+  }
+  if (!state.port){
+    capped = true;
+    capReasons.push("Port 7443 is closed, and federation cannot complete without it.");
+  }
+  var verdict = "Not ready yet";
+  var verdictClass = "red";
+  if (selected.length && score >= 75 && !capped){ verdict = "Ready to federate"; verdictClass = "green"; }
+  else if (selected.length && score >= 50){ verdict = "Fix the gaps first"; verdictClass = "amber"; }
+  var storeMachines = 0;
+  if (state.roles && state.roles.geoanalytics){ storeMachines += 1; }
+  if (state.roles && state.roles.knowledge){ storeMachines += 1; }
+  var serverMachines = 0;
+  var roleDays = 0;
+  selected.forEach(function(role){
+    var m = roleMachines(role, machines);
+    serverMachines += m;
+    roleDays += role.days + (role.multi && m > 1 ? 0.5 * (m - 1) : 0);
+  });
+  var gapDays = 0;
+  gaps.forEach(function(g){ gapDays += g.days; });
+  var effort = r1(roleDays + gapDays);
+  var weeksOne = r1(effort / 5);
+  var weeksTwo = r1(effort / 10);
+  var order = [];
+  var step = 1;
+  function ruleText(role){
+    if (role.match === "must"){ return "Must match Portal " + state.portal; }
+    if (state.server === "same"){ return "May run one version behind Portal"; }
+    if (state.server === "one"){ return "One version behind Portal"; }
+    return "Two or more behind: upgrade first";
+  }
+  function addToOrder(role, hostingNote){
+    order.push({step:step, role:role.name + (hostingNote ? " (hosting server)" : ""), machines:roleMachines(role, machines), rule:ruleText(role), store:role.store, port:role.port});
+    step += 1;
+  }
+  if (state.hosting === "will" && state.roles && state.roles.gis){
+    var gisRole = ROLES[0];
+    addToOrder(gisRole, true);
+  }
+  selected.forEach(function(role){
+    if (role.match === "must"){ addToOrder(role, false); }
+  });
+  selected.forEach(function(role){
+    if (role.match === "lag"){
+      if (role.id === "gis" && state.hosting === "will"){ return; }
+      addToOrder(role, false);
+    }
+  });
+  var weights = [0.2, 0.4, 0.2, 0.1, 0.1];
+  var phaseDays = weights.map(function(w){ return r1(effort * w); });
+  var phaseSum = 0;
+  phaseDays.forEach(function(d){ phaseSum = r1(phaseSum + d); });
+  var residual = r1(effort - phaseSum);
+  if (residual !== 0){
+    var largest = 0;
+    phaseDays.forEach(function(d, i){ if (d > phaseDays[largest]){ largest = i; } });
+    phaseDays[largest] = r1(phaseDays[largest] + residual);
+  }
+  var phases = PHASES.map(function(p, i){ return {n:p.n, name:p.name, desc:p.desc, days:phaseDays[i]}; });
+  return {
+    score:score, verdict:verdict, verdictClass:verdictClass, capped:capped, capReasons:capReasons,
+    selected:selected, order:order, serverMachines:serverMachines, storeMachines:storeMachines,
+    totalMachines:serverMachines + storeMachines, effort:effort, weeksOne:weeksOne, weeksTwo:weeksTwo,
+    gaps:gaps, phases:phases, portal:state.portal, server:state.server, hosting:state.hosting
+  };
+}
+
+function renderFederation(result){
+  var html = "";
+  html += '<div class="scorecard"><p>Your federation score: <b>' + result.score + ' out of 100</b></p>';
+  html += '<p class="verdict ' + result.verdictClass + '">' + escapeHtml(result.verdict) + '</p>';
+  if (result.capped){
+    html += '<p><b>Capped by a hard rule:</b> ' + result.capReasons.map(function(r){ return escapeHtml(r); }).join(" ") + '</p>';
+  }
+  if (result.selected.length){
+    html += '<p><b>' + result.selected.length + ' role' + (result.selected.length === 1 ? '' : 's') + ' in the plan, ' + result.totalMachines + ' machines in total</b> (' + result.serverMachines + ' server machine' + (result.serverMachines === 1 ? '' : 's') + (result.storeMachines ? ' plus ' + result.storeMachines + ' data store machine' + (result.storeMachines === 1 ? '' : 's') : '') + '). About <b>' + result.effort + ' person-days</b>: ' + result.weeksOne + ' week' + (result.weeksOne === 1 ? '' : 's') + ' for one person, ' + result.weeksTwo + ' week' + (result.weeksTwo === 1 ? '' : 's') + ' for a team of two.</p>';
+  } else {
+    html += '<p>No server roles picked yet. Pick at least one role before the plan means anything.</p>';
+  }
+  html += '</div>';
+  if (result.order.length){
+    html += '<div class="card gate"><h3>The federation order</h3><p>Federate in this order. The hosting server goes first, then the roles that must match the Portal version, then the roles that may lag behind.</p><table><tr><th>Step</th><th>Role</th><th>Machines</th><th>Version rule</th><th>Extra store</th><th>Admin port</th></tr>';
+    result.order.forEach(function(o){
+      html += '<tr><td><b>' + o.step + '</b></td><td><b>' + escapeHtml(o.role) + '</b></td><td>' + o.machines + '</td><td>' + escapeHtml(o.rule) + '</td><td>' + escapeHtml(o.store) + '</td><td>' + escapeHtml(o.port) + '</td></tr>';
+    });
+    html += '</table><p style="margin-top:10px">After federation, the Portal security store controls access to each server, and the services already on a site become Portal items. Reassign their ownership to the right Portal members.</p></div>';
+  }
+  if (result.gaps.length){
+    html += '<div class="card crit"><h3>Gaps to close</h3><table><tr><th>Gap</th><th>Fix</th><th>Effort</th></tr>';
+    result.gaps.forEach(function(g){
+      html += '<tr><td><b>' + escapeHtml(g.label) + '</b></td><td>' + escapeHtml(g.fix) + '</td><td>' + g.days + ' day' + (g.days === 1 ? '' : 's') + '</td></tr>';
+    });
+    html += '</table></div>';
+  } else {
+    html += '<div class="card gate"><h3>No gaps to close</h3><p>Every check is done and every role can federate at the Portal version. Start with the hosting server and work down the order above.</p></div>';
+  }
+  html += '<div class="card gate"><h3>The plan, in five phases</h3><table><tr><th>Phase</th><th>What happens</th><th>Effort</th></tr>';
+  result.phases.forEach(function(p){
+    html += '<tr><td><b>' + p.n + '. ' + escapeHtml(p.name) + '</b></td><td>' + escapeHtml(p.desc) + '</td><td>' + p.days + ' day' + (p.days === 1 ? '' : 's') + '</td></tr>';
+  });
+  html += '</table><p style="margin-top:10px">Phase effort adds up to the ' + result.effort + ' person-days above. Allow about half a day of verification per phase on top of that, to validate each site before the next one is federated.</p></div>';
+  html += '<div class="card"><h3>Checklist: ten items before the first federation</h3><ul class="checklist">';
+  CHECKLIST.forEach(function(item, idx){
+    html += '<li><input type="checkbox" id="chk' + idx + '"><label for="chk' + idx + '">' + escapeHtml(item) + '</label></li>';
+  });
+  html += '</ul></div>';
+  return html;
+}
+
+function readState(){
+  var portal = "11.5";
+  var server = "same";
+  var hosting = "designated";
+  var p = document.querySelector("#portalrow .pick.active");
+  if (p){ portal = p.getAttribute("data-portal"); }
+  var s = document.querySelector("#serverrow .pick.active");
+  if (s){ server = s.getAttribute("data-server"); }
+  var h = document.querySelector("#hostingrow .pick.active");
+  if (h){ hosting = h.getAttribute("data-hosting"); }
+  function chk(id){ var el = document.getElementById(id); return el ? el.checked : false; }
+  function num(id){ var el = document.getElementById(id); var v = el ? parseInt(el.value, 10) : 0; return isNaN(v) ? 0 : Math.max(1, Math.min(3, v)); }
+  var roles = {};
+  ROLES.forEach(function(r){ roles[r.id] = chk("r-" + r.id); });
+  return {
+    portal:portal, server:server, hosting:hosting, machines:num("machines"), roles:roles,
+    licences:chk("c-licences"), port:chk("c-port"), servicesurl:chk("c-servicesurl"),
+    admincert:chk("c-admincert"), adaptor:chk("c-adaptor"), datastore:chk("c-datastore")
+  };
+}
+
+function applyState(state){
+  function pick(rowId, attr, value){
+    document.querySelectorAll("#" + rowId + " .pick").forEach(function(btn){
+      btn.classList.toggle("active", btn.getAttribute(attr) === value);
+    });
+  }
+  pick("portalrow", "data-portal", state.portal);
+  pick("serverrow", "data-server", state.server);
+  pick("hostingrow", "data-hosting", state.hosting);
+  function setChk(id, v){ var el = document.getElementById(id); if (el){ el.checked = !!v; } }
+  function setNum(id, v){ var el = document.getElementById(id); if (el){ el.value = v; } }
+  setNum("machines", state.machines);
+  ROLES.forEach(function(r){ setChk("r-" + r.id, state.roles[r.id]); });
+  setChk("c-licences", state.licences);
+  setChk("c-port", state.port);
+  setChk("c-servicesurl", state.servicesurl);
+  setChk("c-admincert", state.admincert);
+  setChk("c-adaptor", state.adaptor);
+  setChk("c-datastore", state.datastore);
+  document.querySelectorAll(".checks label").forEach(function(l){
+    var input = l.querySelector("input");
+    if (input){ l.classList.toggle("done", input.checked); }
+  });
+}
+
+if (typeof document !== "undefined" && document.getElementById){
+  document.querySelectorAll("#portalrow .pick, #serverrow .pick, #hostingrow .pick").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var row = btn.parentElement;
+      row.querySelectorAll(".pick").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      document.getElementById("results").innerHTML = "";
+      document.getElementById("msg").textContent = "";
+    });
+  });
+  document.querySelectorAll(".pick[data-sample]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".pick[data-sample]").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(SAMPLES[btn.getAttribute("data-sample")]);
+      document.getElementById("msg").textContent = "";
+      document.getElementById("results").innerHTML = "";
+    });
+  });
+  document.querySelectorAll(".checks input").forEach(function(input){
+    input.addEventListener("change", function(){
+      input.closest("label").classList.toggle("done", input.checked);
+    });
+  });
+  document.getElementById("runbtn").addEventListener("click", function(){
+    var state = readState();
+    document.getElementById("msg").textContent = "";
+    document.getElementById("results").innerHTML = renderFederation(planFederation(state));
+    document.getElementById("results").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+  document.getElementById("printbtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearbtn").addEventListener("click", function(){
+    applyState({portal:"11.5", server:"same", hosting:"designated", machines:1, roles:{gis:false, image:false, raster:false, geoanalytics:false, geoevent:false, notebook:false, workflow:false, mission:false, knowledge:false}, licences:false, port:false, servicesurl:false, admincert:false, adaptor:false, datastore:false});
+    document.querySelectorAll(".pick[data-sample]").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+  document.getElementById("results").addEventListener("click", function(e){
+    var input = e.target;
+    if (input && input.tagName === "INPUT" && input.type === "checkbox"){
+      var li = input.closest("li");
+      if (li){ li.classList.toggle("done", input.checked); }
+    }
+  });
+}
+</script>
+</body>
+</html>
