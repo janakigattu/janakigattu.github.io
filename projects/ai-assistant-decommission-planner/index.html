@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Decommission Planner: retire the assistant without stranding the users, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Decommission Planner by Janaki Gattu. Say how the assistant is used, what it still holds, and what replaces it, and get a retirement score out of 100, the verdict, the users still to move, the money saved, and a phased plan to switch it off. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field input[type=number],.field input[type=text],.field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field input:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .field .hint{color:var(--faint);font-size:.88rem;margin-top:6px}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.frow{grid-template-columns:1fr}}
+  .checks{margin-top:12px}
+  .check{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-top:8px;cursor:pointer}
+  .check input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .check b{display:block}
+  .check span{color:var(--muted);font-size:.92rem}
+  .runbtn{display:block;width:100%;background:var(--accent);color:#052e16;border:none;border-radius:12px;padding:16px;font-family:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;margin-top:16px}
+  .runbtn:hover{filter:brightness(1.1)}
+  #results{display:none;margin-top:28px}
+  #results.show{display:block}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1.05}
+  .scorecard .big small{font-size:1.1rem;color:var(--muted);font-weight:700}
+  .verdict{font-size:1.15rem;font-weight:800;margin-top:6px}
+  .verdict.good{color:var(--accent)}
+  .verdict.warn{color:var(--amber)}
+  .verdict.bad{color:var(--red)}
+  .scoreline{color:var(--muted);margin-top:8px}
+  .scoreline b{color:#d4d4d4}
+  .capnote{color:var(--amber);margin-top:8px;font-size:.95rem}
+  .bars{margin-top:18px}
+  .barrow{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin-top:8px;font-size:.92rem}
+  .barrow .blabel{color:var(--muted)}
+  .bartrack{background:var(--bg);border:1px solid var(--line);border-radius:999px;height:10px;overflow:hidden}
+  .barfill{height:100%;background:var(--accent);border-radius:999px}
+  .barfill.mid{background:var(--amber)}
+  .barfill.low{background:var(--red)}
+  .barval{text-align:right;color:#d4d4d4;font-weight:700}
+  .gaplist{margin-top:20px}
+  .gaplist h3{font-size:1rem;margin-bottom:8px}
+  .gap{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;margin-top:8px}
+  .gap b{color:#d4d4d4}
+  .gap .fix{color:var(--muted);font-size:.92rem;margin-top:2px}
+  .gap.none{border-left-color:var(--accent)}
+  .dtable{margin-top:20px}
+  .dtable h3{font-size:1rem;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:700}
+  td{color:#d4d4d4}
+  .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700}
+  .tag.move{background:#052e16;color:var(--accent)}
+  .tag.archive{background:#451a03;color:var(--amber)}
+  .tag.delete{background:#450a0a;color:var(--red)}
+  .checklist{margin-top:20px}
+  .checklist h3{font-size:1rem;margin-bottom:8px}
+  .checklist label{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;color:#d4d4d4;cursor:pointer}
+  .checklist input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .actbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:700;padding:10px 22px}
+  .actbtn:hover{border-color:var(--accent)}
+  .actbtn.primary{background:var(--accent);color:#052e16;border-color:var(--accent)}
+  .empty{margin-top:28px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;color:var(--muted);display:none}
+  .empty.show{display:block}
+  .steps{margin-top:14px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:10px}
+  .step b{color:var(--accent)}
+  .step p{color:var(--muted);margin-top:4px}
+  .sources{margin-top:14px;color:var(--muted);font-size:.95rem}
+  .sources li{margin:8px 0 8px 18px}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px}
+  footer .cta{font-size:1.15rem;font-weight:700}
+  footer .fine{color:var(--faint);font-size:.88rem;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<a class="back" href="../../index.html">&larr; Janaki Gattu</a>
+<p class="eyebrow">AI Services &middot; Solution 75</p>
+<h1>AI Assistant Decommission Planner</h1>
+<p class="lede"><b>Every assistant ends.</b> The question is whether it ends on a plan or on a surprise: a quiet assistant still billing every month, a busy one with no replacement, a retired one whose documents, data, and access nobody ever switched off.</p>
+<p class="honest"><b>Honest note:</b> this runs entirely in your browser. Nothing you type is sent or stored anywhere. Scores, verdict bands, and effort figures are planning rules from practice, not vendor numbers. The retirement thinking comes from Janaki&rsquo;s Harness Engineering article and the planners it links to.</p>
+</header>
+<main>
+<h2>Start with a sample, or fill in your own</h2>
+<p class="secnote">Three samples, three different answers. Pick one to see how the planner works, then change the numbers to match your assistant.</p>
+<div class="pickrow presets">
+<button class="pick" data-preset="quiet">Quiet assistant nobody uses<small>4 users left, a replacement ready, $180 a month still billing. The easy retirement.</small></button>
+<button class="pick" data-preset="old">Old assistant, replacement ready<small>38 users, a replacement that covers some of the work, logs never archived. Retire it in phases.</small></button>
+<button class="pick" data-preset="busy">Busy assistant, no replacement<small>120 users a week, 900 sessions, no replacement named. Do not retire this one yet.</small></button>
+</div>
+<button class="clearbtn" id="clearAll">Clear all</button>
+
+<h2>1. The assistant today</h2>
+<div class="field"><label for="aname">Assistant name</label><input type="text" id="aname" value="Permit Questions v1"><p class="hint">The name your users know it by, so the retirement note names the right thing.</p></div>
+<div class="frow">
+<div class="field"><label for="usersNow">Weekly active users <b>now</b></label><input type="number" id="usersNow" min="0" value="4"><p class="hint">People who used it at least once in the last week.</p></div>
+<div class="field"><label for="usersPeak">Weekly active users <b>at its peak</b></label><input type="number" id="usersPeak" min="0" value="60"><p class="hint">The busiest week it ever had. The gap between peak and now is the decline.</p></div>
+</div>
+<div class="frow">
+<div class="field"><label for="sessions">Sessions per week now</label><input type="number" id="sessions" min="0" value="12"><p class="hint">How many conversations it handles in a week.</p></div>
+<div class="field"><label for="wrongRate">Wrong answers, percent of sessions</label><input type="number" id="wrongRate" min="0" max="100" value="12"><p class="hint">Your best estimate. At 10 percent or more, the quality case for retiring it is strong.</p></div>
+</div>
+<div class="field"><label for="cost">Monthly running cost, dollars</label><input type="number" id="cost" min="0" value="180"><p class="hint">Model, hosting, and review time together. The planner turns this into the money saved in a year.</p></div>
+
+<h2>2. What replaces it</h2>
+<div class="field"><label for="replacement">Replacement ready</label>
+<select id="replacement">
+<option value="ready" selected>Covers all the work it does</option>
+<option value="partial">Covers some of the work it does</option>
+<option value="none">No replacement named</option>
+</select>
+<p class="hint">A replacement that covers some of the work means the rest needs a home before the switch-off date.</p></div>
+
+<h2>3. What the assistant still holds</h2>
+<p class="secnote">Tick everything it still has. Each one needs a move, an archive, or a delete before the switch-off date.</p>
+<div class="checks">
+<label class="check"><input type="checkbox" id="holdDocs" checked><span><b>Documents it answers from</b><span>The document set the replacement needs, or the archive needs.</span></span></label>
+<label class="check"><input type="checkbox" id="holdTools"><span><b>Integrations and tools it can call</b><span>Anything it can change: drafts, edits, records, bookings.</span></span></label>
+<label class="check"><input type="checkbox" id="holdData"><span><b>User data it collected</b><span>Names, addresses, case details, anything personal.</span></span></label>
+<label class="check"><input type="checkbox" id="holdPrompts" checked><span><b>Custom prompts and instructions</b><span>The system prompt and the wording that made it behave.</span></span></label>
+<label class="check"><input type="checkbox" id="holdLogs" checked><span><b>Logs and feedback</b><span>Conversations, thumbs up and down, the failure notes.</span></span></label>
+</div>
+
+<h2>4. What you already have in place</h2>
+<p class="secnote">Tick what is already done. Everything unticked becomes a gap with a fix and an effort figure.</p>
+<div class="checks">
+<label class="check"><input type="checkbox" id="levReplacement" checked><span><b>Replacement named</b><span>The assistant that takes over, named in writing.</span></span></label>
+<label class="check"><input type="checkbox" id="levUsers" checked><span><b>Users told</b><span>Every user knows what changes, when, and where to go instead.</span></span></label>
+<label class="check"><input type="checkbox" id="levPath" checked><span><b>Migration path for the work it does</b><span>Written down: which task goes where, and who does it while the move happens.</span></span></label>
+<label class="check"><input type="checkbox" id="levLogs" checked><span><b>Logs archived</b><span>Conversations and feedback exported before access is withdrawn.</span></span></label>
+<label class="check"><input type="checkbox" id="levAccess" checked><span><b>Access withdrawal steps written</b><span>Every system it can change, with the step that takes its access away.</span></span></label>
+<label class="check"><input type="checkbox" id="levOwner" checked><span><b>Named owner</b><span>One person owns the retirement, the date, and the note that closes it.</span></span></label>
+</div>
+
+<button class="runbtn" id="runBtn">Plan the retirement</button>
+
+<div id="results"></div>
+<div class="empty" id="empty"></div>
+
+<h2>How the planner decides</h2>
+<div class="steps">
+<div class="step"><b>Step 1: Measure the decline.</b><p>Weekly users now against the peak week. A quiet assistant is cheap to retire; a busy one is not, whatever the bill says.</p></div>
+<div class="step"><b>Step 2: Price the quality case.</b><p>A wrong-answer rate of 10 percent or more is a reason to retire it even when people still use it, as long as a replacement exists.</p></div>
+<div class="step"><b>Step 3: Name the replacement.</b><p>No replacement and real users means the verdict cannot reach retire yet, whatever the score says. The users have to go somewhere.</p></div>
+<div class="step"><b>Step 4: Close the data first.</b><p>User data or logs still live with no archive means the verdict cannot reach retire it now. Archive first, switch off second.</p></div>
+<div class="step"><b>Step 5: Switch off in order.</b><p>Decide, tell the users, move the work, then switch off and archive. The checklist below is the order.</p></div>
+</div>
+
+<h2>Sources</h2>
+<ul class="sources">
+<li><a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">Harness Engineering: the discipline that separates production agents from demos</a>, Janaki Gattu, LinkedIn, 24 Nov 2026. The harness thinking: the human in charge, scoped write access, full logging, a cost ceiling.</li>
+<li><a href="../ai-assistant-adoption-report/index.html">AI Assistant Adoption Report</a> on this site: the week four numbers that say whether anyone still uses it.</li>
+<li><a href="../ai-agent-monitoring-dashboard/index.html">AI Agent Monitoring Dashboard</a> on this site: the failure and cost numbers behind the wrong-answer rate.</li>
+<li><a href="../ai-assistant-recall-and-rollback-planner/index.html">AI Assistant Recall and Rollback Planner</a> on this site: what to do when a wrong answer already shipped.</li>
+<li><a href="../ai-acceptable-use-policy-builder/index.html">AI Acceptable Use Policy Builder</a> on this site: what must never go into an AI tool, and what happens to the data it holds.</li>
+</ul>
+</main>
+<footer>
+<p class="cta">Retiring an assistant on a plan, or deciding whether it should retire at all? <a href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20decommission%20planning">Email Janaki</a> with the assistant name, the score, and the first gap, or <a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">book a session</a>.</p>
+<p class="fine">Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. No backend, no API key, nothing you type leaves your browser.</p>
+</footer>
+</div>
+<script>
+function num(id){var el=document.getElementById(id);var v=el?parseFloat(el.value):NaN;return isNaN(v)?0:v;}
+function chk(id){var el=document.getElementById(id);return el?!!el.checked:false;}
+function readInputs(){
+  return {
+    name:(document.getElementById("aname").value||"This assistant").trim()||"This assistant",
+    usersNow:num("usersNow"), usersPeak:num("usersPeak"), sessions:num("sessions"),
+    wrongRate:num("wrongRate"), cost:num("cost"),
+    replacement:document.getElementById("replacement").value,
+    holdDocs:chk("holdDocs"), holdTools:chk("holdTools"), holdData:chk("holdData"),
+    holdPrompts:chk("holdPrompts"), holdLogs:chk("holdLogs"),
+    levReplacement:chk("levReplacement"), levUsers:chk("levUsers"), levPath:chk("levPath"),
+    levLogs:chk("levLogs"), levAccess:chk("levAccess"), levOwner:chk("levOwner")
+  };
+}
+var VERDICTS=[
+  {label:"Retire it now", cls:"good"},
+  {label:"Retire in phases", cls:"warn"},
+  {label:"Keep it running for now", cls:"warn"},
+  {label:"Do not retire yet, replace first", cls:"bad"}
+];
+function compute(inp){
+  var ratio = inp.usersPeak>0 ? inp.usersNow/inp.usersPeak : (inp.usersNow>0?1:0);
+  var usage = ratio<=0.2?30 : ratio<=0.5?20 : ratio<=0.8?10 : 0;
+  var quality = inp.wrongRate>=10?10 : inp.wrongRate>=5?5 : 0;
+  var repl = inp.replacement==="ready"?25 : inp.replacement==="partial"?12 : 0;
+  var levers = (inp.levReplacement?5:0)+(inp.levUsers?5:0)+(inp.levPath?5:0)+(inp.levLogs?4:0)+(inp.levAccess?3:0)+(inp.levOwner?3:0);
+  var costPts = inp.cost>=500?10 : inp.cost>=100?5 : 0;
+  var score = usage+quality+repl+levers+costPts;
+  var gaps=[];
+  if(inp.replacement==="none") gaps.push({t:"No replacement named", f:"Name the assistant that takes over, or the work it does, before any switch-off date is set.", d:3});
+  if(inp.replacement==="partial") gaps.push({t:"Replacement covers only some of the work", f:"List the tasks it does not cover and give each one a home, a person, or a date.", d:5});
+  if(!inp.levReplacement) gaps.push({t:"Replacement not named in writing", f:"Write the name of the replacement and the date it takes over.", d:0.5});
+  if(!inp.levUsers) gaps.push({t:"Users not told", f:"Tell every user what changes, when, and where to go instead.", d:1});
+  if(!inp.levPath) gaps.push({t:"No migration path for the work it does", f:"Write the path: which task goes where, and who does it while the move happens.", d:2});
+  if(!inp.levLogs) gaps.push({t:"Logs not archived", f:"Export the conversations and the feedback before access is withdrawn.", d:1});
+  if(!inp.levAccess) gaps.push({t:"No access withdrawal steps", f:"List every system it can change and write the step that takes its access away.", d:1});
+  if(!inp.levOwner) gaps.push({t:"No named owner", f:"Name one person who owns the retirement, the date, and the closing note.", d:0.5});
+  if(inp.holdData && !inp.levLogs) gaps.push({t:"User data held with no archive", f:"Decide what happens to the user data, then delete it or move it under the same rules.", d:2});
+  if(inp.wrongRate>=10 && inp.replacement==="none") gaps.push({t:"Wrong answers reaching users with no replacement", f:"Stop the worst answers first: narrow what it may answer, or put a human in front of it, while the replacement is found.", d:1});
+  if(ratio>0.8 && inp.replacement==="none") gaps.push({t:"A busy assistant with no replacement", f:"A busy assistant needs a replacement before it retires. Find the replacement, then set the date.", d:5});
+  var effort = gaps.reduce(function(s,g){return s+g.d;},0);
+  if(gaps.length===0) effort = 0.5;
+  var band = score>=75?0 : score>=50?1 : score>=25?2 : 3;
+  var caps=[];
+  if(inp.replacement==="none" && inp.usersNow>=10){ band=Math.max(band,3); caps.push("Capped at do not retire yet: no replacement is named and "+inp.usersNow+" people still use it every week."); }
+  if((inp.holdData||inp.holdLogs) && !inp.levLogs){ band=Math.max(band,1); caps.push("Capped at retire in phases: user data or logs are still live and nothing is archived yet."); }
+  var moves=[];
+  if(inp.holdDocs) moves.push({item:"Documents it answers from", action:"Move to the replacement, or to the archive", order:1, tag:"move", tagLabel:"Move"});
+  if(inp.holdPrompts) moves.push({item:"Custom prompts and instructions", action:"Move to the replacement, so the new assistant behaves the same way", order:1, tag:"move", tagLabel:"Move"});
+  if(inp.holdTools) moves.push({item:"Integrations and tools it can call", action:"Rebuild on the replacement, or switch off", order:2, tag:"archive", tagLabel:"Rebuild or switch off"});
+  if(inp.holdData) moves.push({item:"User data it collected", action:"Decide what happens to it, then delete it or move it", order:3, tag:"delete", tagLabel:"Decide, then delete"});
+  if(inp.holdLogs) moves.push({item:"Logs and feedback", action:"Archive the export, then delete the live copy", order:4, tag:"archive", tagLabel:"Archive"});
+  moves.sort(function(a,b){return a.order-b.order;});
+  var shares=[0.2,0.3,0.3,0.2];
+  var phaseNames=["Decide","Tell the users","Move the work","Switch off and archive"];
+  var phaseNotes=["Name the replacement, the owner, and the date.","Tell every user what changes, when, and where to go instead.","Move the documents, prompts, and integrations to the replacement.","Archive the logs and the data, withdraw access, switch it off."];
+  var phaseDays=shares.map(function(s){return Math.round(effort*s*2)/2;});
+  var sum=phaseDays.reduce(function(a,b){return a+b;},0);
+  var resid=Math.round((effort-sum)*2)/2;
+  if(resid!==0){ var big=0; for(var i=1;i<phaseDays.length;i++){ if(phaseDays[i]>phaseDays[big]) big=i; } phaseDays[big]=Math.round((phaseDays[big]+resid)*2)/2; }
+  var decline = inp.usersPeak>0 ? Math.round((1-ratio)*100) : 0;
+  return {score:score, band:band, verdict:VERDICTS[band], caps:caps, gaps:gaps, effort:effort,
+    parts:{usage:usage, quality:quality, repl:repl, levers:levers, cost:costPts},
+    moves:moves, phaseDays:phaseDays, phaseNames:phaseNames, phaseNotes:phaseNotes,
+    ratio:ratio, decline:decline, annualSaved:Math.round(inp.cost*12)};
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function bar(label, val, max){
+  var pct = max>0 ? Math.round(val/max*100) : 0;
+  var cls = pct>=70?"":pct>=40?"mid":"low";
+  return '<div class="barrow"><span class="blabel">'+label+'</span><span class="bartrack"><span class="barfill '+cls+'" style="display:block;width:'+pct+'%"></span></span><span class="barval">'+val+' / '+max+'</span></div>';
+}
+function render(){
+  var inp=readInputs();
+  var res=document.getElementById("results");
+  var emp=document.getElementById("empty");
+  if(inp.usersPeak<=0 && inp.usersNow<=0){
+    res.className=""; res.innerHTML="";
+    emp.className="empty show";
+    emp.textContent="Enter the peak week first: how many people used it in its busiest week, and how many use it now. The decline between the two is where the retirement case starts.";
+    return;
+  }
+  emp.className="empty"; emp.innerHTML="";
+  var r=compute(inp);
+  var v=r.verdict;
+  var h='<div class="scorecard">';
+  h+='<div class="big">'+r.score+'<small> / 100</small></div>';
+  h+='<div class="verdict '+v.cls+'">'+esc(v.label)+'</div>';
+  h+='<p class="scoreline"><b>'+esc(inp.name)+'</b> still reaches <b>'+inp.usersNow+' people a week</b>, down <b>'+r.decline+'%</b> from its peak of '+inp.usersPeak+'. Retiring it saves <b>$'+r.annualSaved.toLocaleString()+' a year</b>. Effort to retire: <b>'+r.effort+' person-days</b>.</p>';
+  if(r.caps.length){ h+='<p class="capnote">'+esc(r.caps.join(" "))+'</p>'; }
+  h+='<div class="bars">';
+  h+=bar("Usage decline", r.parts.usage, 30);
+  h+=bar("Quality case", r.parts.quality, 10);
+  h+=bar("Replacement ready", r.parts.repl, 25);
+  h+=bar("Already in place", r.parts.levers, 25);
+  h+=bar("Cost to save", r.parts.cost, 10);
+  h+='</div></div>';
+  h+='<div class="gaplist"><h3>The gaps to close ('+r.gaps.length+')</h3>';
+  if(r.gaps.length===0){ h+='<div class="gap none"><b>No gaps to close.</b><div class="fix">Everything the retirement needs is already in place. Set the date, tell the users, switch it off.</div></div>'; }
+  r.gaps.forEach(function(g){ h+='<div class="gap"><b>'+esc(g.t)+' &middot; '+g.d+' day'+(g.d===1?"":"s")+'</b><div class="fix">'+esc(g.f)+'</div></div>'; });
+  h+='</div>';
+  if(r.moves.length){
+    h+='<div class="dtable"><h3>What it still holds, and what happens to each one</h3><table><tr><th>What it holds</th><th>What happens</th><th></th></tr>';
+    r.moves.forEach(function(m){ h+='<tr><td>'+esc(m.item)+'</td><td>'+esc(m.action)+'</td><td><span class="tag '+m.tag+'">'+m.tagLabel+'</span></td></tr>'; });
+    h+='</table></div>';
+  }
+  h+='<div class="dtable"><h3>The retirement plan, in four phases ('+r.effort+' person-days)</h3><table><tr><th>Phase</th><th>What happens</th><th>Days</th></tr>';
+  r.phaseNames.forEach(function(n,i){ h+='<tr><td><b>'+(i+1)+'. '+n+'</b></td><td>'+r.phaseNotes[i]+'</td><td>'+r.phaseDays[i]+'</td></tr>'; });
+  h+='</table></div>';
+  h+='<div class="checklist"><h3>Checklist: switch it off in order</h3>';
+  var items=[
+    "Name the replacement and the date it takes over.",
+    "Tell every user what changes, when, and where to go instead.",
+    "Move the documents the assistant answers from to the replacement.",
+    "Rebuild the integrations the assistant used, or switch them off.",
+    "Export the logs and the feedback before access is withdrawn.",
+    "Decide what happens to the user data, then delete it or move it.",
+    "Withdraw the assistant's access to every system it could change.",
+    "Remove the assistant from the directory, the help pages, and the bookmarks.",
+    "Watch the replacement for two weeks and log what it gets wrong.",
+    "Write the one-page note: what retired, why, what replaced it, what it cost."
+  ];
+  items.forEach(function(it){ h+='<label><input type="checkbox">'+esc(it)+'</label>'; });
+  h+='</div>';
+  h+='<div class="actions"><button class="actbtn primary" onclick="window.print()">Print this plan</button></div>';
+  res.innerHTML=h;
+  res.className="show";
+}
+var PRESETS={
+  quiet:{aname:"Permit Questions v1", usersNow:4, usersPeak:60, sessions:12, wrongRate:12, cost:180, replacement:"ready", holdDocs:true, holdTools:false, holdData:false, holdPrompts:true, holdLogs:true, levReplacement:true, levUsers:true, levPath:true, levLogs:true, levAccess:true, levOwner:true},
+  old:{aname:"Document Intake v2", usersNow:38, usersPeak:55, sessions:210, wrongRate:6, cost:420, replacement:"partial", holdDocs:true, holdTools:true, holdData:true, holdPrompts:true, holdLogs:true, levReplacement:true, levUsers:true, levPath:true, levLogs:false, levAccess:false, levOwner:true},
+  busy:{aname:"GIS Helpdesk", usersNow:120, usersPeak:130, sessions:900, wrongRate:2, cost:850, replacement:"none", holdDocs:true, holdTools:true, holdData:true, holdPrompts:true, holdLogs:true, levReplacement:false, levUsers:false, levPath:false, levLogs:false, levAccess:false, levOwner:true}
+};
+function applyPreset(key){
+  var p=PRESETS[key]; if(!p) return;
+  document.getElementById("aname").value=p.aname;
+  document.getElementById("usersNow").value=p.usersNow;
+  document.getElementById("usersPeak").value=p.usersPeak;
+  document.getElementById("sessions").value=p.sessions;
+  document.getElementById("wrongRate").value=p.wrongRate;
+  document.getElementById("cost").value=p.cost;
+  document.getElementById("replacement").value=p.replacement;
+  document.getElementById("holdDocs").checked=p.holdDocs;
+  document.getElementById("holdTools").checked=p.holdTools;
+  document.getElementById("holdData").checked=p.holdData;
+  document.getElementById("holdPrompts").checked=p.holdPrompts;
+  document.getElementById("holdLogs").checked=p.holdLogs;
+  document.getElementById("levReplacement").checked=p.levReplacement;
+  document.getElementById("levUsers").checked=p.levUsers;
+  document.getElementById("levPath").checked=p.levPath;
+  document.getElementById("levLogs").checked=p.levLogs;
+  document.getElementById("levAccess").checked=p.levAccess;
+  document.getElementById("levOwner").checked=p.levOwner;
+  document.querySelectorAll(".pick").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-preset")===key); });
+  render();
+}
+function clearAll(){
+  document.getElementById("aname").value="";
+  ["usersNow","usersPeak","sessions","wrongRate","cost"].forEach(function(id){ document.getElementById(id).value=""; });
+  document.getElementById("replacement").value="none";
+  ["holdDocs","holdTools","holdData","holdPrompts","holdLogs","levReplacement","levUsers","levPath","levLogs","levAccess","levOwner"].forEach(function(id){ document.getElementById(id).checked=false; });
+  document.querySelectorAll(".pick").forEach(function(b){ b.classList.remove("active"); });
+  render();
+}
+document.getElementById("runBtn").addEventListener("click", render);
+document.getElementById("clearAll").addEventListener("click", clearAll);
+document.querySelectorAll(".pick").forEach(function(b){ b.addEventListener("click", function(){ applyPreset(b.getAttribute("data-preset")); }); });
+render();
+</script>
+</body>
+</html>
