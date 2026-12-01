@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise SSL Certificate Renewal Planner: renew before the morning nobody can sign in, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise SSL Certificate Renewal Planner by Janaki Gattu. List every certificate in the deployment with its expiry date, answer ten readiness checks, and get a renewal readiness score, the renewal calendar, and the plan to cut over without an outage. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  table{width:100%;border-collapse:collapse;margin:8px 0 4px}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;font-size:.95rem}
+  th{color:var(--text);background:var(--bg2)}
+  td{color:var(--muted)}
+  td b{color:#d4d4d4}
+  td input[type=date]{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-family:inherit;font-size:.95rem;color-scheme:dark}
+  td select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-family:inherit;font-size:.95rem}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+  .field label{display:block;font-weight:700;margin-bottom:4px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel ol{margin-left:18px}
+  .panel ol li{margin:0 0 10px 0}
+  .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:800}
+  .tag.ok{background:#052e16;color:#4ade80}
+  .tag.soon{background:#451a03;color:#fbbf24}
+  .tag.urgent{background:#450a0a;color:#f87171}
+  .tag.none{background:#262626;color:#a3a3a3}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted)}
+  footer p{margin-bottom:10px}
+  @media(max-width:640px){table,thead,tbody,th,td,tr{display:block}thead{display:none}td{border:0;border-bottom:1px solid var(--line)}}
+  @media print{.presets,.btns,.back{display:none}body{background:#fff;color:#000}.scorecard,.panel,.field{background:#fff;border-color:#999}.lede,.secnote,.panel p,.panel li,td{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu, Enterprise GIS Consultant</a>
+  <p class="eyebrow">GIS &middot; ArcGIS Enterprise</p>
+  <h1>ArcGIS Enterprise SSL Certificate Renewal Planner</h1>
+  <p class="lede">Your Portal works today. On the morning a certificate expires, nobody signs in, and the error message will not tell you why. List every certificate in the deployment with its expiry date, answer ten readiness checks, and get a renewal readiness score, the renewal calendar, and the plan to cut over without an outage.</p>
+  <div class="honest"><b>What this is:</b> a working planner that runs entirely in your browser. Nothing you type is sent anywhere or stored anywhere. The certificate facts come from Esri documentation, linked below. Scoring weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers.</div>
+</header>
+<main>
+  <h2>Try a sample deployment, or enter your own</h2>
+  <p class="secnote">Three samples, each a real shape of deployment. Pick one, then change any date or answer to match your own.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="county">County, tidy deployment</button>
+    <button class="preset" type="button" data-preset="city">City, one cert short</button>
+    <button class="preset" type="button" data-preset="dept">Department, self-signed and unrecorded</button>
+  </div>
+
+  <h2>Step 1. Every certificate in the deployment</h2>
+  <p class="secnote">Enter the expiry date for each certificate. If you do not know a date, leave it blank: the planner counts it as a gap, because an unrecorded certificate is the one that expires on you. The issuer column is a note for the calendar. The score comes from the checklist in step 2.</p>
+  <table>
+    <thead><tr><th>Component</th><th>Where to check the expiry</th><th>Expiry date</th><th>Issuer</th></tr></thead>
+    <tbody>
+      <tr><td><b>Portal for ArcGIS</b></td><td>Portal Admin Directory, Machines, machine name, SSLCertificates, port 7443</td><td><input type="date" id="expiryPortal" aria-label="Portal certificate expiry date"></td><td><select id="issuerPortal" aria-label="Portal certificate issuer"><option value="ca">CA-signed</option><option value="self">Self-signed</option><option value="unknown">Not sure</option></select></td></tr>
+      <tr><td><b>Hosting server</b></td><td>Server Admin, machines, machine name, sslcertificates, port 6443, and the Web Server SSL Certificate value</td><td><input type="date" id="expiryHosting" aria-label="Hosting server certificate expiry date"></td><td><select id="issuerHosting" aria-label="Hosting server certificate issuer"><option value="ca">CA-signed</option><option value="self">Self-signed</option><option value="unknown">Not sure</option></select></td></tr>
+      <tr><td><b>ArcGIS Data Store</b></td><td>No expiry shown in the admin pages: check the certificate on the machine or through the web server</td><td><input type="date" id="expiryDatastore" aria-label="Data Store certificate expiry date"></td><td><select id="issuerDatastore" aria-label="Data Store certificate issuer"><option value="ca">CA-signed</option><option value="self">Self-signed</option><option value="unknown">Not sure</option></select></td></tr>
+      <tr><td><b>Web Adaptor</b></td><td>The web server hosting the adaptor, IIS bindings on port 443</td><td><input type="date" id="expiryWebadaptor" aria-label="Web Adaptor certificate expiry date"></td><td><select id="issuerWebadaptor" aria-label="Web Adaptor certificate issuer"><option value="ca">CA-signed</option><option value="self">Self-signed</option><option value="unknown">Not sure</option></select></td></tr>
+      <tr><td><b>Load balancer</b></td><td>The device or service that terminates SSL in front of the deployment</td><td><input type="date" id="expiryBalancer" aria-label="Load balancer certificate expiry date"></td><td><select id="issuerBalancer" aria-label="Load balancer certificate issuer"><option value="ca">CA-signed</option><option value="self">Self-signed</option><option value="unknown">Not sure</option></select></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Step 2. Ten renewal readiness checks</h2>
+  <p class="secnote">Tick what is true today. Each check carries the points shown, and each miss becomes a gap with a fix and an effort.</p>
+  <div class="field checks">
+    <label><input type="checkbox" id="checkCaSigned"> Every production certificate is CA-signed, not self-signed (10 points). The Portal ships with a self-signed certificate, and Esri recommends a corporate or commercial CA-signed certificate for production.</label>
+    <label><input type="checkbox" id="checkInUse"> The certificate actually in use is the CA-signed one, not the self-signed default (8 points). Installing a certificate and leaving the Web Server SSL Certificate set to self-signed is the most common miss.</label>
+    <label><input type="checkbox" id="checkChain"> Root and intermediate certificates are imported where the CA issued them (8 points). A signed certificate without its chain fails trust checks between Portal and Server.</label>
+    <label><input type="checkbox" id="checkFqdn"> The renewed certificate covers every fully qualified domain name in the deployment (6 points). A renewal that drops a name breaks the machines it no longer names.</label>
+    <label><input type="checkbox" id="checkKeyVault"> The private key and the PFX file are stored in the vault (6 points). A certificate without its private key cannot be installed anywhere else.</label>
+    <label><input type="checkbox" id="checkStaging"> The renewal is tested on a non-production machine first (8 points). Portal restarts when a certificate is imported, so the first import should never be the production one.</label>
+    <label><input type="checkbox" id="checkIis"> The IIS bindings on the Web Adaptor host are updated to the new certificate (6 points). New certificates in Portal and Server with old IIS bindings still serve the old certificate.</label>
+    <label><input type="checkbox" id="checkWindow"> A maintenance window is booked before the earliest expiry (4 points). The window is booked before the date, not after the outage.</label>
+    <label><input type="checkbox" id="checkRollback"> The old certificate is kept until the new one proves out (2 points). Keep the way back until sign-in, publishing, and a hosted service all work on the new certificate.</label>
+    <label><input type="checkbox" id="checkWatch"> Someone watches the expiry dates, in ArcGIS Monitor or a calendar reminder (2 points). A date nobody watches is a date that passes.</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="checkBtn">Check my certificates</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+  <div id="results" aria-live="polite"></div>
+
+  <h2>Where each expiry hides</h2>
+  <p class="secnote">The reason renewals go wrong is that the deployment has five certificates, not one, and each one is checked somewhere different.</p>
+  <div class="panel">
+    <ul>
+      <li><b>Portal for ArcGIS:</b> Portal Admin Directory, Machines, machine name, SSLCertificates. In a highly available deployment, repeat the check and the import on every Portal machine.</li>
+      <li><b>ArcGIS Server:</b> Server Admin, machines, machine name, sslcertificates. The page lists the self-signed certificate and any imported certificate, and the Web Server SSL Certificate value says which one is actually in use.</li>
+      <li><b>ArcGIS Data Store:</b> no expiry is shown in the admin pages, which is why it is the certificate teams forget. Check the certificate on the Data Store machine itself.</li>
+      <li><b>Web Adaptor:</b> the certificate lives on the web server, not in Portal. Check the IIS bindings on port 443 after every renewal.</li>
+      <li><b>Load balancer:</b> if it terminates SSL, it has its own certificate with its own expiry, on the device or the service.</li>
+    </ul>
+  </div>
+
+  <h2>The renewal, in order</h2>
+  <p class="secnote">The eight steps, from Esri documentation, in the order they have to happen.</p>
+  <div class="panel">
+    <ol>
+      <li><b>List every certificate and its expiry date:</b> Portal, Server, Data Store, Web Adaptor, load balancer. The earliest date sets the deadline for all of them.</li>
+      <li><b>Generate a certificate signing request for each renewal,</b> or request the renewal from your certificate authority.</li>
+      <li><b>Have the CA sign it,</b> and collect the root and intermediate certificates with the signed certificate.</li>
+      <li><b>Import the root and intermediate certificates first, then the signed certificate,</b> in the Portal Admin Directory, Security, SSLCertificates.</li>
+      <li><b>Set the Web Server SSL Certificate to the new certificate alias,</b> and do the same in Server Admin, so the new certificate is the one in use.</li>
+      <li><b>Update the IIS bindings on the Web Adaptor host</b> to the new certificate, so the front door serves the new certificate too.</li>
+      <li><b>Repeat the import on every machine</b> in a highly available deployment, Portal and Server alike.</li>
+      <li><b>Verify every URL over HTTPS,</b> sign in, open a hosted service, and keep the old certificate until the new one proves out.</li>
+    </ol>
+  </div>
+
+  <h2>Sources</h2>
+  <div class="panel">
+    <ul>
+      <li>Esri, <a href="https://enterprise.arcgis.com/en/portal/11.2/administer/windows/import-a-certificate-into-the-portal.htm">Import a certificate into the portal</a>: HTTPS is always enabled in Portal, a corporate or commercial CA-signed certificate is recommended, the Portal ships with a self-signed certificate, and importing a certificate restarts the Portal.</li>
+      <li>Esri, <a href="https://enterprise.arcgis.com/en/portal/11.3/administer/windows/configuring-the-portal-to-trust-certificates-from-your-certifying-authority.htm">Configure the portal to trust certificates from your certifying authority</a>: Portal checks the certificate on every HTTPS connection to Server, and root and intermediate certificates must be imported in order.</li>
+      <li>Esri Support, <a href="https://support.esri.com/en-us/knowledge-base/error-arcgis-enterprise-invalid-ssl-certificates-found--000034232">ArcGIS Enterprise: Invalid SSL Certificates Found. PKIX Path Validation Failed</a>: an expired certificate in a federated setup breaks publishing and access, and IIS bindings must be updated to the new certificate.</li>
+      <li>Esri, <a href="https://enterprise.arcgis.com/en/server/10.9/administer/windows/configuring-https-only-using-the-default-self-signed-certificate.htm">Configure ArcGIS Server with the default self-signed certificate</a>: a self-signed certificate is created for each Server machine at site creation, and it is used until a CA-signed certificate replaces it.</li>
+      <li>Esri Community, <a href="https://community.esri.com/t5/arcgis-enterprise-questions/questions-about-updating-ssl-certificates-on-10-8/m-p/1231520/highlight/true">Questions about updating SSL certificates on 10.8.1</a>: five certificates across Portal, Server, Data Store, and the Web Adaptors, the Data Store expiry not shown anywhere obvious, and the installed certificate versus the one in use.</li>
+      <li>Prior and next steps on this site: the <a href="../arcgis-enterprise-web-adaptor-load-balancer-planner/index.html">ArcGIS Enterprise Web Adaptor and Load Balancer Planner</a> settles the front door, the <a href="../arcgis-enterprise-identity-provider-migration-planner/index.html">ArcGIS Enterprise Identity Provider Migration Planner</a> moves sign-in to SAML or OpenID Connect, the <a href="../arcgis-enterprise-security-hardening-review/index.html">ArcGIS Enterprise Security Hardening Review</a> covers the rest of the platform, and the <a href="../arcgis-monitor-deployment-planner/index.html">ArcGIS Monitor Deployment Planner</a> sets up the watching.</li>
+      <li>Scoring weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers.</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  <p><b>Next step:</b> email Janaki with the earliest expiry date and the score, and she will plan the renewal with you: <a href="mailto:gjanaki360@gmail.com?subject=SSL%20certificate%20renewal%20plan%20for%20my%20deployment">gjanaki360@gmail.com</a>. Or book a session: <a href="https://janakigattu.github.io/">janakigattu.github.io</a>.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Enterprise administration, migration, governance, and automation, plus production AI agents for GIS teams.</p>
+</footer>
+</div>
+<script>
+var COMPONENTS=[
+  {key:"Portal",label:"Portal for ArcGIS",expiryId:"expiryPortal",issuerId:"issuerPortal"},
+  {key:"Hosting",label:"Hosting server",expiryId:"expiryHosting",issuerId:"issuerHosting"},
+  {key:"Datastore",label:"ArcGIS Data Store",expiryId:"expiryDatastore",issuerId:"issuerDatastore"},
+  {key:"Webadaptor",label:"Web Adaptor",expiryId:"expiryWebadaptor",issuerId:"issuerWebadaptor"},
+  {key:"Balancer",label:"Load balancer",expiryId:"expiryBalancer",issuerId:"issuerBalancer"}
+];
+var READINESS=[
+  {id:"caSigned",label:"Every production certificate is CA-signed, not self-signed",points:10,fix:"Request a CA-signed certificate from your corporate or commercial certificate authority, and replace the self-signed certificate in production.",days:2,phase:"Order and test the renewals"},
+  {id:"inUse",label:"The certificate actually in use is the CA-signed one, not the self-signed default",points:8,fix:"Open the Web Server SSL Certificate value in Portal Admin and in Server Admin, and set it to the CA-signed certificate alias.",days:0.5,phase:"Cut over component by component"},
+  {id:"chain",label:"Root and intermediate certificates are imported where the CA issued them",points:8,fix:"Import the root certificate first, then each intermediate certificate, in the Portal Admin Directory, before the signed certificate.",days:0.5,phase:"Order and test the renewals"},
+  {id:"fqdn",label:"The renewed certificate covers every fully qualified domain name in the deployment",points:6,fix:"List every fully qualified domain name, Portal, Server, Data Store, Web Adaptor, and load balancer, and have the CA include them all on the renewal.",days:1,phase:"Order and test the renewals"},
+  {id:"keyVault",label:"The private key and the PFX file are stored in the vault",points:6,fix:"Store the private key and the PFX file in the vault with the certificate, so the renewal can be installed on any machine.",days:0.5,phase:"Order and test the renewals"},
+  {id:"staging",label:"The renewal is tested on a non-production machine first",points:8,fix:"Import the renewal on a non-production machine, sign in, and open a hosted service before touching production.",days:1,phase:"Order and test the renewals"},
+  {id:"iis",label:"The IIS bindings on the Web Adaptor host are updated to the new certificate",points:6,fix:"Open IIS Manager on the Web Adaptor host and change the HTTPS binding on port 443 to the new certificate.",days:0.5,phase:"Cut over component by component"},
+  {id:"window",label:"A maintenance window is booked before the earliest expiry",points:4,fix:"Book the window now, before the earliest expiry date, and tell the staff the date.",days:0.5,phase:"Cut over component by component"},
+  {id:"rollback",label:"The old certificate is kept until the new one proves out",points:2,fix:"Keep the old certificate and its private key until sign-in, publishing, and a hosted service all work on the new certificate.",days:0.5,phase:"Verify and watch"},
+  {id:"watch",label:"Someone watches the expiry dates, in ArcGIS Monitor or a calendar reminder",points:2,fix:"Put every expiry date in ArcGIS Monitor or on a shared calendar with a reminder 90 days out, and name the person who owns it.",days:0.5,phase:"Verify and watch"}
+];
+var PHASES=["Inventory every certificate","Order and test the renewals","Cut over component by component","Verify and watch"];
+var PRESETS={
+  county:{certs:{Portal:400,Hosting:380,Datastore:365,Webadaptor:400,Balancer:350},issuers:{Portal:"ca",Hosting:"ca",Datastore:"ca",Webadaptor:"ca",Balancer:"ca"},ready:["caSigned","inUse","chain","fqdn","keyVault","staging","iis","window","rollback","watch"]},
+  city:{certs:{Portal:20,Hosting:200,Datastore:180,Webadaptor:200,Balancer:null},issuers:{Portal:"ca",Hosting:"ca",Datastore:"ca",Webadaptor:"ca",Balancer:"ca"},ready:["caSigned","inUse","chain","fqdn","keyVault","window","rollback"]},
+  dept:{certs:{Portal:10,Hosting:null,Datastore:null,Webadaptor:null,Balancer:null},issuers:{Portal:"self",Hosting:"ca",Datastore:"ca",Webadaptor:"ca",Balancer:"ca"},ready:["window","rollback"]}
+};
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function todayUtc(d){var x=d||new Date();return new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth(),x.getUTCDate()));}
+function parseDate(str){if(!str)return null;var p=str.split("-");if(p.length!==3)return null;return new Date(Date.UTC(Number(p[0]),Number(p[1])-1,Number(p[2])));}
+function isoDate(d){return d.toISOString().slice(0,10);}
+function addDays(n,base){var d=todayUtc(base);d.setUTCDate(d.getUTCDate()+n);return isoDate(d);}
+function daysLeft(expiry,base){var e=parseDate(expiry);if(!e)return null;return Math.round((e.getTime()-todayUtc(base).getTime())/86400000);}
+function statusFor(days){
+  if(days==null)return {label:"Not recorded",cls:"none"};
+  if(days<0)return {label:"Expired",cls:"urgent"};
+  if(days<30)return {label:"Renew this week",cls:"urgent"};
+  if(days<=90)return {label:"Renew this month",cls:"soon"};
+  return {label:"Safe",cls:"ok"};
+}
+function verdictFor(total,cap){
+  var v=total>=75?"Ready to renew on schedule":(total>=50?"Renew this month, close the gaps first":(total>=25?"Renew this week":"Expired or about to expire, renew today"));
+  if(cap==="expired")v="Expired or about to expire, renew today";
+  else if(cap==="week"&&(v==="Ready to renew on schedule"||v==="Renew this month, close the gaps first"))v="Renew this week";
+  return v;
+}
+function compute(s,base){
+  var inventory=0;
+  var recorded=0;
+  var calendar=[];
+  var earliest=null;
+  var anyExpired=false;
+  s.certs.forEach(function(c){
+    var d=daysLeft(c.expiry,base);
+    if(c.expiry){inventory+=8;recorded+=1;}
+    if(d!=null){
+      if(earliest==null||d<earliest)earliest=d;
+      if(d<0)anyExpired=true;
+    }
+    calendar.push({label:c.label,expiry:c.expiry,issuer:c.issuer,days:d,status:statusFor(d)});
+  });
+  calendar.sort(function(a,b){
+    if(a.days==null&&b.days==null)return 0;
+    if(a.days==null)return 1;
+    if(b.days==null)return -1;
+    return a.days-b.days;
+  });
+  var readiness=0;
+  READINESS.forEach(function(r){if(s.ready[r.id])readiness+=r.points;});
+  var total=inventory+readiness;
+  var cap=null;
+  if(anyExpired)cap="expired";
+  else if(earliest!=null&&earliest<30)cap="week";
+  var verdict=verdictFor(total,cap);
+  var gaps=[];
+  s.certs.forEach(function(c){
+    if(!c.expiry)gaps.push({id:"inv"+c.key,title:"No expiry date recorded for "+c.label,fix:"Find the expiry date for the "+c.label+" certificate and record it here. The Data Store date is checked on the machine itself.",days:0.5,phase:"Inventory every certificate"});
+  });
+  READINESS.forEach(function(r){
+    if(!s.ready[r.id])gaps.push({id:r.id,title:r.label,fix:r.fix,days:r.days,phase:r.phase});
+  });
+  var effort=gaps.reduce(function(a,g){return a+g.days;},0);
+  effort=Math.round(effort*2)/2;
+  var phases=PHASES.map(function(p){
+    var d=gaps.filter(function(g){return g.phase===p;}).reduce(function(a,g){return a+g.days;},0);
+    return {name:p,days:Math.round(d*2)/2};
+  });
+  var weeksOne=Math.round(effort/5*10)/10;
+  var weeksTwo=Math.round(effort/10*10)/10;
+  return {inventory:inventory,readiness:readiness,total:total,cap:cap,verdict:verdict,gaps:gaps,effort:effort,phases:phases,weeksOne:weeksOne,weeksTwo:weeksTwo,calendar:calendar,recorded:recorded,earliest:earliest};
+}
+function readState(){
+  var certs=COMPONENTS.map(function(c){
+    return {key:c.key,label:c.label,expiry:document.getElementById(c.expiryId).value,issuer:document.getElementById(c.issuerId).value};
+  });
+  var ready={};
+  READINESS.forEach(function(r){ready[r.id]=document.getElementById("check"+r.id.charAt(0).toUpperCase()+r.id.slice(1)).checked;});
+  return {certs:certs,ready:ready};
+}
+function render(){
+  var s=readState();
+  var r=compute(s);
+  var cls=r.total>=75?"":(r.total>=50?"amber":"red");
+  var html="";
+  html+='<div class="scorecard"><div class="big '+cls+'">'+r.total+' / 100</div><div class="verdict">'+esc(r.verdict)+'</div>';
+  html+='<p>Renewal readiness: certificate inventory <b>'+r.inventory+' of 40</b> ('+r.recorded+' of 5 certificates recorded), renewal readiness <b>'+r.readiness+' of 60</b>.</p>';
+  if(r.earliest==null)html+='<p><b>No expiry dates recorded.</b> The earliest expiry is unknown, and an unknown date is the one that passes unnoticed. Start with the inventory.</p>';
+  else if(r.earliest<0)html+='<p><b>A certificate has already expired.</b> That caps the verdict at Expired or about to expire, renew today, whatever the score says. Renew it before anything else.</p>';
+  else if(r.earliest<30)html+='<p><b>The earliest certificate expires in '+r.earliest+' day'+(r.earliest===1?"":"s")+'.</b> That caps the verdict at Renew this week, whatever the score says. The renewal is the work now.</p>';
+  else html+='<p>The earliest certificate expires in <b>'+r.earliest+' days</b>. That is the deadline the whole renewal works back from.</p>';
+  html+='<p>Closing the gaps takes about <b>'+r.effort+' person-day'+(r.effort===1?"":"s")+'</b>: '+r.weeksOne+' week'+(r.weeksOne===1?"":"s")+' for one person, '+r.weeksTwo+' weeks for a team of two.</p>';
+  html+='</div>';
+  html+='<div class="panel"><h3>Renewal calendar, soonest first</h3><table><tr><th>Component</th><th>Expiry</th><th>Days left</th><th>Status</th></tr>';
+  r.calendar.forEach(function(c){
+    html+='<tr><td><b>'+esc(c.label)+'</b>'+(c.issuer==="self"?' (self-signed)':(c.issuer==="unknown"?' (issuer not sure)':''))+'</td><td>'+(c.expiry?esc(c.expiry):'Not recorded')+'</td><td>'+(c.days==null?'':c.days)+'</td><td><span class="tag '+c.status.cls+'">'+esc(c.status.label)+'</span></td></tr>';
+  });
+  html+='</table></div>';
+  if(r.gaps.length){
+    html+='<div class="panel"><h3>'+r.gaps.length+' gap'+(r.gaps.length>1?"s":"")+' to close, '+r.effort+' person-day'+(r.effort===1?"":"s")+' of work</h3><ol>';
+    r.gaps.forEach(function(g){html+='<li><b>'+esc(g.title)+'</b> ('+g.days+' day'+(g.days===1?"":"s")+'). '+esc(g.fix)+'</li>';});
+    html+='</ol></div>';
+  }else{
+    html+='<div class="panel"><h3>No gaps</h3><p>Every certificate is recorded and every check passed. Renew on the calendar, test the renewal off production first, and keep the old certificate until the new one proves out.</p></div>';
+  }
+  html+='<div class="panel"><h3>The renewal plan, in four phases</h3><ol>';
+  r.phases.forEach(function(p,i){html+='<li><b>Phase '+(i+1)+', '+esc(p.name)+'</b> ('+p.days+' day'+(p.days===1?"":"s")+')</li>';});
+  html+='</ol><p>'+r.weeksOne+' week'+(r.weeksOne===1?"":"s")+' for one person, '+r.weeksTwo+' weeks for a team of two, at '+r.effort+' person-days in total.</p></div>';
+  html+='<div class="panel"><h3>Printable checklist</h3><ol>';
+  html+='<li>Record the expiry date of every certificate: Portal, hosting server, Data Store, Web Adaptor, load balancer.</li>';
+  html+='<li>Request the CA-signed renewals, with every fully qualified domain name on them.</li>';
+  html+='<li>Import the root and intermediate certificates first, then the signed certificates.</li>';
+  html+='<li>Set the Web Server SSL Certificate to the new certificate in Portal Admin and in Server Admin.</li>';
+  html+='<li>Update the IIS bindings on the Web Adaptor host to the new certificate.</li>';
+  html+='<li>Repeat the import on every machine in a highly available deployment.</li>';
+  html+='<li>Test the renewal on a non-production machine before touching production.</li>';
+  html+='<li>Verify every URL over HTTPS, sign in, and open a hosted service.</li>';
+  html+='<li>Keep the old certificate until the new one proves out.</li>';
+  html+='<li>Put every expiry date in ArcGIS Monitor or on a shared calendar, 90 days out, with a named owner.</li>';
+  html+='</ol></div>';
+  var box=document.getElementById("results");
+  box.innerHTML=html;
+  box.style.display="block";
+  box.scrollIntoView();
+}
+function applyPreset(name,base){
+  var p=PRESETS[name];
+  if(!p)return;
+  COMPONENTS.forEach(function(c){
+    var n=p.certs[c.key];
+    document.getElementById(c.expiryId).value=n==null?"":addDays(n,base);
+    document.getElementById(c.issuerId).value=p.issuers[c.key];
+  });
+  READINESS.forEach(function(r){
+    document.getElementById("check"+r.id.charAt(0).toUpperCase()+r.id.slice(1)).checked=p.ready.indexOf(r.id)!==-1;
+  });
+  var btns=document.querySelectorAll(".preset");
+  btns.forEach(function(b){b.classList.toggle("active",b.getAttribute("data-preset")===name);});
+  render();
+}
+function clearAll(){
+  COMPONENTS.forEach(function(c){
+    document.getElementById(c.expiryId).value="";
+    document.getElementById(c.issuerId).value="ca";
+  });
+  READINESS.forEach(function(r){
+    document.getElementById("check"+r.id.charAt(0).toUpperCase()+r.id.slice(1)).checked=false;
+  });
+  var btns=document.querySelectorAll(".preset");
+  btns.forEach(function(b){b.classList.remove("active");});
+  var box=document.getElementById("results");
+  box.innerHTML="";
+  box.style.display="none";
+}
+document.getElementById("checkBtn").addEventListener("click",render);
+document.getElementById("clearBtn").addEventListener("click",clearAll);
+document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+document.querySelectorAll(".preset").forEach(function(b){
+  b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+});
+</script>
+</body>
+</html>
