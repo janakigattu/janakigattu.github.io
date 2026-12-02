@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Linear Referencing System Planner: calibrated routes, event tables, and the plan to build them, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Linear Referencing System Planner by Janaki Gattu. Say how many routes, calibration points, and event tables you have, and get the LRS readiness score, the build order, and the plan to calibrate it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Linear Referencing System Planner</h1>
+  <p class="lede">A road is only a line until it has measures. Without calibration, every crash, sign, and culvert on it is a guess. Say how many routes, calibration points, and event tables you have, and get the LRS readiness score, the build order, and the plan to calibrate it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The LRS facts come from Esri's published Location Referencing documentation; the score weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers.</p>
+</header>
+<main>
+  <h2>Your network, in brief</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the score, the build order, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="county">County roads, ready</button>
+    <button class="preset" data-preset="highway">State highway, halfway</button>
+    <button class="preset" data-preset="rail">Rail, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The network</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="networkType">Network type <small>What the routes carry.</small></label>
+      <select id="networkType">
+        <option value="roads">Roads</option>
+        <option value="rail">Rail</option>
+        <option value="pipeline">Pipeline</option>
+        <option value="transit">Transit</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="miles">Route miles <small>Total centerline miles in the network.</small></label>
+      <input type="number" id="miles" min="0" placeholder="e.g. 1200">
+    </div>
+    <div class="field">
+      <label for="routes">Routes <small>Named routes in the network, one route ID each.</small></label>
+      <input type="number" id="routes" min="0" placeholder="e.g. 240">
+    </div>
+    <div class="field">
+      <label for="networks">LRS networks <small>The line network, plus a derived network where a second measure system is needed.</small></label>
+      <input type="number" id="networks" min="0" placeholder="e.g. 1">
+    </div>
+  </div>
+
+  <h2>Calibration</h2>
+  <p class="secnote">Measures are what turn a line into a route. Calibration points store the measure values, the route reference, and the network ID. Together they are the linear referencing method.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="points">Calibration points <small>Points with a measure value on a route. At least two per route gives the calibration something to hold on to.</small></label>
+      <input type="number" id="points" min="0" placeholder="e.g. 720">
+    </div>
+    <div class="field">
+      <label for="measureUnit">Measure unit <small>Miles or kilometres, decided once for the whole LRS.</small></label>
+      <select id="measureUnit">
+        <option value="notdecided">Not decided yet</option>
+        <option value="miles">Miles</option>
+        <option value="km">Kilometres</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="lrm">Linear referencing method, named <small>Route ID plus measure plus network ID, in one line. Example: Route ID + measure.</small></label>
+      <input type="text" id="lrm" placeholder="e.g. Route ID + measure">
+    </div>
+  </div>
+
+  <h2>Events</h2>
+  <p class="secnote">Events are the tables that live on the routes: crashes and signs as point events, pavement and speed limits as line events. Each one needs a route ID field, measure fields, and a behavior rule.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="pointTables">Point event tables <small>Crashes, signs, culverts, bridges.</small></label>
+      <input type="number" id="pointTables" min="0" placeholder="e.g. 6">
+    </div>
+    <div class="field">
+      <label for="lineTables">Line event tables <small>Pavement, speed limits, surface type, maintenance.</small></label>
+      <input type="number" id="lineTables" min="0" placeholder="e.g. 4">
+    </div>
+    <div class="field">
+      <label for="eventRows">Total event rows <small>All rows across all event tables.</small></label>
+      <input type="number" id="eventRows" min="0" placeholder="e.g. 48000">
+    </div>
+    <div class="field">
+      <label for="editors">Editors <small>People who will edit routes and events in ArcGIS Pro.</small></label>
+      <input type="number" id="editors" min="0" placeholder="e.g. 4">
+    </div>
+  </div>
+
+  <h2>Publishing and people</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="version">Enterprise version <small>The version the LRS will be published on.</small></label>
+      <select id="version">
+        <option value="10.9.1">10.9.1 or earlier</option>
+        <option value="11.0">11.0</option>
+        <option value="11.1">11.1</option>
+        <option value="11.2">11.2</option>
+        <option value="11.3">11.3</option>
+        <option value="11.4">11.4</option>
+        <option value="11.5">11.5</option>
+        <option value="12.0">12.0</option>
+      </select>
+    </div>
+    <div class="field full checks">
+      <label><input type="checkbox" id="branchVersioned"> The geodatabase is branch versioned. LRS data published as a service must be branch versioned, with the Version Management capability enabled.</label>
+    </div>
+  </div>
+
+  <h2>What is already in place</h2>
+  <div class="grid">
+    <div class="field full checks">
+      <label><input type="checkbox" id="centerlineCleaned"> The centerline geometry is cleaned: no gaps, no overlaps, no duplicate lines</label>
+      <label><input type="checkbox" id="routeIdsStable"> Route IDs are stable and unique, and the same route keeps the same ID</label>
+      <label><input type="checkbox" id="calibrationSource"> The calibration source is documented for every route: mileposts, GPS traces, or survey</label>
+      <label><input type="checkbox" id="eventsInventoried"> Every event table is inventoried, with its route ID field and its measure fields named</label>
+      <label><input type="checkbox" id="behaviorsDecided"> The behavior rule is decided for every event layer: Stay Put, Move, or Retire</label>
+      <label><input type="checkbox" id="editorsTrained"> The editors are trained on the Location Referencing tools in ArcGIS Pro</label>
+      <label><input type="checkbox" id="conflictDecided"> Conflict prevention is decided, so Apply Event Behaviors runs before posting</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="planBtn">Plan my LRS</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the score works</h3>
+    <ol>
+      <li><b>Data is 30 points.</b> Centerline cleaned, route IDs stable, calibration source documented, 10 points each. Dirty centerlines are the most common reason an LRS build stalls.</li>
+      <li><b>Calibration is 25 points.</b> Points per route: 3 or more is 15, 2 to 3 is 12, 1 to 2 is 8, less than 1 is 4, none is 0. Measure unit decided is 5, a named linear referencing method is 5.</li>
+      <li><b>Events are 20 points.</b> Tables inventoried is 10, a behavior rule decided on every layer is 10. With no event tables, the behavior points are awarded, there is nothing to decide.</li>
+      <li><b>Publishing is 15 points.</b> A branch versioned geodatabase is 10, Enterprise 11.0 or later is 5. LRS data published as a service must be branch versioned, with the Version Management capability enabled.</li>
+      <li><b>Workflow is 10 points.</b> Editors trained on the Location Referencing tools is 5, conflict prevention decided is 5. With conflict prevention on, Apply Event Behaviors runs before posting can complete.</li>
+      <li><b>Two caps keep the score honest.</b> With no calibration points, the verdict caps at Decide the scope first, because an LRS without measures is not an LRS. Without a branch versioned geodatabase, it caps at Build after the prep, because service-based editing needs branch versioning.</li>
+      <li><b>Effort is counted from the numbers.</b> 2 days to build the dataset, 200 route miles of centerline cleanup a day, 100 calibration points loaded a day, 1 day per network, 1.5 days per event table, 2 days to publish and test, half a day per editor for training capped at 5, plus 20 percent rework when the centerline is not cleaned.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Built from Esri's published Location Referencing documentation: the LRS data model, centerline, calibration points, and the feature dataset requirement (<a href="https://pro.arcgis.com/en/pro-app/3.5/help/production/roads-highways/lrs-data-model.htm">LRS data model, ArcGIS Pro 3.5</a>); the event behavior rules, Stay Put, Move, Retire, and the defaults (<a href="https://pro.arcgis.com/en/pro-app/3.4/help/production/roads-highways/event-behavior-for-route-calibration.htm">Event behavior for route calibration, ArcGIS Pro 3.4</a>); and Generate Routes, which re-creates shapes and applies calibration changes (<a href="https://pro.arcgis.com/en/pro-app/2.9/tool-reference/location-referencing/generate-routes.htm">Generate Routes, ArcGIS Pro 2.9</a>). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-branch-versioning-planner/">Branch Versioning Readiness Planner</a> is the step that gets the geodatabase branch versioned, the <a href="https://janakigattu.github.io/projects/enterprise-geodatabase-design-planner/">Enterprise Geodatabase Design Planner</a> decides the versioning model, the <a href="https://janakigattu.github.io/projects/utility-network-migration-planner/">Utility Network Migration Planner</a> covers the other network that needs branch versioning, and the <a href="https://janakigattu.github.io/projects/field-data-collection-planner/">Field Data Collection Planner</a> plans the field work that feeds the events. The score weights, verdict bands, density guidance, and effort estimates are planning rules from practice, not Esri numbers. Nothing you type is sent or stored.</p>
+  </div>
+</main>
+<footer>
+  <h2>The milepost and the map should agree.</h2>
+  <p>A calibrated route is the one dataset every other dataset trusts. <b>Email Janaki</b> with the network type, the route miles, and the score, and she will tell you what to build first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20linear%20referencing%20system%20for%20my%20team">Email Janaki about your LRS &rarr;</a>
+</footer>
+</div>
+<script>
+var checkDefs = [
+  {id: "centerlineCleaned", text: "Clean the centerline geometry: close the gaps, remove the overlaps, delete the duplicate lines."},
+  {id: "routeIdsStable", text: "Fix the route IDs so every route has one stable, unique ID, and write down who owns the list."},
+  {id: "calibrationSource", text: "Write down the calibration source for every route: mileposts, GPS traces, or survey."},
+  {id: "eventsInventoried", text: "Inventory every event table, with its route ID field and its measure fields named."},
+  {id: "behaviorsDecided", text: "Decide the behavior rule for every event layer: Stay Put, Move, or Retire."},
+  {id: "editorsTrained", text: "Train the editors on the Location Referencing tools in ArcGIS Pro before they touch a route."},
+  {id: "conflictDecided", text: "Decide conflict prevention, so Apply Event Behaviors runs before posting."}
+];
+var buildSteps = [
+  "Create the LRS: centerline, calibration point, and redline feature classes inside a feature dataset, with the Create LRS tool.",
+  "Add the networks: the line network that holds the routes, plus a derived network where a second measure system is needed.",
+  "Load the calibration points and name the linear referencing method: route ID, measure, network ID.",
+  "Run Generate Routes: the route shapes are re-created, the calibration is applied, and the derived network updates with the line network.",
+  "Register the event tables and set the behavior rule on each layer: Stay Put, Move, or Retire.",
+  "Publish with the Location Referencing and Version Management capabilities, on a branch versioned geodatabase.",
+  "After every route edit, run Apply Event Behaviors. With conflict prevention on, run it before posting."
+];
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function num(v, d){
+  var n = parseFloat(v);
+  return isNaN(n) || n < 0 ? d : n;
+}
+function readInputs(){
+  return {
+    networkType: document.getElementById("networkType").value,
+    miles: num(document.getElementById("miles").value, 0),
+    routes: num(document.getElementById("routes").value, 0),
+    networks: num(document.getElementById("networks").value, 0),
+    points: num(document.getElementById("points").value, 0),
+    measureUnit: document.getElementById("measureUnit").value,
+    lrm: document.getElementById("lrm").value.trim(),
+    pointTables: num(document.getElementById("pointTables").value, 0),
+    lineTables: num(document.getElementById("lineTables").value, 0),
+    eventRows: num(document.getElementById("eventRows").value, 0),
+    version: document.getElementById("version").value,
+    branchVersioned: document.getElementById("branchVersioned").checked,
+    editors: num(document.getElementById("editors").value, 0),
+    checks: {
+      centerlineCleaned: document.getElementById("centerlineCleaned").checked,
+      routeIdsStable: document.getElementById("routeIdsStable").checked,
+      calibrationSource: document.getElementById("calibrationSource").checked,
+      eventsInventoried: document.getElementById("eventsInventoried").checked,
+      behaviorsDecided: document.getElementById("behaviorsDecided").checked,
+      editorsTrained: document.getElementById("editorsTrained").checked,
+      conflictDecided: document.getElementById("conflictDecided").checked
+    }
+  };
+}
+function densityPoints(inp){
+  if (inp.routes <= 0 || inp.points <= 0) { return 0; }
+  var d = inp.points / inp.routes;
+  if (d >= 3) { return 15; }
+  if (d >= 2) { return 12; }
+  if (d >= 1) { return 8; }
+  return 4;
+}
+function compute(inp){
+  var dataScore = 0;
+  if (inp.checks.centerlineCleaned) { dataScore += 10; }
+  if (inp.checks.routeIdsStable) { dataScore += 10; }
+  if (inp.checks.calibrationSource) { dataScore += 10; }
+  var calScore = densityPoints(inp);
+  if (inp.measureUnit !== "notdecided") { calScore += 5; }
+  if (inp.lrm) { calScore += 5; }
+  var eventTables = inp.pointTables + inp.lineTables;
+  var eventScore = 0;
+  if (inp.checks.eventsInventoried) { eventScore += 10; }
+  if (eventTables === 0 || inp.checks.behaviorsDecided) { eventScore += 10; }
+  var pubScore = 0;
+  if (inp.branchVersioned) { pubScore += 10; }
+  if (inp.version !== "10.9.1") { pubScore += 5; }
+  var workflowScore = 0;
+  if (inp.checks.editorsTrained) { workflowScore += 5; }
+  if (inp.checks.conflictDecided) { workflowScore += 5; }
+  var score = dataScore + calScore + eventScore + pubScore + workflowScore;
+  var verdict = score >= 75 ? "Ready to build the LRS" : (score >= 50 ? "Build after the prep" : "Decide the scope first");
+  var capped = "";
+  if (inp.points <= 0 && verdict !== "Decide the scope first") {
+    verdict = "Decide the scope first";
+    capped = "There are no calibration points, so there are no measures. An LRS without measures is not an LRS, so that caps the verdict at Decide the scope first, whatever the score says.";
+  } else if (!inp.branchVersioned && verdict === "Ready to build the LRS") {
+    verdict = "Build after the prep";
+    capped = "The geodatabase is not branch versioned, and LRS data published as a service must be branch versioned. That caps the verdict at Build after the prep, whatever the score says.";
+  }
+  var gaps = [];
+  checkDefs.forEach(function(def){
+    if (!inp.checks[def.id]) { gaps.push(def.text); }
+  });
+  if (!inp.branchVersioned) {
+    gaps.push("Register the geodatabase as branch versioned, and publish with the Version Management capability enabled, before the LRS goes live as a service.");
+  }
+  var effort = 2 + Math.max(1, inp.miles * 0.005) + inp.points * 0.01 + inp.networks * 1 + eventTables * 1.5 + 2 + Math.min(5, inp.editors * 0.5);
+  if (!inp.checks.centerlineCleaned) { effort = effort * 1.2; }
+  effort = Math.round(effort * 10) / 10;
+  var shares = [0.25, 0.30, 0.20, 0.15, 0.10];
+  var phaseNames = ["Clean the centerline and fix the route IDs", "Build the LRS dataset and load the calibration points", "Generate the routes and check the measures", "Register the events and set the behavior rules", "Publish, test the service, and train the editors"];
+  var phases = shares.map(function(s, i){
+    return {name: phaseNames[i], days: Math.round(effort * s * 10) / 10};
+  });
+  var phaseSum = 0;
+  phases.forEach(function(p){ phaseSum += p.days; });
+  phaseSum = Math.round(phaseSum * 10) / 10;
+  if (effort > 0 && phaseSum !== effort) {
+    var biggest = 0;
+    phases.forEach(function(p, i){ if (p.days > phases[biggest].days) { biggest = i; } });
+    phases[biggest].days = Math.round((phases[biggest].days + (effort - phaseSum)) * 10) / 10;
+  }
+  var ptsPerRoute = inp.routes > 0 ? inp.points / inp.routes : null;
+  return {
+    score: score, verdict: verdict, capped: capped,
+    dataScore: dataScore, calScore: calScore, eventScore: eventScore, pubScore: pubScore, workflowScore: workflowScore,
+    gaps: gaps, effort: effort, phases: phases,
+    eventTables: eventTables, ptsPerRoute: ptsPerRoute
+  };
+}
+function render(){
+  var inp = readInputs();
+  var r = compute(inp);
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? "amber" : "red");
+  var typeName = inp.networkType === "roads" ? "Roads" : (inp.networkType === "rail" ? "Rail" : (inp.networkType === "pipeline" ? "Pipeline" : "Transit"));
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  html += "<p>" + esc(typeName) + " network, " + inp.miles + " route miles, " + inp.routes + " routes, " + r.eventTables + " event tables, " + inp.eventRows + " event rows, Enterprise " + esc(inp.version) + ". Data " + r.dataScore + " of 30, calibration " + r.calScore + " of 25, events " + r.eventScore + " of 20, publishing " + r.pubScore + " of 15, workflow " + r.workflowScore + " of 10.</p>";
+  if (r.capped) { html += "<p><b>" + esc(r.capped) + "</b></p>"; }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Calibration coverage: " + (r.ptsPerRoute === null ? "no routes entered" : r.ptsPerRoute.toFixed(1) + " calibration points per route") + "</h3>";
+  if (r.ptsPerRoute === null) {
+    html += "<p><b>Enter the route count and the calibration point count</b> to see the coverage. At least two points per route gives the calibration something to hold on to.</p>";
+  } else if (r.ptsPerRoute < 2) {
+    html += "<p><b>Fewer than 2 calibration points per route</b> leaves long stretches with no measured control. Add points at the ends of every route and at the junctions that matter, and re-run the check.</p>";
+  } else {
+    html += "<p><b>Coverage holds.</b> " + r.ptsPerRoute.toFixed(1) + " points per route is enough to control the calibration, as long as the points sit at the ends and the junctions, not bunched in the middle.</p>";
+  }
+  html += "<p>Measure unit: <b>" + (inp.measureUnit === "notdecided" ? "not decided yet" : (inp.measureUnit === "miles" ? "miles" : "kilometres")) + "</b>. Linear referencing method: <b>" + (inp.lrm ? esc(inp.lrm) : "not named yet") + "</b>.</p>";
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>The build order</h3><ol>";
+  buildSteps.forEach(function(s){ html += "<li><b>" + esc(s) + "</b></li>"; });
+  html += "</ol></div>";
+  html += "<div class=\"panel\"><h3>Event behaviors: what happens when a route changes</h3>";
+  html += "<table><tr><th>Behavior</th><th>What it keeps</th><th>When to use it</th></tr>";
+  html += "<tr><td><b>Stay Put</b></td><td>The geographic location. Measures can change.</td><td>The default for calibrate, retire, extend, reassign, realign, and reverse. The event stays where it is on the ground.</td></tr>";
+  html += "<tr><td><b>Move</b></td><td>The measures. The location can change.</td><td>When the milepost is the truth and the road moved, so the event follows the measure to its new place.</td></tr>";
+  html += "<tr><td><b>Retire</b></td><td>Both. The event retires.</td><td>When the route section is gone and the event should not pretend otherwise.</td></tr>";
+  html += "</table>";
+  html += "<p>Events are not updated until Apply Event Behaviors runs after the route edit. Cartographic realignment defaults to Honor Route Measure, and Snap, Cover, and Honor Referent Location cover the rest.</p>";
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Gaps to close (" + r.gaps.length + ")</h3>";
+  if (r.gaps.length === 0) {
+    html += "<p><b>No gaps to close.</b> The centerline is clean, the calibration source is written down, the behaviors are decided, and the geodatabase is branch versioned. Build it.</p>";
+  } else {
+    html += "<ol>";
+    r.gaps.forEach(function(g){
+      html += "<li><b>" + esc(g) + "</b></li>";
+    });
+    html += "</ol>";
+  }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Build plan (" + r.effort + " person-days, " + (r.effort / 5).toFixed(1) + " weeks for one person, " + (r.effort / 10).toFixed(1) + " for a team of two)</h3><ol>";
+  r.phases.forEach(function(p){
+    html += "<li><b>" + esc(p.name) + ":</b> " + p.days + " days</li>";
+  });
+  html += "</ol></div>";
+  html += "<div class=\"panel\"><h3>Checklist: build the LRS on a plan</h3><ol>";
+  var checks = [
+    "The centerline is cleaned: no gaps, no overlaps, no duplicate lines.",
+    "Every route has a stable, unique ID, and the same route keeps the same ID.",
+    "The calibration source is written down for every route, not remembered by one person.",
+    "The linear referencing method is named: route ID, measure, network ID.",
+    "Every route carries at least two calibration points, at the ends and at the junctions that matter.",
+    "Every event table is registered, with its route ID field and its measure fields named.",
+    "The behavior rule is set on every event layer: Stay Put, Move, or Retire.",
+    "The geodatabase is branch versioned, and the service is published with the Location Referencing and Version Management capabilities.",
+    "After every route edit, Apply Event Behaviors runs, and with conflict prevention on, it runs before posting.",
+    "One named owner looks after the LRS, and the next calibration review has a date on the calendar."
+  ];
+  checks.forEach(function(c){ html += "<li>" + esc(c) + "</li>"; });
+  html += "</ol></div>";
+  var results = document.getElementById("results");
+  results.innerHTML = html;
+  results.style.display = "block";
+}
+var presets = {
+  county: {
+    networkType: "roads", miles: "1200", routes: "240", networks: "1",
+    points: "720", measureUnit: "miles", lrm: "Route ID + measure",
+    pointTables: "6", lineTables: "4", eventRows: "48000",
+    version: "11.5", branchVersioned: true, editors: "4",
+    centerlineCleaned: true, routeIdsStable: true, calibrationSource: true,
+    eventsInventoried: true, behaviorsDecided: true, editorsTrained: true, conflictDecided: true
+  },
+  highway: {
+    networkType: "roads", miles: "8500", routes: "1800", networks: "2",
+    points: "2700", measureUnit: "miles", lrm: "Route ID + measure",
+    pointTables: "8", lineTables: "6", eventRows: "210000",
+    version: "11.3", branchVersioned: false, editors: "8",
+    centerlineCleaned: true, routeIdsStable: true, calibrationSource: false,
+    eventsInventoried: true, behaviorsDecided: false, editorsTrained: false, conflictDecided: false
+  },
+  rail: {
+    networkType: "rail", miles: "350", routes: "60", networks: "1",
+    points: "0", measureUnit: "notdecided", lrm: "",
+    pointTables: "2", lineTables: "1", eventRows: "5000",
+    version: "10.9.1", branchVersioned: false, editors: "2",
+    centerlineCleaned: false, routeIdsStable: false, calibrationSource: false,
+    eventsInventoried: false, behaviorsDecided: false, editorsTrained: false, conflictDecided: false
+  }
+};
+function applyPreset(key){
+  var p = presets[key];
+  if (!p) { return; }
+  Object.keys(p).forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    if (el.type === "checkbox") { el.checked = p[id]; }
+    else { el.value = p[id]; }
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    if (b.dataset && b.dataset.preset) { b.classList.toggle("active", b.dataset.preset === key); }
+  });
+  render();
+}
+function clearAll(){
+  document.getElementById("networkType").value = "roads";
+  ["miles", "routes", "points", "pointTables", "lineTables", "eventRows", "editors"].forEach(function(id){ document.getElementById(id).value = ""; });
+  document.getElementById("networks").value = "1";
+  document.getElementById("measureUnit").value = "notdecided";
+  document.getElementById("lrm").value = "";
+  document.getElementById("version").value = "10.9.1";
+  document.getElementById("branchVersioned").checked = false;
+  checkDefs.forEach(function(def){ document.getElementById(def.id).checked = false; });
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  render();
+}
+document.querySelectorAll(".preset").forEach(function(b){
+  if (b.dataset && b.dataset.preset) {
+    b.addEventListener("click", function(){ applyPreset(b.dataset.preset); });
+  }
+});
+var clearBtn = document.getElementById("clearAll");
+if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+var planBtn = document.getElementById("planBtn");
+if (planBtn) { planBtn.addEventListener("click", render); }
+var printBtn = document.getElementById("printBtn");
+if (printBtn) { printBtn.addEventListener("click", function(){ window.print(); }); }
+applyPreset("county");
+</script>
+</body>
+</html>
