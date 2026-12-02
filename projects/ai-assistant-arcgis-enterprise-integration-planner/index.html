@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant ArcGIS Enterprise Integration Planner: which assistants run in your deployment, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant ArcGIS Enterprise Integration Planner by Janaki Gattu. Say which Enterprise version you run and which assistants your team wants, and get an integration readiness score, the availability table for every assistant, and the plan to switch the first one on. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant ArcGIS Enterprise Integration Planner</h1>
+  <p class="lede">The assistants are ready. The question is whether your Enterprise deployment is ready for them. Say which version you run, which assistants your team wants, and what is already in place, and get an integration readiness score, the availability table for every assistant, and the plan to switch the first one on.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your deployment</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the availability table, the score, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">Enterprise 12.0, ready</button>
+    <button class="preset" data-preset="department">11.5 department, halfway</button>
+    <button class="preset" data-preset="scratch">11.1, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The deployment you have</h2>
+  <p class="secnote">The version decides which assistants can run inside Enterprise at all. Item details is the only assistant that runs in Enterprise, and only in 12.0. The rest run in ArcGIS Online, in Pro, in Notebooks, or in Arcade.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="version">ArcGIS Enterprise version <small>The version your deployment runs today.</small></label>
+      <select id="version">
+        <option value="12.0">12.0</option>
+        <option value="11.5">11.5</option>
+        <option value="11.4">11.4</option>
+        <option value="11.3">11.3</option>
+        <option value="11.2">11.2</option>
+        <option value="11.1">11.1</option>
+        <option value="11.0" selected>11.0</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="pattern">Deployment pattern <small>Single machine, base, or highly available.</small></label>
+      <select id="pattern">
+        <option value="single" selected>Single machine</option>
+        <option value="base">Base deployment</option>
+        <option value="ha">Highly available</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="online">ArcGIS Online access <small>The three generally available assistants run in ArcGIS Online. Without it, they have nowhere to run.</small></label>
+      <select id="online">
+        <option value="yes">Yes, the organisation has ArcGIS Online</option>
+        <option value="no" selected>No ArcGIS Online</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>The assistants your team wants</h2>
+  <p class="secnote">Tick the ones the team has asked for. The table below shows where each one runs and whether it is available at your version today.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Generally available, at no extra cost</b>
+      <label><input type="checkbox" id="wantSurvey123"> Survey123 AI Assistant: draft a survey from a description</label>
+      <label><input type="checkbox" id="wantBusinessAnalyst"> Business Analyst AI Assistant: ask a question of your demographics and get a map</label>
+      <label><input type="checkbox" id="wantTranslation"> Translation AI Assistant: translate item details and metadata</label>
+      <b>Beta or preview</b>
+      <label><input type="checkbox" id="wantPro"> ArcGIS Pro AI Assistant: ask Pro to do the next step for you</label>
+      <label><input type="checkbox" id="wantNotebooks"> ArcGIS Notebooks AI Assistant: write and explain notebook code</label>
+      <label><input type="checkbox" id="wantArcade"> ArcGIS Arcade AI Assistant: write and explain Arcade expressions</label>
+      <label><input type="checkbox" id="wantItemDetails"> Item Details AI Assistant: summarise and describe an item, in Enterprise 12.0 only</label>
+      <label><input type="checkbox" id="wantOtherFive"> The other five assistants: check Esri's current list for what each one does</label>
+    </div>
+  </div>
+
+  <h2>What is already in place</h2>
+  <p class="secnote">Three groups of checks. Data first, then the admin who owns the switch, then the governance that keeps the assistants honest.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Data</b>
+      <label><input type="checkbox" id="dataAudited"> The content the assistants will reach has been audited: owners, sharing, and age known</label>
+      <label><input type="checkbox" id="dataSensitive"> Sensitive data is identified, and the team knows which of it the assistants must never see</label>
+      <label><input type="checkbox" id="dataResidency"> The decision about what may leave the deployment is written down, not assumed</label>
+      <label><input type="checkbox" id="dataKb"> The knowledge base the assistants will answer from is current, not three years stale</label>
+      <label><input type="checkbox" id="dataTest"> A test dataset exists, so the first answer can be checked before the first real one</label>
+      <b>Admin</b>
+      <label><input type="checkbox" id="adminOwner"> One named admin owns the AI opt-in for the organisation</label>
+      <label><input type="checkbox" id="adminDecision"> The opt-in decision is made and recorded: which assistants, for whom, from when</label>
+      <label><input type="checkbox" id="adminPilot"> A pilot group is named, small enough to watch and big enough to learn from</label>
+      <label><input type="checkbox" id="adminTraining"> Training time is booked for the pilot group before the switch-on, not after</label>
+      <b>Governance</b>
+      <label><input type="checkbox" id="govPolicy"> An acceptable use policy is adopted: what may go into an assistant and what must never go in</label>
+      <label><input type="checkbox" id="govReview"> A human review rule is set: who reviews what, before it goes out</label>
+      <label><input type="checkbox" id="govLogging"> Logging and audit are on, so a wrong answer can be traced back to its source</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="planBtn">Plan my integration</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the score works</h3>
+    <ol>
+      <li><b>The version is the foundation.</b> Enterprise 12.0 is worth 30, 11.5 is 22, 11.4 is 18, 11.3 is 14, 11.2 is 10, 11.1 is 6, and 11.0 is 2. The only assistant that runs inside Enterprise needs 12.0.</li>
+      <li><b>The pattern carries the load.</b> Highly available is worth 10, a base deployment 8, and a single machine 4. Assistants add traffic, and a single machine has nowhere to put it.</li>
+      <li><b>Data is five checks at 5 points each.</b> The audit, the sensitive data, the residency decision, the current knowledge base, and the test dataset.</li>
+      <li><b>Admin is four checks at 5 points each.</b> A named owner for the opt-in, a recorded decision, a named pilot group, and booked training time.</li>
+      <li><b>Governance is three checks at 5 points each.</b> The acceptable use policy, the human review rule, and logging and audit.</li>
+      <li><b>Two caps keep the score honest.</b> Below 12.0 the verdict cannot rise above Switch on one assistant first, because Item details is not available yet. With no named admin owning the opt-in, the verdict cannot rise above Close the gaps first, because nobody can switch anything on.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Built from the verified assistant facts in Janaki Gattu's <a href="https://janakigattu.github.io/projects/ai-assistants-advisor/">AI Assistants in GIS Advisor</a> on this site (12 assistants; 3 generally available at no extra cost: Survey123, Business Analyst, Translation; the rest in beta or preview including Pro, Notebooks, and Arcade; Item details only in Enterprise 12.0; an administrator must opt in to AI features), from Esri's <a href="https://www.esri.com/arcgis-blog/products/arcgis-online/geoai/whats-new-in-ai-assistants-june-2026">What's new in AI assistants, June 2026</a>, and from her LinkedIn articles <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering</a> (24 Nov 2026) and the Agentic AI in Practice series. Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a> maps the path to 12.0, the <a href="https://janakigattu.github.io/projects/ai-readiness-assessment-agent/">AI Readiness Assessment</a> checks the team before anything is switched on, the <a href="https://janakigattu.github.io/projects/ai-acceptable-use-policy-builder/">AI Acceptable Use Policy Builder</a> writes the policy, and the <a href="https://janakigattu.github.io/projects/ai-assistant-human-in-the-loop-checker/">Human-in-the-Loop Checker</a> sets the review rule. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. Nothing you type is sent or stored.</p>
+  </div>
+</main>
+<footer>
+  <h2>The assistants are ready. Make the deployment ready first.</h2>
+  <p>Do not switch on twelve assistants in a deployment that cannot answer who owns the opt-in. Switch on one, prove it, and let the pilot group ask for the next. <b>Email Janaki</b> with your Enterprise version, the assistants your team wants, and the score, and she will tell you what to switch on first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistants%20in%20ArcGIS%20Enterprise%20for%20my%20team">Email Janaki about your assistants &rarr;</a>
+</footer>
+</div>
+<script>
+var versionScores = {"12.0": 30, "11.5": 22, "11.4": 18, "11.3": 14, "11.2": 10, "11.1": 6, "11.0": 2};
+var patternScores = {single: 4, base: 8, ha: 10};
+var patternNames = {single: "Single machine", base: "Base deployment", ha: "Highly available"};
+var assistantRows = [
+  {id: "wantSurvey123", name: "Survey123 AI Assistant", where: "ArcGIS Online", kind: "online", note: "Generally available, no extra cost"},
+  {id: "wantBusinessAnalyst", name: "Business Analyst AI Assistant", where: "ArcGIS Online", kind: "online", note: "Generally available, no extra cost"},
+  {id: "wantTranslation", name: "Translation AI Assistant", where: "ArcGIS Online", kind: "online", note: "Generally available, no extra cost"},
+  {id: "wantPro", name: "ArcGIS Pro AI Assistant", where: "ArcGIS Pro", kind: "pro", note: "Beta or preview"},
+  {id: "wantNotebooks", name: "ArcGIS Notebooks AI Assistant", where: "ArcGIS Notebooks", kind: "notebooks", note: "Beta or preview"},
+  {id: "wantArcade", name: "ArcGIS Arcade AI Assistant", where: "ArcGIS Arcade", kind: "arcade", note: "Beta or preview"},
+  {id: "wantItemDetails", name: "Item Details AI Assistant", where: "ArcGIS Enterprise 12.0", kind: "itemdetails", note: "The only assistant that runs in Enterprise"},
+  {id: "wantOtherFive", name: "The other five assistants", where: "Various", kind: "other", note: "Beta or preview, check Esri's current list"}
+];
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function readInputs(){
+  function wanted(id){ return document.getElementById(id).checked; }
+  return {
+    version: document.getElementById("version").value,
+    pattern: document.getElementById("pattern").value,
+    online: document.getElementById("online").value,
+    wanted: assistantRows.map(function(a){ return wanted(a.id); }),
+    data: [
+      document.getElementById("dataAudited").checked,
+      document.getElementById("dataSensitive").checked,
+      document.getElementById("dataResidency").checked,
+      document.getElementById("dataKb").checked,
+      document.getElementById("dataTest").checked
+    ],
+    admin: [
+      document.getElementById("adminOwner").checked,
+      document.getElementById("adminDecision").checked,
+      document.getElementById("adminPilot").checked,
+      document.getElementById("adminTraining").checked
+    ],
+    gov: [
+      document.getElementById("govPolicy").checked,
+      document.getElementById("govReview").checked,
+      document.getElementById("govLogging").checked
+    ]
+  };
+}
+function availability(kind, inp){
+  if (kind === "online") {
+    return inp.online === "yes" ? {text: "Available now", cls: "ok"} : {text: "Needs ArcGIS Online", cls: "warn"};
+  }
+  if (kind === "itemdetails") {
+    return inp.version === "12.0" ? {text: "Available now", cls: "ok"} : {text: "Needs Enterprise 12.0", cls: "warn"};
+  }
+  if (kind === "pro") { return {text: "Available in Pro (beta or preview)", cls: "warn"}; }
+  if (kind === "notebooks") { return {text: "Available in Notebooks (beta or preview)", cls: "warn"}; }
+  if (kind === "arcade") { return {text: "Available in Arcade (beta or preview)", cls: "warn"}; }
+  return {text: "Check Esri's current list", cls: "warn"};
+}
+function compute(inp){
+  var versionScore = versionScores[inp.version] || 0;
+  var patternScore = patternScores[inp.pattern] || 0;
+  var dataDone = 0;
+  inp.data.forEach(function(c){ if (c) { dataDone += 1; } });
+  var dataScore = dataDone * 5;
+  var adminDone = 0;
+  inp.admin.forEach(function(c){ if (c) { adminDone += 1; } });
+  var adminScore = adminDone * 5;
+  var govDone = 0;
+  inp.gov.forEach(function(c){ if (c) { govDone += 1; } });
+  var govScore = govDone * 5;
+  var score = versionScore + patternScore + dataScore + adminScore + govScore;
+  var wantedCount = 0;
+  inp.wanted.forEach(function(w){ if (w) { wantedCount += 1; } });
+  var ranks = {"Not ready yet": 0, "Close the gaps first": 1, "Switch on one assistant first": 2, "Ready to switch the assistants on": 3};
+  var verdict = score >= 75 ? "Ready to switch the assistants on" : (score >= 50 ? "Switch on one assistant first" : (score >= 25 ? "Close the gaps first" : "Not ready yet"));
+  var cappedNotes = [];
+  if (inp.version !== "12.0" && ranks[verdict] > 2) {
+    verdict = "Switch on one assistant first";
+    cappedNotes.push("Item details, the only assistant that runs inside Enterprise, needs 12.0. That caps the verdict at Switch on one assistant first, whatever the score says.");
+  }
+  if (!inp.admin[0] && ranks[verdict] > 1) {
+    verdict = "Close the gaps first";
+    cappedNotes.push("No named admin owns the AI opt-in. That caps the verdict at Close the gaps first, whatever the score says.");
+  }
+  var capped = cappedNotes.join(" ");
+  var gaps = [];
+  if (inp.version !== "12.0") {
+    gaps.push({days: 5, text: "Plan the upgrade to Enterprise 12.0. Item details, the only assistant that runs inside Enterprise, needs 12.0, and the upgrade planner on this site maps the path."});
+  }
+  var dataTexts = [
+    "Audit the content the assistants will reach: owners, sharing, and age. An assistant that answers from content nobody owns will answer from content nobody checked.",
+    "Identify the sensitive data, and write down which of it the assistants must never see.",
+    "Write the decision about what may leave the deployment down, and get it signed off. An assumed decision is the one that leaks.",
+    "Bring the knowledge base current. An assistant that answers from a three year old document gives three year old answers.",
+    "Build a test dataset, so the first answer can be checked before the first real one goes out."
+  ];
+  inp.data.forEach(function(c, i){ if (!c) { gaps.push({days: 1, text: dataTexts[i]}); } });
+  var adminTexts = [
+    "Name the admin who owns the AI opt-in for the organisation. Without an owner, nobody can switch anything on.",
+    "Make the opt-in decision and record it: which assistants, for whom, from when.",
+    "Name a pilot group, small enough to watch and big enough to learn from.",
+    "Book training time for the pilot group before the switch-on, not after."
+  ];
+  inp.admin.forEach(function(c, i){ if (!c) { gaps.push({days: 1, text: adminTexts[i]}); } });
+  var govTexts = [
+    "Adopt an acceptable use policy before the first assistant is switched on: what may go into an assistant and what must never go in.",
+    "Set the human review rule: who reviews what, before it goes out.",
+    "Switch logging and audit on, so a wrong answer can be traced back to its source."
+  ];
+  inp.gov.forEach(function(c, i){ if (!c) { gaps.push({days: 1, text: govTexts[i]}); } });
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = Math.round(effort * 2) / 2;
+  var shares = [0.4, 0.25, 0.2, 0.15];
+  var phaseNames = ["Upgrade the deployment and name the owner", "Sort the data and the residency decision", "Switch on one assistant and set the review rule", "Train the pilot group and prove it, then switch on the next"];
+  var phases = shares.map(function(s, i){
+    return {name: phaseNames[i], days: Math.round(effort * s * 2) / 2};
+  });
+  var phaseSum = 0;
+  phases.forEach(function(p){ phaseSum += p.days; });
+  if (effort > 0 && phaseSum !== effort) {
+    var biggest = 0;
+    phases.forEach(function(p, i){ if (p.days > phases[biggest].days) { biggest = i; } });
+    phases[biggest].days = Math.round((phases[biggest].days + (effort - phaseSum)) * 2) / 2;
+  }
+  var table = assistantRows.map(function(a, i){
+    var av = availability(a.kind, inp);
+    return {name: a.name, where: a.where, note: a.note, status: av.text, cls: av.cls, wanted: inp.wanted[i]};
+  });
+  return {
+    score: score, verdict: verdict, capped: capped,
+    versionScore: versionScore, patternScore: patternScore,
+    dataScore: dataScore, adminScore: adminScore, govScore: govScore,
+    dataDone: dataDone, adminDone: adminDone, govDone: govDone,
+    wantedCount: wantedCount, gaps: gaps, effort: effort, phases: phases, table: table
+  };
+}
+function render(){
+  var inp = readInputs();
+  var r = compute(inp);
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? "amber" : "red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  html += "<p><b>Enterprise " + esc(inp.version) + ", " + esc(patternNames[inp.pattern]) + ", " + r.wantedCount + " of 8 assistant groups wanted.</b> Version " + r.versionScore + " of 30, pattern " + r.patternScore + " of 10, data " + r.dataScore + " of 25, admin " + r.adminScore + " of 20, governance " + r.govScore + " of 15.</p>";
+  if (r.capped) { html += "<p><b>" + esc(r.capped) + "</b></p>"; }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Which assistants are available at your version</h3>";
+  html += "<table><tr><th>Assistant</th><th>Where it runs</th><th>Availability</th></tr>";
+  r.table.forEach(function(row){
+    html += "<tr><td><b>" + esc(row.name) + "</b><br>" + esc(row.note) + (row.wanted ? "<br><span class=\"pill ok\">You want this one</span>" : "") + "</td><td>" + esc(row.where) + "</td><td><span class=\"pill " + row.cls + "\">" + esc(row.status) + "</span></td></tr>";
+  });
+  html += "</table>";
+  html += "<p>Three are generally available at no extra cost: Survey123, Business Analyst, and Translation. The rest are in beta or preview. Item details is the only one that runs in Enterprise, and only in 12.0.</p>";
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Gaps to close (" + r.gaps.length + ", " + r.effort + " person-days)</h3>";
+  if (r.gaps.length === 0) {
+    html += "<p><b>No gaps to close.</b> The deployment is on 12.0, the data is audited, the opt-in has an owner, and the governance is in place. Switch the first assistant on with the pilot group.</p>";
+  } else {
+    html += "<ol>";
+    r.gaps.forEach(function(g){
+      html += "<li><b>" + esc(g.text) + "</b> (" + g.days + " day" + (g.days === 1 ? "" : "s") + ")</li>";
+    });
+    html += "</ol>";
+  }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Integration plan (" + r.effort + " person-days, " + (r.effort / 5).toFixed(1) + " weeks for one person, " + (r.effort / 10).toFixed(1) + " for a team of two)</h3><ol>";
+  r.phases.forEach(function(p){
+    html += "<li><b>" + esc(p.name) + ":</b> " + p.days + " days</li>";
+  });
+  html += "</ol></div>";
+  html += "<div class=\"panel\"><h3>Checklist: switch the first assistant on</h3><ol>";
+  var checks = [
+    "The Enterprise version is 12.0, or the upgrade to 12.0 is planned and dated.",
+    "The deployment pattern matches the load the assistants will add.",
+    "ArcGIS Online access is confirmed for the assistants that run there.",
+    "Every assistant the team wants is named, with where it runs.",
+    "The content the assistants will reach has been audited.",
+    "Sensitive data is identified, and the decision about what may leave the deployment is written down.",
+    "One named admin owns the opt-in, and the decision is recorded.",
+    "The acceptable use policy is adopted before the first assistant is switched on.",
+    "The human review rule is set: who reviews what, before it goes out.",
+    "Logging is on, and the pilot group knows how to report a wrong answer."
+  ];
+  checks.forEach(function(c){ html += "<li>" + esc(c) + "</li>"; });
+  html += "</ol></div>";
+  var results = document.getElementById("results");
+  results.innerHTML = html;
+  results.style.display = "block";
+}
+var presets = {
+  ready: {
+    version: "12.0", pattern: "ha", online: "yes",
+    wantSurvey123: true, wantBusinessAnalyst: true, wantTranslation: true,
+    wantPro: true, wantNotebooks: true, wantArcade: true, wantItemDetails: true, wantOtherFive: true,
+    dataAudited: true, dataSensitive: true, dataResidency: true, dataKb: true, dataTest: true,
+    adminOwner: true, adminDecision: true, adminPilot: true, adminTraining: true,
+    govPolicy: true, govReview: true, govLogging: true
+  },
+  department: {
+    version: "11.5", pattern: "base", online: "yes",
+    wantSurvey123: true, wantBusinessAnalyst: false, wantTranslation: true,
+    wantPro: false, wantNotebooks: false, wantArcade: false, wantItemDetails: true, wantOtherFive: false,
+    dataAudited: true, dataSensitive: true, dataResidency: false, dataKb: true, dataTest: false,
+    adminOwner: true, adminDecision: false, adminPilot: true, adminTraining: false,
+    govPolicy: true, govReview: false, govLogging: false
+  },
+  scratch: {
+    version: "11.1", pattern: "single", online: "no",
+    wantSurvey123: false, wantBusinessAnalyst: false, wantTranslation: false,
+    wantPro: false, wantNotebooks: false, wantArcade: false, wantItemDetails: false, wantOtherFive: false,
+    dataAudited: false, dataSensitive: false, dataResidency: false, dataKb: false, dataTest: false,
+    adminOwner: false, adminDecision: false, adminPilot: false, adminTraining: false,
+    govPolicy: false, govReview: false, govLogging: false
+  }
+};
+function applyPreset(key){
+  var p = presets[key];
+  if (!p) { return; }
+  Object.keys(p).forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    if (el.type === "checkbox") { el.checked = p[id]; }
+    else { el.value = p[id]; }
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    if (b.dataset && b.dataset.preset) { b.classList.toggle("active", b.dataset.preset === key); }
+  });
+  render();
+}
+function clearAll(){
+  document.getElementById("version").value = "11.0";
+  document.getElementById("pattern").value = "single";
+  document.getElementById("online").value = "no";
+  ["wantSurvey123", "wantBusinessAnalyst", "wantTranslation", "wantPro", "wantNotebooks", "wantArcade", "wantItemDetails", "wantOtherFive"].forEach(function(id){
+    document.getElementById(id).checked = false;
+  });
+  ["dataAudited", "dataSensitive", "dataResidency", "dataKb", "dataTest", "adminOwner", "adminDecision", "adminPilot", "adminTraining", "govPolicy", "govReview", "govLogging"].forEach(function(id){
+    document.getElementById(id).checked = false;
+  });
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  render();
+}
+document.querySelectorAll(".preset").forEach(function(b){
+  if (b.dataset && b.dataset.preset) {
+    b.addEventListener("click", function(){ applyPreset(b.dataset.preset); });
+  }
+});
+var clearBtn = document.getElementById("clearAll");
+if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+var planBtn = document.getElementById("planBtn");
+if (planBtn) { planBtn.addEventListener("click", render); }
+var printBtn = document.getElementById("printBtn");
+if (printBtn) { printBtn.addEventListener("click", function(){ window.print(); }); }
+applyPreset("ready");
+</script>
+</body>
+</html>
