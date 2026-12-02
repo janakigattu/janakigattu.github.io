@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Cloud Deployment Planner: which cloud, which pattern, which services, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Cloud Deployment Planner by Janaki Gattu. Say which cloud you are on, how you want to run Enterprise there, and what is already in place, and get a cloud deployment readiness score, the reference architecture for your combination, the managed services to use, and the plan to land it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise Cloud Deployment Planner</h1>
+  <p class="lede">Moving Enterprise to the cloud is not a lift and shift. It is a deployment choice, a database choice, and a cost choice, and they are all made before the first template runs. Say which cloud you are on, how you want to run Enterprise there, and what is already in place, and get a cloud deployment readiness score, the reference architecture for your combination, the managed services to use, and the plan to land it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your cloud deployment</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the reference architecture, the score, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">AWS HA, ready</button>
+    <button class="preset" data-preset="department">Azure department, halfway</button>
+    <button class="preset" data-preset="scratch">Google, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The cloud and the deployment</h2>
+  <p class="secnote">The cloud decides which Esri tooling exists. AWS and Azure have it. Google Cloud has it only for Kubernetes. The approach decides the tooling: templates and a wizard for virtual machines, a cluster and an annual subscription for Kubernetes.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="provider">Cloud provider <small>Where the deployment will run.</small></label>
+      <select id="provider">
+        <option value="aws">Amazon Web Services (AWS)</option>
+        <option value="azure">Microsoft Azure</option>
+        <option value="google">Google Cloud</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="approach">Deployment approach <small>Virtual machines, or Kubernetes.</small></label>
+      <select id="approach">
+        <option value="classic">Classic: Windows or Linux VMs</option>
+        <option value="kubernetes">Kubernetes: EKS, AKS, or GKE</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="pattern">Deployment pattern <small>Ignored for Kubernetes: Kubernetes is highly available by design.</small></label>
+      <select id="pattern">
+        <option value="single">Single machine</option>
+        <option value="base">Base deployment</option>
+        <option value="ha">Highly available</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="availability">Availability the team needs <small>What the service must survive.</small></label>
+      <select id="availability">
+        <option value="business">Business hours only</option>
+        <option value="extended">Extended hours</option>
+        <option value="247">24/7, no downtime</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="version">ArcGIS Enterprise version <small>The version the deployment will run.</small></label>
+      <select id="version">
+        <option value="12.0">12.0</option>
+        <option value="11.5">11.5</option>
+        <option value="11.4">11.4</option>
+        <option value="11.3">11.3</option>
+        <option value="11.2">11.2</option>
+        <option value="11.1">11.1</option>
+        <option value="11.0">11.0</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="footprint">Where you start from <small>Greenfield, or an on-premises deployment to move.</small></label>
+      <select id="footprint">
+        <option value="greenfield">Greenfield, no Enterprise to move</option>
+        <option value="onprem">Moving an on-premises Enterprise deployment</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="database">Enterprise geodatabase <small>Managed database service, or a database on a VM you run yourself.</small></label>
+      <select id="database">
+        <option value="managed">Managed database service (RDS, Aurora, Azure Database for PostgreSQL, Cloud SQL)</option>
+        <option value="self">Self-managed database on a VM</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="objectStore">Object store <small>Where the object store, tiles, and caches live.</small></label>
+      <select id="objectStore">
+        <option value="cloud">Cloud object store (S3, Azure Blob, Cloud Storage)</option>
+        <option value="fileserver">File server</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>What is already in place</h2>
+  <p class="secnote">Ten checks in three groups. Each one is worth 3 points. The licence and the deployment skills also cap the verdict: without licence files there is nothing to deploy, and without the skills for the chosen approach the deployment stalls at the first template.</p>
+  <div class="field checks">
+    <b>Foundations</b>
+    <label><input type="checkbox" id="checkLicence"> Licence files for the chosen version: Portal and Server, same version</label>
+    <label><input type="checkbox" id="checkSsl"> CA-signed SSL certificate ready, with the password</label>
+    <label><input type="checkbox" id="checkNetwork"> VPC or VNet, subnets, and load balancer planned</label>
+    <label><input type="checkbox" id="checkIdentity"> Identity provider decided: SAML, OpenID Connect, or built-in</label>
+    <b>Data</b>
+    <label><input type="checkbox" id="checkDbChoice"> Managed database chosen, or the self-managed decision written down with the reason</label>
+    <label><input type="checkbox" id="checkMigration"> Data migration path decided: geodatabase to the managed service, tiles and caches to the object store</label>
+    <label><input type="checkbox" id="checkObjectChoice"> Object store choice made, with the cost written down</label>
+    <b>Operations</b>
+    <label><input type="checkbox" id="checkBackup"> Backup and DR plan for the cloud: WebGISDR schedule, restore tested</label>
+    <label><input type="checkbox" id="checkCost"> Cost ceiling and tagging set, so the first bill is not a surprise</label>
+    <label><input type="checkbox" id="checkSkills"> Team has the deployment skills for the chosen approach: CloudFormation or ARM for classic, Kubernetes for a Kubernetes deployment</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="planBtn">Plan my cloud deployment</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a cloud deployment is built</h3>
+    <ol>
+      <li><b>Build the landing zone first.</b> VPC or VNet, subnets, load balancer, and accounts come before any ArcGIS software is installed.</li>
+      <li><b>Deploy with the templates, not by hand.</b> On AWS that is Esri CloudFormation templates. On Azure that is Cloud Builder for Microsoft Azure, which exports an ARM template for the next deployment. On Kubernetes that is the deployment script for EKS, AKS, or GKE.</li>
+      <li><b>Put the geodatabase on a managed service.</b> Amazon RDS for PostgreSQL, Aurora PostgreSQL, Azure Database for PostgreSQL, or Google Cloud SQL for PostgreSQL. Only PostGIS spatial types work in a database service, and the geodatabase is created with the Enable Enterprise Geodatabase tool.</li>
+      <li><b>Put the object store on the cloud object store.</b> S3, Azure Blob, or Cloud Storage. On 11.5 the highly available CloudFormation template always creates an S3 bucket for the object store.</li>
+      <li><b>Prove the restore before the cutover.</b> A WebGISDR backup that has never been restored is a hope, not a plan.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Built from Esri's published documentation: <a href="https://enterprise.arcgis.com/en/server/11.0/cloud/amazon/aws-cloud-formation-and-arcgis-server.htm">AWS CloudFormation and ArcGIS</a>, the <a href="https://enterprise.arcgis.com/en/server/11.5/cloud/amazon/cf-enterprise-ha.htm">highly available CloudFormation template</a> (11.5 always creates an S3 object store), <a href="https://www.esri.com/arcgis-blog/products/arcgis-enterprise/administration/arcgis-enterprise-in-the-cloud-deployment-automation-tools-and-best-practices">deployment automation tools and best practices</a> (Cloud Builder for Azure, Cloud Builder CLI for AWS, Chef cookbooks), <a href="https://enterprise.arcgis.com/en/server/10.8/cloud/azure/automate-your-arcgis-enterprise-deployments.htm">automating Azure deployments</a> (ARM template export), the <a href="https://enterprise-k8s.arcgis.com/en/11.0/deploy/system-requirements.htm">ArcGIS Enterprise on Kubernetes system requirements</a> (EKS, AKS, GKE, OpenShift), and the <a href="https://enterprise.arcgis.com/en/system-requirements/12.0/windows/databases-in-the-cloud.htm">requirements for databases in the cloud</a> (managed services, PostGIS only). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">ArcGIS Enterprise Sizing Estimator</a> sizes the machines, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-kubernetes-deployment-planner/">Kubernetes Deployment Planner</a> plans the cluster, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-high-availability-planner/">High Availability Planner</a> plans the pattern, the <a href="https://janakigattu.github.io/projects/webgisdr-backup-recovery-planner/">WebGISDR Backup and Recovery Planner</a> plans the restore, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-tco-estimator/">TCO Estimator</a> prices the whole thing, and the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">Upgrade Planner</a> maps the path to 12.0. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. Nothing you type is sent or stored.</p>
+  </div>
+</main>
+<footer>
+  <h2>The cloud does not remove the architecture work. It moves it into the template.</h2>
+  <p>Pick the cloud, the pattern, and the managed services before the first template runs, and the deployment is a repeatable build. Pick them after, and it is a rebuild. <b>Email Janaki</b> with your cloud, your pattern, and your score, and she will tell you which combination fits your team.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Enterprise%20in%20the%20cloud%20for%20my%20team">Email Janaki about your cloud deployment &rarr;</a>
+</footer>
+</div>
+<script>
+var providerNames = {aws: "Amazon Web Services (AWS)", azure: "Microsoft Azure", google: "Google Cloud"};
+var approachNames = {classic: "Classic VMs", kubernetes: "Kubernetes"};
+var patternNames = {single: "Single machine", base: "Base deployment", ha: "Highly available"};
+var availabilityNames = {business: "Business hours only", extended: "Extended hours", "247": "24/7, no downtime"};
+var checkIds = ["checkLicence", "checkSsl", "checkNetwork", "checkIdentity", "checkDbChoice", "checkMigration", "checkObjectChoice", "checkBackup", "checkCost", "checkSkills"];
+var checkFixes = [
+  "Get the licence files for the chosen version: Portal and Server, same version. Without them there is nothing to deploy.",
+  "Get a CA-signed SSL certificate ready, with the password. A self-signed certificate is fine for a test, not for a production deployment.",
+  "Plan the VPC or VNet, the subnets, and the load balancer. The templates expect them to exist before they run.",
+  "Decide the identity provider: SAML, OpenID Connect, or built-in. The choice shapes the whole deployment.",
+  "Choose the managed database, or write the self-managed decision down with the reason, so it can be revisited.",
+  "Write the data migration path down: geodatabase to the managed service, tiles and caches to the object store.",
+  "Make the object store choice, and write the cost down. The object store is where the bill grows quietly.",
+  "Write the backup and DR plan for the cloud, and test a restore. A WebGISDR backup that has never been restored is a hope, not a plan.",
+  "Set the cost ceiling and the tagging, so the first bill is not a surprise.",
+  "Build the deployment skills for the chosen approach: CloudFormation or ARM for classic, Kubernetes for a Kubernetes deployment. Esri says Kubernetes is for teams familiar with running containerised applications."
+];
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function readInputs(){
+  var checks = checkIds.map(function(id){ return document.getElementById(id).checked; });
+  return {
+    provider: document.getElementById("provider").value,
+    approach: document.getElementById("approach").value,
+    pattern: document.getElementById("pattern").value,
+    availability: document.getElementById("availability").value,
+    version: document.getElementById("version").value,
+    footprint: document.getElementById("footprint").value,
+    database: document.getElementById("database").value,
+    objectStore: document.getElementById("objectStore").value,
+    checks: checks
+  };
+}
+function cloudFit(provider, approach){
+  if (provider === "google") {
+    return approach === "kubernetes" ? 15 : 5;
+  }
+  return 25;
+}
+function patternFit(approach, pattern, availability){
+  var eff = approach === "kubernetes" ? "ha" : pattern;
+  if (eff === "single" && availability === "business") { return 20; }
+  if (eff === "base" && availability === "extended") { return 20; }
+  if (eff === "ha" && availability === "247") { return 20; }
+  return 0;
+}
+function archRow(provider, approach){
+  if (provider === "aws" && approach === "classic") {
+    return {tool: "Esri CloudFormation templates on EC2", detail: "arcgis-enterprise-allinone.template.json for a single machine, arcgis-enterprise-ha.template.json for HA. S3 bucket as the object store: the 11.5 HA template always creates one. Application Load Balancer in front."};
+  }
+  if (provider === "aws" && approach === "kubernetes") {
+    return {tool: "ArcGIS Enterprise on Kubernetes on Amazon EKS", detail: "Separate annual subscription licence. EBS CSI add-on for storage, Metrics Server in the kube-system namespace."};
+  }
+  if (provider === "azure" && approach === "classic") {
+    return {tool: "ArcGIS Enterprise Cloud Builder for Microsoft Azure", detail: "Windows desktop wizard. Exports an ARM template (azuredeploy.json) for repeatable deployments. Azure App Gateway in place of an IIS VM and Web Adaptors."};
+  }
+  if (provider === "azure" && approach === "kubernetes") {
+    return {tool: "ArcGIS Enterprise on Kubernetes on Azure Kubernetes Service (AKS)", detail: "Separate annual subscription licence. Azure Load Balancer provisioned from the deployment script."};
+  }
+  if (provider === "google" && approach === "kubernetes") {
+    return {tool: "ArcGIS Enterprise on Kubernetes on Google Kubernetes Engine (GKE)", detail: "Separate annual subscription licence. Google Cloud SQL for PostgreSQL for the enterprise geodatabase."};
+  }
+  return {tool: "No Esri deployment tooling for Google Cloud VMs", detail: "Chef cookbooks or PowerShell DSC install the software on Compute Engine VMs. Google Cloud SQL for PostgreSQL for the geodatabase. Expect a manual build."};
+}
+function managedRows(provider){
+  if (provider === "aws") {
+    return [
+      {service: "Database", use: "Amazon RDS for PostgreSQL or Aurora PostgreSQL", note: "PostGIS only. No ST_Geometry in a database service. Create the geodatabase with the Enable Enterprise Geodatabase tool."},
+      {service: "Object store", use: "Amazon S3", note: "The 11.5 HA CloudFormation template always creates an S3 bucket for the object store."},
+      {service: "Load balancer", use: "Application Load Balancer", note: "Create the VPC, subnets, and load balancer before the HA template runs."}
+    ];
+  }
+  if (provider === "azure") {
+    return [
+      {service: "Database", use: "Azure Database for PostgreSQL (Flexible Server) or Azure SQL Database", note: "PostGIS only. No ST_Geometry in a database service. Create the geodatabase with the Enable Enterprise Geodatabase tool."},
+      {service: "Object store", use: "Azure Blob Storage", note: "Cloud Builder can create the object store for you, or use one you already have."},
+      {service: "Load balancer", use: "Azure Application Gateway", note: "Cloud Builder uses App Gateway in place of an IIS VM and Web Adaptors."}
+    ];
+  }
+  return [
+    {service: "Database", use: "Google Cloud SQL for PostgreSQL", note: "PostGIS only. No ST_Geometry in a database service. Create the geodatabase with the Enable Enterprise Geodatabase tool."},
+    {service: "Object store", use: "Google Cloud Storage", note: "No Esri tooling wires the object store in for classic VMs. The wiring is manual."},
+    {service: "Load balancer", use: "Cloud Load Balancing", note: "Provision it with the VPC and subnets, before the ArcGIS software goes in."}
+  ];
+}
+function compute(inp){
+  var fit = cloudFit(inp.provider, inp.approach);
+  var pat = patternFit(inp.approach, inp.pattern, inp.availability);
+  var dataScore = (inp.database === "managed" ? 15 : 8) + (inp.objectStore === "cloud" ? 10 : 5);
+  var done = 0;
+  inp.checks.forEach(function(c){ if (c) { done += 1; } });
+  var checkScore = done * 3;
+  var score = fit + pat + dataScore + checkScore;
+  var ranks = {"Not ready yet": 0, "Close the gaps first": 1, "Deploy one pattern first": 2, "Ready to deploy in the cloud": 3};
+  var verdict = score >= 75 ? "Ready to deploy in the cloud" : (score >= 50 ? "Deploy one pattern first" : (score >= 25 ? "Close the gaps first" : "Not ready yet"));
+  var cappedNotes = [];
+  if (inp.approach === "kubernetes" && !inp.checks[9] && ranks[verdict] > 2) {
+    verdict = "Deploy one pattern first";
+    cappedNotes.push("The team does not have the Kubernetes skills yet. That caps the verdict at Deploy one pattern first, whatever the score says, because a Kubernetes deployment stalls at the first template without them.");
+  }
+  if (!inp.checks[0] && ranks[verdict] > 1) {
+    verdict = "Close the gaps first";
+    cappedNotes.push("No licence files for the chosen version. That caps the verdict at Close the gaps first, whatever the score says, because there is nothing to deploy.");
+  }
+  var capped = cappedNotes.join(" ");
+  var gaps = [];
+  if (inp.provider === "google" && inp.approach === "classic") {
+    gaps.push({days: 3, text: "Google Cloud has no Esri deployment tooling for classic VMs. Either move to Kubernetes on GKE, where the deployment is supported, or accept a manual Chef or DSC build on Compute Engine VMs."});
+  }
+  if (pat === 0) {
+    gaps.push({days: 2, text: "The pattern does not match the availability the team needs. A single machine cannot give 24/7, and Kubernetes for business hours only is more to run than the team needs."});
+  }
+  if (inp.database !== "managed") {
+    gaps.push({days: 3, text: "Move the enterprise geodatabase to a managed database service. A database on a VM you run yourself is a server to patch, back up, and fail over by hand."});
+  }
+  if (inp.objectStore !== "cloud") {
+    gaps.push({days: 2, text: "Move the object store to the cloud object store. A file server is a single point of failure the cloud already solves."});
+  }
+  inp.checks.forEach(function(c, i){ if (!c) { gaps.push({days: 1, text: checkFixes[i]}); } });
+  var gapDays = 0;
+  gaps.forEach(function(g){ gapDays += g.days; });
+  var effort = 5 + gapDays + (inp.footprint === "onprem" ? 3 : 0) + (inp.approach === "kubernetes" ? 2 : 0);
+  effort = Math.round(effort * 2) / 2;
+  var shares = [0.4, 0.25, 0.2, 0.15];
+  var phaseNames = ["Build the landing zone: network, load balancer, and accounts", "Deploy Enterprise with the templates, not by hand", "Move the data: geodatabase, tiles, and caches", "Prove it: backup, restore, and the cutover runbook"];
+  var phases = shares.map(function(s, i){
+    return {name: phaseNames[i], days: Math.round(effort * s * 2) / 2};
+  });
+  var phaseSum = 0;
+  phases.forEach(function(p){ phaseSum += p.days; });
+  if (effort > 0 && phaseSum !== effort) {
+    var biggest = 0;
+    phases.forEach(function(p, i){ if (p.days > phases[biggest].days) { biggest = i; } });
+    phases[biggest].days = Math.round((phases[biggest].days + (effort - phaseSum)) * 2) / 2;
+  }
+  return {
+    score: score, verdict: verdict, capped: capped,
+    fit: fit, pat: pat, dataScore: dataScore, checkScore: checkScore, done: done,
+    gaps: gaps, effort: effort, phases: phases,
+    arch: archRow(inp.provider, inp.approach),
+    managed: managedRows(inp.provider)
+  };
+}
+function render(){
+  var inp = readInputs();
+  var r = compute(inp);
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? "amber" : "red");
+  var effPattern = inp.approach === "kubernetes" ? "ha" : inp.pattern;
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  html += "<p><b>" + esc(providerNames[inp.provider]) + ", " + esc(approachNames[inp.approach]) + ", " + esc(patternNames[effPattern]) + ", Enterprise " + esc(inp.version) + ", " + esc(availabilityNames[inp.availability]) + ".</b> Cloud fit " + r.fit + " of 25, pattern " + r.pat + " of 20, data " + r.dataScore + " of 25, readiness " + r.checkScore + " of 30 (" + r.done + " of 10 checks).</p>";
+  if (r.capped) { html += "<p><b>" + esc(r.capped) + "</b></p>"; }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Reference architecture for your combination</h3>";
+  html += "<table><tr><th>What</th><th>How</th></tr>";
+  html += "<tr><td><b>Deployment tooling</b></td><td><b>" + esc(r.arch.tool) + "</b><br>" + esc(r.arch.detail) + "</td></tr>";
+  html += "<tr><td><b>Pattern</b></td><td>" + esc(patternNames[effPattern]) + (inp.approach === "kubernetes" ? " (Kubernetes is highly available by design)" : "") + "</td></tr>";
+  html += "<tr><td><b>Starting point</b></td><td>" + (inp.footprint === "onprem" ? "Moving an on-premises deployment: plan the data move and the cutover, not just the build." : "Greenfield: no data to move, no cutover to plan.") + "</td></tr>";
+  html += "</table></div>";
+  html += "<div class=\"panel\"><h3>Managed services to use</h3>";
+  html += "<table><tr><th>Service</th><th>Use this</th><th>Note</th></tr>";
+  r.managed.forEach(function(row){
+    html += "<tr><td><b>" + esc(row.service) + "</b></td><td>" + esc(row.use) + "</td><td>" + esc(row.note) + "</td></tr>";
+  });
+  html += "</table>";
+  html += "<p>Only PostGIS spatial types work in a managed database service. ST_Geometry cannot be loaded into one.</p>";
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Gaps to close (" + r.gaps.length + ", " + r.effort + " person-days)</h3>";
+  if (r.gaps.length === 0) {
+    html += "<p><b>No gaps to close.</b> The cloud, the pattern, the managed services, and the readiness checks are all in place. Build the landing zone and run the first template.</p>";
+  } else {
+    html += "<ol>";
+    r.gaps.forEach(function(g){
+      html += "<li><b>" + esc(g.text) + "</b> (" + g.days + " day" + (g.days === 1 ? "" : "s") + ")</li>";
+    });
+    html += "</ol>";
+  }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Cloud deployment plan (" + r.effort + " person-days, " + (r.effort / 5).toFixed(1) + " weeks for one person, " + (r.effort / 10).toFixed(1) + " for a team of two)</h3><ol>";
+  r.phases.forEach(function(p){
+    html += "<li><b>" + esc(p.name) + ":</b> " + p.days + " days</li>";
+  });
+  html += "</ol></div>";
+  html += "<div class=\"panel\"><h3>Checklist: land the deployment</h3><ol>";
+  var checks = [
+    "Licence files for the version: Portal and Server, same version.",
+    "CA-signed SSL certificate ready, with the password.",
+    "VPC or VNet, subnets, and load balancer in place before the templates run.",
+    "Identity provider decided: SAML, OpenID Connect, or built-in.",
+    "Managed database chosen, and the geodatabase created with the Enable Enterprise Geodatabase tool.",
+    "Object store chosen, and the cost written down.",
+    "Data migration path written down: geodatabase, tiles, and caches.",
+    "WebGISDR backup scheduled and a restore tested in the cloud.",
+    "Cost ceiling and tagging set, so the first bill is not a surprise.",
+    "Cutover runbook written, with a rollback step if the cutover fails."
+  ];
+  checks.forEach(function(c){ html += "<li>" + esc(c) + "</li>"; });
+  html += "</ol></div>";
+  var results = document.getElementById("results");
+  results.innerHTML = html;
+  results.style.display = "block";
+}
+var presets = {
+  ready: {
+    provider: "aws", approach: "classic", pattern: "ha", availability: "247",
+    version: "12.0", footprint: "onprem", database: "managed", objectStore: "cloud",
+    checkLicence: true, checkSsl: true, checkNetwork: true, checkIdentity: true,
+    checkDbChoice: true, checkMigration: true, checkObjectChoice: true,
+    checkBackup: true, checkCost: true, checkSkills: true
+  },
+  department: {
+    provider: "azure", approach: "classic", pattern: "base", availability: "247",
+    version: "11.5", footprint: "onprem", database: "self", objectStore: "fileserver",
+    checkLicence: true, checkSsl: true, checkNetwork: true, checkIdentity: true,
+    checkDbChoice: false, checkMigration: false, checkObjectChoice: false,
+    checkBackup: false, checkCost: true, checkSkills: false
+  },
+  scratch: {
+    provider: "google", approach: "classic", pattern: "single", availability: "247",
+    version: "11.1", footprint: "onprem", database: "self", objectStore: "fileserver",
+    checkLicence: false, checkSsl: false, checkNetwork: false, checkIdentity: false,
+    checkDbChoice: false, checkMigration: false, checkObjectChoice: false,
+    checkBackup: false, checkCost: false, checkSkills: false
+  }
+};
+function applyPreset(key){
+  var p = presets[key];
+  if (!p) { return; }
+  Object.keys(p).forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    if (el.type === "checkbox") { el.checked = p[id]; }
+    else { el.value = p[id]; }
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    if (b.dataset && b.dataset.preset) { b.classList.toggle("active", b.dataset.preset === key); }
+  });
+  render();
+}
+function clearAll(){
+  document.getElementById("provider").value = "aws";
+  document.getElementById("approach").value = "classic";
+  document.getElementById("pattern").value = "single";
+  document.getElementById("availability").value = "business";
+  document.getElementById("version").value = "11.0";
+  document.getElementById("footprint").value = "greenfield";
+  document.getElementById("database").value = "self";
+  document.getElementById("objectStore").value = "fileserver";
+  checkIds.forEach(function(id){
+    document.getElementById(id).checked = false;
+  });
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  render();
+}
+document.querySelectorAll(".preset").forEach(function(b){
+  if (b.dataset && b.dataset.preset) {
+    b.addEventListener("click", function(){ applyPreset(b.dataset.preset); });
+  }
+});
+var clearBtn = document.getElementById("clearAll");
+if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+var planBtn = document.getElementById("planBtn");
+if (planBtn) { planBtn.addEventListener("click", render); }
+var printBtn = document.getElementById("printBtn");
+if (printBtn) { printBtn.addEventListener("click", function(){ window.print(); }); }
+applyPreset("ready");
+</script>
+</body>
+</html>
