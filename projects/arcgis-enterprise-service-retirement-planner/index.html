@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Service Retirement Planner: retire a service without breaking a map, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Service Retirement Planner by Janaki Gattu. Say what the service is, who uses it, and what depends on it, and get a retirement readiness score, the blast radius, and the plan to delete it safely. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  table{width:100%;border-collapse:collapse;margin:8px 0 4px}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;font-size:.95rem}
+  th{color:var(--text);background:var(--bg2)}
+  td{color:var(--muted)}
+  td b{color:#d4d4d4}
+  td input[type=number]{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-family:inherit;font-size:.95rem;color-scheme:dark}
+  td select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-family:inherit;font-size:.95rem}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+  .field label{display:block;font-weight:700;margin-bottom:4px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field select,.field input[type=number]{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:.95rem;margin-top:8px;color-scheme:dark}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel ol{margin-left:18px}
+  .panel ol li{margin:0 0 10px 0}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted)}
+  footer p{margin-bottom:10px}
+  @media(max-width:640px){table,thead,tbody,th,td,tr{display:block}thead{display:none}td{border:0;border-bottom:1px solid var(--line)}}
+  @media print{.presets,.btns,.back{display:none}body{background:#fff;color:#000}.scorecard,.panel,.field{background:#fff;border-color:#999}.lede,.secnote,.panel p,.panel li,td{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu, Enterprise GIS Consultant</a>
+  <p class="eyebrow">GIS &middot; ArcGIS Enterprise</p>
+  <h1>ArcGIS Enterprise Service Retirement Planner</h1>
+  <p class="lede">Every deployment has a service nobody dares to delete. It sits there for years, and the day somebody finally deletes it, a dashboard goes blank. Say what the service is, who uses it, and what depends on it, and get a retirement readiness score, the blast radius, and the plan to delete it safely.</p>
+  <div class="honest"><b>What this is:</b> a working planner that runs entirely in your browser. Nothing you type is sent anywhere or stored anywhere. The service facts come from Esri documentation, linked below. Scoring weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers.</div>
+</header>
+<main>
+  <h2>Try a sample service, or enter your own</h2>
+  <p class="secnote">Three samples, each a real shape of service retirement. Pick one, then change any answer to match your own.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="county">County, old parcels service, unused two years</button>
+    <button class="preset" type="button" data-preset="city">City, roads service, still used every week</button>
+    <button class="preset" type="button" data-preset="dept">Department, hosted layer nobody can place</button>
+  </div>
+
+  <h2>Step 1. The service</h2>
+  <p class="secnote">Four answers set the shape of the retirement. The score comes from these answers and the checklist in step 3.</p>
+  <div class="field">
+    <label for="serviceType">What kind of service is it?<small>The kind decides what deleting it destroys. A hosted feature layer holds the data itself.</small></label>
+    <select id="serviceType">
+      <option value="map">Map service, from a federated server</option>
+      <option value="feature">Feature service, from a federated server</option>
+      <option value="hosted">Hosted feature layer, the data lives in the Data Store</option>
+      <option value="cached">Cached or tile service, with tiles on disk</option>
+      <option value="gp">Geoprocessing service, run by jobs or notebooks</option>
+      <option value="image">Image service, imagery or elevation</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="lastUse">When was it last used?<small>From the server logs or the Portal usage report, not from memory.</small></label>
+    <select id="lastUse">
+      <option value="unknown">Nobody knows</option>
+      <option value="recent">In the last 30 days</option>
+      <option value="month">30 to 90 days ago</option>
+      <option value="old">Over 90 days ago</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="replacement">Is there a replacement service?<small>A replacement only counts if somebody has tested it against the real work.</small></label>
+    <select id="replacement">
+      <option value="none">No replacement</option>
+      <option value="progress">Being built, not ready</option>
+      <option value="untested">Published, but not tested</option>
+      <option value="tested">Published and tested by the people who use it</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="ownerKnown">Is there a named owner for this service?<small>The person who can say what it is for, and who to tell before it goes.</small></label>
+    <select id="ownerKnown">
+      <option value="no">No, nobody owns it</option>
+      <option value="yes">Yes, one person owns it</option>
+    </select>
+  </div>
+
+  <h2>Step 2. What depends on it</h2>
+  <p class="secnote">Count what breaks if this service disappears tomorrow. Leave a count at zero if there is nothing of that kind. The counts size the blast radius, not the score.</p>
+  <div class="field">
+    <label for="webMaps">Web maps that draw from this service<small>Count the maps, not the layers inside them.</small></label>
+    <input type="number" id="webMaps" min="0" step="1" placeholder="e.g. 3">
+  </div>
+  <div class="field">
+    <label for="appsCount">Apps, Dashboards, and Experience Builder apps that use it<small>Every app that would show a blank panel or an error.</small></label>
+    <input type="number" id="appsCount" min="0" step="1" placeholder="e.g. 4">
+  </div>
+  <div class="field">
+    <label for="dependentLayers">Dependent views and tile layers published from it<small>Hosted feature layer views, and tile or map image layers published from this layer. Portal will not let you delete the primary layer while these exist.</small></label>
+    <input type="number" id="dependentLayers" min="0" step="1" placeholder="e.g. 2">
+  </div>
+  <div class="field">
+    <label for="externalCount">External consumers: other agencies, public embeds, partner apps<small>People outside your organisation who call this service.</small></label>
+    <input type="number" id="externalCount" min="0" step="1" placeholder="e.g. 1">
+  </div>
+  <div class="field">
+    <label for="dailyRequests">Requests a day, roughly<small>From the server statistics. This is how many calls would fail on the day it is deleted.</small></label>
+    <input type="number" id="dailyRequests" min="0" step="1" placeholder="e.g. 1200">
+  </div>
+
+  <h2>Step 3. Ten retirement readiness checks</h2>
+  <p class="secnote">Tick what is true today. Each check carries the points shown, and each miss becomes a gap with a fix and an effort.</p>
+  <div class="field checks">
+    <label><input type="checkbox" id="checkDeps"> Every dependent web map, app, and Dashboard is listed by name (12 points). A dependency you have not listed is the one that breaks in production.</label>
+    <label><input type="checkbox" id="checkViews"> Dependent views and tile layers are handled first, deleted or repointed (10 points). Portal blocks deleting a primary layer until its dependents are gone.</label>
+    <label><input type="checkbox" id="checkArchive"> The data is archived before anything is deleted, an export or a backup (10 points). Deleting a primary hosted layer deletes the data with it.</label>
+    <label><input type="checkbox" id="checkOwners"> Every owner of a dependent app has been told, with a retirement date (10 points). The app owner, not the admin, decides whether the app can move.</label>
+    <label><input type="checkbox" id="checkStop"> The service is stopped first and left stopped for a trial period (8 points). Stopping is reversible. Deleting is not.</label>
+    <label><input type="checkbox" id="checkRollback"> A rollback plan is written: how the service comes back, and from what (8 points). A restore you have never tested is a hope, not a plan.</label>
+    <label><input type="checkbox" id="checkExternal"> External and public consumers have been told, with the replacement URL (6 points). The people outside your organisation cannot be told after the service is gone.</label>
+    <label><input type="checkbox" id="checkLogs"> Usage was checked in the logs, not guessed from memory (5 points). Somebody always swears a service is unused, and somebody is always wrong.</label>
+    <label><input type="checkbox" id="checkTested"> The replacement was tested by the people who use the service (4 points). A replacement tested by the admin is tested for the admin.</label>
+    <label><input type="checkbox" id="checkLogged"> The retirement is logged: who retired it, when, and why (2 points). The next admin should not have to guess why a service vanished.</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="checkBtn">Check my retirement</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+  <div id="results" aria-live="polite"></div>
+
+  <h2>What Esri says about deleting a service</h2>
+  <p class="secnote">The product, in the terms Esri describes it, and the reason each rule matters to a team about to delete something old.</p>
+  <div class="panel">
+    <ul>
+      <li><b>When you delete a service, any client application using the service will no longer be able to access it.</b> There is no warning to the app. The map, the Dashboard, and the Experience Builder app simply stop working.</li>
+      <li><b>Delete a cached service and the cache stays on disk.</b> The cache tiles, the tiling scheme, and the folder structure are retained. To delete the cache completely, use the Delete Map Server Cache tool. To delete the tiles but leave the folder structure and tiling scheme, use Manage Map Server Cache Tiles with Update Mode set to Delete Tiles.</li>
+      <li><b>Delete the dependent layers before the primary layer.</b> If you published a hosted tile layer or a hosted map image layer from a hosted feature layer, you must delete the tile or map image layer before you can delete the hosted feature layer. If you created a hosted feature layer view, you must delete the view first.</li>
+      <li><b>Deleting a primary hosted layer deletes the data.</b> Deleting a dependent layer does not delete the data. The data is only deleted when you delete the primary hosted layer, so the archive has to happen before the delete.</li>
+      <li><b>Dependent layers are listed on the item page.</b> The Details section on the Overview tab of the primary hosted feature layer, or the primary hosted feature layer view, lists its dependent layers, and you can open each one from there.</li>
+      <li><b>Deleting the source file warns you about dependents.</b> If you delete the file from which a hosted layer was published, you get a message warning you there are dependent layers, and some functionality may no longer be available.</li>
+      <li><b>Stop the service before you delete it.</b> Stopping is the trial period: if nothing complains while it is stopped, the delete is safe. If something does, start it again and find the caller.</li>
+      <li><b>Back the deployment up before a delete you cannot undo.</b> A webgisdr backup taken before the delete is the rollback when the archive turns out to be incomplete.</li>
+    </ul>
+  </div>
+
+  <h2>The retirement, in order</h2>
+  <p class="secnote">The eight steps, in the order they have to happen. Nothing is deleted before step 7.</p>
+  <div class="panel">
+    <ol>
+      <li><b>List every dependent map, app, view, and consumer by name,</b> from the item page, the logs, and the people who own the apps. The list is the retirement plan.</li>
+      <li><b>Check the usage in the logs,</b> and name the owner. If nobody knows who uses it, the logs are the only witness.</li>
+      <li><b>Archive the data,</b> an export or a webgisdr backup, and check the archive opens before you go on.</li>
+      <li><b>Publish and test the replacement,</b> with the people who use the service, and repoint the maps and apps that can move.</li>
+      <li><b>Tell every app owner and every external consumer the retirement date,</b> with the replacement URL, in writing.</li>
+      <li><b>Stop the service and leave it stopped for two weeks.</b> Watch the logs and the help desk. If nothing complains, the delete is safe.</li>
+      <li><b>Delete the dependent views and tile layers first, then the service,</b> and delete the cache with the Delete Map Server Cache tool if it was a cached service.</li>
+      <li><b>Log the retirement,</b> who retired it, when, and why, and tell the app owners it is gone.</li>
+    </ol>
+  </div>
+
+  <h2>Sources</h2>
+  <div class="panel">
+    <ul>
+      <li>Esri, <a href="https://enterprise.arcgis.com/en/server/11.3/publish-services/windows/deleting-a-service.htm">Delete a service, ArcGIS Server</a>: when you delete a service, any client application using the service will no longer be able to access it, and deleting a cached service leaves the cache tiles, tiling scheme, and folder structure on disk until you use the Delete Map Server Cache tool.</li>
+      <li>Esri, <a href="https://enterprise.arcgis.com/en/portal/11.5/use/manage-hosted-layers.htm">Layer item management, Portal for ArcGIS</a>: dependent layers must be deleted before the primary item, deleting a primary hosted layer deletes the underlying data, dependent layers are listed in the Details section on the Overview tab of the primary layer item page, and deleting the source file warns about dependent layers.</li>
+      <li>Prior and next steps on this site: the <a href="../portal-content-cleanup-planner/index.html">Portal Content Cleanup Planner</a> finds the stale items, the <a href="../webgisdr-backup-recovery-planner/index.html">webgisdr Backup and Recovery Planner</a> is the rollback, the <a href="../arcgis-monitor-deployment-planner/index.html">ArcGIS Monitor Deployment Planner</a> watches the usage, the <a href="../arcgis-enterprise-log-triage-tool/index.html">ArcGIS Enterprise Log Triage Tool</a> reads the logs, and the <a href="../enterprise-gis-governance-scorecard-agent/index.html">Enterprise GIS Governance Scorecard</a> scores the governance around all of it.</li>
+      <li>Scoring weights, verdict bands, and effort estimates are planning rules from practice, not Esri numbers.</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  <p><b>Next step:</b> email Janaki with the service name, the blast radius, and the score, and she will plan the retirement with you: <a href="mailto:gjanaki360@gmail.com?subject=Service%20retirement%20plan%20for%20my%20ArcGIS%20Enterprise">gjanaki360@gmail.com</a>. Or book a session: <a href="https://janakigattu.github.io/">janakigattu.github.io</a>.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Enterprise administration, migration, governance, and automation, plus production AI agents for GIS teams.</p>
+</footer>
+</div>
+<script>
+var LASTUSE={
+  unknown:{points:0,label:"Nobody knows when it was last used",fix:"Check the server logs and the Portal usage report, so the last use is a date, not a guess.",days:1},
+  recent:{points:0,label:"Used in the last 30 days",fix:"Wait for a quiet period and a tested replacement. A service used this month is not ready to retire.",days:0},
+  month:{points:5,label:"Last used 30 to 90 days ago",fix:"",days:0},
+  old:{points:10,label:"Not used for over 90 days",fix:"",days:0}
+};
+var REPLACEMENT={
+  none:{points:0,label:"No replacement",fix:"Publish a replacement service and test it with the people who use this one, before anything is retired.",days:3},
+  progress:{points:3,label:"Replacement being built, not ready",fix:"Finish the replacement and test it with the people who use this service, before anything is retired.",days:2},
+  untested:{points:5,label:"Replacement published, but not tested",fix:"Test the replacement with the people who use this service, against their real maps and apps.",days:2},
+  tested:{points:10,label:"Replacement published and tested",fix:"",days:0}
+};
+var CHECKS=[
+  {id:"deps",label:"Every dependent web map, app, and Dashboard is listed by name",points:12,fix:"List every dependent map, app, and Dashboard by name, from the item page, the logs, and the app owners.",days:2,phase:"Find everything that uses it"},
+  {id:"views",label:"Dependent views and tile layers are handled first, deleted or repointed",points:10,fix:"Delete the dependent views and tile layers, or repoint them, before the primary layer can be deleted.",days:1.5,phase:"Delete it and log it"},
+  {id:"archive",label:"The data is archived before anything is deleted, an export or a backup",points:10,fix:"Export the data, or take a webgisdr backup, and check the archive opens before you go on.",days:1,phase:"Archive and stage the replacement"},
+  {id:"owners",label:"Every owner of a dependent app has been told, with a retirement date",points:10,fix:"Tell every dependent app owner the retirement date in writing, and get them to confirm the app can move.",days:1,phase:"Archive and stage the replacement"},
+  {id:"stop",label:"The service is stopped first and left stopped for a trial period",points:8,fix:"Stop the service and leave it stopped for two weeks, watching the logs and the help desk for complaints.",days:0.5,phase:"Stop it and watch"},
+  {id:"rollback",label:"A rollback plan is written: how the service comes back, and from what",points:8,fix:"Write the rollback: which backup or export restores the service, and who runs it.",days:1,phase:"Archive and stage the replacement"},
+  {id:"external",label:"External and public consumers have been told, with the replacement URL",points:6,fix:"Tell every external consumer the retirement date and the replacement URL, in writing.",days:1,phase:"Archive and stage the replacement"},
+  {id:"logs",label:"Usage was checked in the logs, not guessed from memory",points:5,fix:"Read the server logs and the Portal usage report for the last 90 days, and write down what they say.",days:0.5,phase:"Find everything that uses it"},
+  {id:"tested",label:"The replacement was tested by the people who use the service",points:4,fix:"Have the people who use the service test the replacement against their real maps and apps.",days:2,phase:"Archive and stage the replacement"},
+  {id:"logged",label:"The retirement is logged: who retired it, when, and why",points:2,fix:"Write the retirement log entry: who, when, and why, so the next admin knows.",days:0.5,phase:"Delete it and log it"}
+];
+var DEPKINDS=[
+  {id:"maps",label:"Web maps",action:"Repoint each map at the replacement service, or archive the map with the service."},
+  {id:"apps",label:"Apps, Dashboards, and Experience Builder apps",action:"Repoint the app at the replacement, or retire the app with the service."},
+  {id:"views",label:"Dependent views and tile layers",action:"Delete these first. Portal will not let you delete the primary layer while they exist."},
+  {id:"external",label:"External consumers",action:"Tell them the retirement date and give them the replacement URL, in writing."}
+];
+var PHASES=["Find everything that uses it","Archive and stage the replacement","Stop it and watch","Delete it and log it"];
+var PRESETS={
+  county:{serviceType:"map",lastUse:"old",replacement:"tested",owner:"yes",maps:0,apps:0,views:0,external:0,requests:0,checks:["deps","views","archive","owners","stop","rollback","external","logs","tested","logged"]},
+  city:{serviceType:"feature",lastUse:"recent",replacement:"untested",owner:"yes",maps:3,apps:4,views:2,external:1,requests:1200,checks:["deps","archive","owners","logs","logged"]},
+  dept:{serviceType:"hosted",lastUse:"unknown",replacement:"none",owner:"no",maps:2,apps:1,views:3,external:0,requests:800,checks:[]}
+};
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function num(v){var n=parseInt(v,10);return isNaN(n)||n<0?0:n;}
+function roundHalf(n){return Math.round(n*2)/2;}
+function verdictFor(total,caps){
+  var base=total>=75?"Ready to retire it":(total>=50?"Retire it in stages":(total>=25?"Do not delete it yet":"Leave it running, find out who uses it first"));
+  var v=base;
+  var by=[];
+  if(caps.used&&base==="Ready to retire it"){v="Retire it in stages";by.push("used");}
+  if(caps.views&&base==="Ready to retire it"){v="Retire it in stages";by.push("views");}
+  return {verdict:v,base:base,cappedBy:by.length?by.join(" and "):null};
+}
+function compute(s){
+  var use=LASTUSE[s.lastUse]||LASTUSE.unknown;
+  var rep=REPLACEMENT[s.replacement]||REPLACEMENT.none;
+  var ownerPoints=s.owner==="yes"?5:0;
+  var factsPoints=use.points+rep.points+ownerPoints;
+  var checkPoints=0;
+  CHECKS.forEach(function(c){if(s.checks[c.id])checkPoints+=c.points;});
+  var total=factsPoints+checkPoints;
+  var caps={used:(s.lastUse==="recent"&&s.replacement!=="tested"),views:(s.views>0&&!s.checks.views)};
+  var verdict=verdictFor(total,caps);
+  var gaps=[];
+  if(use.days>0)gaps.push({id:"lastUse",title:"Last use: "+use.label,fix:use.fix,days:use.days,phase:"Find everything that uses it"});
+  if(rep.days>0)gaps.push({id:"replacement",title:"Replacement: "+rep.label,fix:rep.fix,days:rep.days,phase:"Archive and stage the replacement"});
+  if(s.owner!=="yes")gaps.push({id:"owner",title:"No named owner for this service",fix:"Name one owner for the service, the person who can say what it is for and who to tell before it goes.",days:0.5,phase:"Find everything that uses it"});
+  CHECKS.forEach(function(c){
+    if(!s.checks[c.id])gaps.push({id:c.id,title:c.label,fix:c.fix,days:c.days,phase:c.phase});
+  });
+  var effort=roundHalf(gaps.reduce(function(a,g){return a+g.days;},0));
+  var phases=PHASES.map(function(p){
+    var d=gaps.filter(function(g){return g.phase===p;}).reduce(function(a,g){return a+g.days;},0);
+    return {name:p,days:roundHalf(d)};
+  });
+  var weeksOne=Math.round(effort/5*10)/10;
+  var weeksTwo=Math.round(effort/10*10)/10;
+  var blast=s.maps+s.apps+s.views+s.external;
+  var depRows=[];
+  if(s.maps>0)depRows.push({kind:"Web maps",count:s.maps,action:DEPKINDS[0].action});
+  if(s.apps>0)depRows.push({kind:"Apps, Dashboards, and Experience Builder apps",count:s.apps,action:DEPKINDS[1].action});
+  if(s.views>0)depRows.push({kind:"Dependent views and tile layers",count:s.views,action:DEPKINDS[2].action});
+  if(s.external>0)depRows.push({kind:"External consumers",count:s.external,action:DEPKINDS[3].action});
+  return {usePoints:use.points,repPoints:rep.points,ownerPoints:ownerPoints,factsPoints:factsPoints,checkPoints:checkPoints,total:total,caps:caps,verdict:verdict.verdict,baseVerdict:verdict.base,cappedBy:verdict.cappedBy,gaps:gaps,effort:effort,phases:phases,weeksOne:weeksOne,weeksTwo:weeksTwo,blast:blast,depRows:depRows};
+}
+function readState(){
+  var checks={};
+  CHECKS.forEach(function(c){checks[c.id]=document.getElementById("check"+c.id.charAt(0).toUpperCase()+c.id.slice(1)).checked;});
+  return {
+    serviceType:document.getElementById("serviceType").value,
+    lastUse:document.getElementById("lastUse").value,
+    replacement:document.getElementById("replacement").value,
+    owner:document.getElementById("ownerKnown").value,
+    maps:num(document.getElementById("webMaps").value),
+    apps:num(document.getElementById("appsCount").value),
+    views:num(document.getElementById("dependentLayers").value),
+    external:num(document.getElementById("externalCount").value),
+    requests:num(document.getElementById("dailyRequests").value),
+    checks:checks
+  };
+}
+function render(){
+  var s=readState();
+  var r=compute(s);
+  var cls=r.total>=75?"":(r.total>=50?"amber":"red");
+  var html="";
+  html+='<div class="scorecard"><div class="big '+cls+'">'+r.total+' / 100</div><div class="verdict">'+esc(r.verdict)+'</div>';
+  html+='<p>Retirement readiness: the service facts <b>'+r.factsPoints+' of 25</b> (last use '+r.usePoints+' of 10, replacement '+r.repPoints+' of 10, owner '+r.ownerPoints+' of 5), the ten checks <b>'+r.checkPoints+' of 75</b>.</p>';
+  if(r.cappedBy==="used")html+='<p><b>This service was used in the last 30 days, and no replacement has been tested.</b> That caps the verdict at Retire it in stages, whatever the score says. A service used this month is not ready to go.</p>';
+  else if(r.cappedBy==="views")html+='<p><b>Dependent views or tile layers still exist, and they have not been handled.</b> That caps the verdict at Retire it in stages, whatever the score says. Portal will not let you delete the primary layer while they exist.</p>';
+  else if(r.cappedBy==="used and views")html+='<p><b>This service was used in the last 30 days with no tested replacement, and dependent views or tile layers still exist.</b> Both caps hold the verdict at Retire it in stages, whatever the score says.</p>';
+  if(r.blast>0)html+='<p>The blast radius is <b>'+r.blast+' dependent item'+(r.blast===1?"":"s")+'</b>: '+s.maps+' web map'+(s.maps===1?"":"s")+', '+s.apps+' app'+(s.apps===1?"":"s")+', '+s.views+' dependent view'+(s.views===1?"":"s")+' or tile layer'+(s.views===1?"":"s")+', and '+s.external+' external consumer'+(s.external===1?"":"s")+'.</p>';
+  else html+='<p>The blast radius is <b>nothing</b>: no web map, app, dependent layer, or external consumer depends on this service.</p>';
+  if(s.requests>0)html+='<p>If it were deleted today, about <b>'+s.requests.toLocaleString("en-US")+' requests a day</b> would fail.</p>';
+  html+='<p>Closing the gaps takes about <b>'+r.effort+' person-day'+(r.effort===1?"":"s")+'</b>: '+r.weeksOne+' week'+(r.weeksOne===1?"":"s")+' for one person, '+r.weeksTwo+' weeks for a team of two.</p>';
+  html+='</div>';
+  if(r.depRows.length){
+    html+='<div class="panel"><h3>What depends on it, and what happens to each one</h3><table><tr><th>Depends on it</th><th>Count</th><th>What to do</th></tr>';
+    r.depRows.forEach(function(d){
+      html+='<tr><td><b>'+esc(d.kind)+'</b></td><td>'+d.count+'</td><td>'+esc(d.action)+'</td></tr>';
+    });
+    html+='</table></div>';
+  }else{
+    html+='<div class="panel"><h3>What depends on it</h3><p>Nothing you listed depends on this service. If the logs agree, the only question left is the archive.</p></div>';
+  }
+  if(r.gaps.length){
+    html+='<div class="panel"><h3>'+r.gaps.length+' gap'+(r.gaps.length>1?"s":"")+' to close, '+r.effort+' person-day'+(r.effort===1?"":"s")+' of work</h3><ol>';
+    r.gaps.forEach(function(g){html+='<li><b>'+esc(g.title)+'</b> ('+g.days+' day'+(g.days===1?"":"s")+'). '+esc(g.fix)+'</li>';});
+    html+='</ol></div>';
+  }else{
+    html+='<div class="panel"><h3>No gaps</h3><p>Everything that uses the service is listed, the data is archived, the replacement is tested, and the rollback is written. Stop it for two weeks, watch the logs, then delete it and log it.</p></div>';
+  }
+  html+='<div class="panel"><h3>The retirement plan, in four phases</h3><ol>';
+  r.phases.forEach(function(p,i){html+='<li><b>Phase '+(i+1)+', '+esc(p.name)+'</b> ('+p.days+' day'+(p.days===1?"":"s")+')</li>';});
+  html+='</ol><p>'+r.weeksOne+' week'+(r.weeksOne===1?"":"s")+' for one person, '+r.weeksTwo+' weeks for a team of two, at '+r.effort+' person-days in total.</p></div>';
+  html+='<div class="panel"><h3>Printable checklist</h3><ol>';
+  html+='<li>List every dependent map, app, view, and consumer by name.</li>';
+  html+='<li>Check the usage in the server logs and the Portal usage report.</li>';
+  html+='<li>Name the owner of the service.</li>';
+  html+='<li>Archive the data, and check the archive opens.</li>';
+  html+='<li>Publish and test the replacement with the people who use the service.</li>';
+  html+='<li>Repoint the maps and apps that can move.</li>';
+  html+='<li>Tell every app owner and external consumer the retirement date, in writing.</li>';
+  html+='<li>Stop the service and leave it stopped for two weeks.</li>';
+  html+='<li>Delete the dependent views and tile layers first, then the service.</li>';
+  html+='<li>Delete the cache with the Delete Map Server Cache tool if it was cached, then log the retirement.</li>';
+  html+='</ol></div>';
+  var box=document.getElementById("results");
+  box.innerHTML=html;
+  box.style.display="block";
+  box.scrollIntoView();
+}
+function applyPreset(name){
+  var p=PRESETS[name];
+  if(!p)return;
+  document.getElementById("serviceType").value=p.serviceType;
+  document.getElementById("lastUse").value=p.lastUse;
+  document.getElementById("replacement").value=p.replacement;
+  document.getElementById("ownerKnown").value=p.owner;
+  document.getElementById("webMaps").value=p.maps;
+  document.getElementById("appsCount").value=p.apps;
+  document.getElementById("dependentLayers").value=p.views;
+  document.getElementById("externalCount").value=p.external;
+  document.getElementById("dailyRequests").value=p.requests;
+  CHECKS.forEach(function(c){
+    document.getElementById("check"+c.id.charAt(0).toUpperCase()+c.id.slice(1)).checked=p.checks.indexOf(c.id)!==-1;
+  });
+  var btns=document.querySelectorAll(".preset");
+  btns.forEach(function(b){b.classList.toggle("active",b.getAttribute("data-preset")===name);});
+  render();
+}
+function clearAll(){
+  document.getElementById("serviceType").value="map";
+  document.getElementById("lastUse").value="unknown";
+  document.getElementById("replacement").value="none";
+  document.getElementById("ownerKnown").value="no";
+  document.getElementById("webMaps").value="";
+  document.getElementById("appsCount").value="";
+  document.getElementById("dependentLayers").value="";
+  document.getElementById("externalCount").value="";
+  document.getElementById("dailyRequests").value="";
+  CHECKS.forEach(function(c){
+    document.getElementById("check"+c.id.charAt(0).toUpperCase()+c.id.slice(1)).checked=false;
+  });
+  var btns=document.querySelectorAll(".preset");
+  btns.forEach(function(b){b.classList.remove("active");});
+  var box=document.getElementById("results");
+  box.innerHTML="";
+  box.style.display="none";
+}
+document.getElementById("checkBtn").addEventListener("click",render);
+document.getElementById("clearBtn").addEventListener("click",clearAll);
+document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+document.querySelectorAll(".preset").forEach(function(b){
+  b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+});
+</script>
+</body>
+</html>
