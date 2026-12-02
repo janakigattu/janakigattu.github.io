@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Routing Service Planner: publish routing services your teams can trust, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Routing Service Planner by Janaki Gattu. Say what streets data, solvers, and travel modes you need and get a routing readiness score, the solver availability table, and the plan to publish routing services. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise Routing Service Planner</h1>
+  <p class="lede">The closest facility answer is only as good as the streets behind it. Most routing projects fail on the network dataset, not the solver. Say what streets data, solvers, and travel modes your team needs, and get a routing readiness score, the solver availability table, and the plan to publish routing services your teams can trust.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your routing need</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the score, the solver table, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">County roads, ready</button>
+    <button class="preset" data-preset="department">City, halfway</button>
+    <button class="preset" data-preset="scratch">Small team, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>Streets and network</h2>
+  <p class="secnote">Routing services are published from a network dataset, and the network dataset is built from street centerlines. No streets data means no network, and no network means no routing service of your own.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="streets">Streets data <small>What you have to build the network from.</small></label>
+      <select id="streets">
+        <option value="own">Our own centerlines, with speeds and restrictions</option>
+        <option value="ownNoSpeeds">Our own centerlines, no speed attributes</option>
+        <option value="smp">ArcGIS StreetMap Premium</option>
+        <option value="none">No streets data at all</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="network">Network dataset <small>Built from the centerlines with the Build Network tool.</small></label>
+      <select id="network">
+        <option value="current">Built and current</option>
+        <option value="stale">Built, but stale</option>
+        <option value="none">Not built</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="liveTraffic">Live traffic <small>Does the routing need live traffic, or is static travel time enough?</small></label>
+      <select id="liveTraffic">
+        <option value="no">No, static travel time is enough</option>
+        <option value="yes">Yes, live traffic is needed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="requestsPerDay">Route requests a day <small>How many solves the services will carry on a normal day.</small></label>
+      <input type="number" id="requestsPerDay" min="0" value="500">
+    </div>
+    <div class="field">
+      <label for="peakUsers">Peak concurrent users <small>How many people solve at the same time at the busiest hour.</small></label>
+      <input type="number" id="peakUsers" min="0" value="10">
+    </div>
+  </div>
+
+  <h2>Solvers and travel modes</h2>
+  <p class="secnote">Network Analyst has eight solvers. Tick the ones your team actually needs, and the travel modes each one runs on. Two solvers, location-allocation and vehicle routing, are not available in a map service published from Pro, so they change how you publish.</p>
+  <div class="grid">
+    <div class="field checks">
+      <label><b>Solvers needed</b></label>
+      <label><input type="checkbox" id="solverRoute" checked> Route: the best way from one place to another, or through several stops</label>
+      <label><input type="checkbox" id="solverClosest" checked> Closest facility: the nearest facility to each incident, with routes and directions</label>
+      <label><input type="checkbox" id="solverServiceArea" checked> Service area: everything reachable within a drive time or distance</label>
+      <label><input type="checkbox" id="solverOD"> OD cost matrix: travel time between many origins and many destinations, fast, no route shapes</label>
+      <label><input type="checkbox" id="solverLA"> Location-allocation: where to place facilities so demand is covered</label>
+      <label><input type="checkbox" id="solverVRP"> Vehicle routing problem: routes for a fleet serving many orders</label>
+    </div>
+    <div class="field checks">
+      <label><b>Travel modes needed</b></label>
+      <label><input type="checkbox" id="modeDrivingTime" checked> Driving time: cars, the usual default</label>
+      <label><input type="checkbox" id="modeDrivingDistance" checked> Driving distance: length, not time</label>
+      <label><input type="checkbox" id="modeWalkingTime"> Walking time: pedestrian access</label>
+      <label><input type="checkbox" id="modeTrucking"> Trucking time: respects truck restrictions</label>
+    </div>
+  </div>
+
+  <h2>Licence and platform</h2>
+  <p class="secnote">Your own routing services need an ArcGIS Server site with the Network Analyst extension enabled. From Enterprise 11, the Configure routing services dialog publishes the full set, map services and geoprocessing services together.</p>
+  <div class="grid">
+    <div class="field checks full">
+      <label><input type="checkbox" id="licNA" checked> Network Analyst extension licensed on the publishing Server</label>
+      <label><input type="checkbox" id="licFederated" checked> Server site federated to the portal, so Pro and Map Viewer find the services</label>
+      <label><input type="checkbox" id="licModern" checked> Enterprise 11 or newer, with the Configure routing services dialog</label>
+    </div>
+  </div>
+
+  <h2>Readiness checks</h2>
+  <p class="secnote">Eight checks, in three groups. Tick what is already true. Every unticked check becomes a gap with a fix and an effort figure.</p>
+  <div class="grid">
+    <div class="field checks full" id="checksBox">
+      <b>Data</b>
+      <label><input type="checkbox" class="rcheck" id="chkStreetsQA"> Streets checked for gaps, overlaps, and one-way errors</label>
+      <label><input type="checkbox" class="rcheck" id="chkSpeeds"> Speed and restriction attributes filled for every road class</label>
+      <label><input type="checkbox" class="rcheck" id="chkLocations"> Facilities, incidents, and demand points located on the network</label>
+      <b>Platform</b>
+      <label><input type="checkbox" class="rcheck" id="chkBuilds"> Network dataset builds without errors</label>
+      <label><input type="checkbox" class="rcheck" id="chkResponds"> Routing services published and answering test requests</label>
+      <label><input type="checkbox" class="rcheck" id="chkModes"> Travel modes tested against routes the team already knows</label>
+      <b>Operations</b>
+      <label><input type="checkbox" class="rcheck" id="chkRebuild"> Rebuild schedule set for street updates</label>
+      <label><input type="checkbox" class="rcheck" id="chkLogging"> Usage logging or monitoring in place</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn">Build my routing plan</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a routing service gets published</h3>
+    <ol>
+      <li><b>Start with the streets.</b> Good centerlines with speed attributes make a good network. A network built from thin data gives thin answers, and no amount of solver tuning fixes it.</li>
+      <li><b>Build the network dataset.</b> Define connectivity, turn restrictions, and the cost attributes, then run Build Network. Fix the build errors before you publish anything.</li>
+      <li><b>Publish the standard routing services.</b> From Enterprise 11, use Configure routing services in the portal. On a stand-alone Server, use the Publish Routing Services utility. Both publish the map services and the geoprocessing services together.</li>
+      <li><b>Test with known routes.</b> Solve routes the team already knows, in each travel mode, and check the answers against the road. A service that has never been tested is a guess with a URL.</li>
+      <li><b>Decide what stays on ArcGIS Online.</b> If you have no streets data, the ArcGIS Online routing services are the honest answer: a named user with the network analysis privilege, and credits per solve.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    Sources: Esri, Publish standard routing services, ArcGIS Pro 3.4 (<a href="https://pro.arcgis.com/en/pro-app/3.4/help/analysis/networks/publish-standard-routing-services.htm">pro.arcgis.com</a>); Esri, Network analysis using routing services, ArcGIS Pro 3.3 (<a href="https://pro.arcgis.com/en/pro-app/3.3/help/analysis/networks/what-is-network-analysis-using-web-services.htm">pro.arcgis.com</a>); Esri, Publish routing services, ArcGIS Server 12.0 (<a href="https://enterprise.arcgis.com/en/server/12.0/publish-services/windows/publish-routing-services.htm">enterprise.arcgis.com</a>); Esri, Network Analyst solvers, ArcGIS Pro 3.5 (<a href="https://pro.arcgis.com/en/pro-app/3.5/help/analysis/networks/network-analyst-solver-types.htm">pro.arcgis.com</a>). Credit rate for the ArcGIS Online comparison comes from the <a href="https://janakigattu.github.io/projects/arcgis-online-credit-estimator/">ArcGIS Online Credit Estimator</a> on this site. Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">sizing estimator</a> sizes the machines, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-disconnected-environment-planner/">disconnected environment planner</a> covers routing with no internet, and the <a href="https://janakigattu.github.io/projects/field-data-collection-planner/">field data collection planner</a> sizes the offline areas the crews drive through.
+  </div>
+</main>
+<footer>
+  <h2>Your routing services are one plan away.</h2>
+  <p>Email Janaki with the solver you need, the requests a day, and the score, and she will tell you what the first build looks like. Or book a session and work through the streets data together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Routing%20service%20plan">Email Janaki &rarr;</a>
+  &nbsp;&nbsp;<a href="https://janakigattu.github.io/#book">Book a session &rarr;</a>
+</footer>
+</div>
+<script>
+var STREETS_SCORE = {own: 25, ownNoSpeeds: 15, smp: 25, none: 0};
+var NETWORK_SCORE = {current: 20, stale: 10, none: 0};
+var LICENCE_SCORE = {na: 8, federated: 4, modern: 3};
+var CHECK_POINTS = 5;
+var CHECKS = [
+  {id: "chkStreetsQA", group: "Data", label: "Streets checked for gaps, overlaps, and one-way errors", fix: "Run a QA pass on the centerlines: gaps, overlaps, one-way errors", days: 1.0},
+  {id: "chkSpeeds", group: "Data", label: "Speed and restriction attributes filled for every road class", fix: "Fill speed and restriction attributes for every road class", days: 1.0},
+  {id: "chkLocations", group: "Data", label: "Facilities, incidents, and demand points located on the network", fix: "Locate every facility, incident, and demand point on the network", days: 1.0},
+  {id: "chkBuilds", group: "Platform", label: "Network dataset builds without errors", fix: "Fix the build errors and rebuild the network dataset", days: 1.0},
+  {id: "chkResponds", group: "Platform", label: "Routing services published and answering test requests", fix: "Publish the routing services and test them with known routes", days: 1.0},
+  {id: "chkModes", group: "Platform", label: "Travel modes tested against routes the team already knows", fix: "Test each travel mode against routes the team already knows", days: 1.0},
+  {id: "chkRebuild", group: "Operations", label: "Rebuild schedule set for street updates", fix: "Set a rebuild schedule tied to the street update cycle", days: 1.0},
+  {id: "chkLogging", group: "Operations", label: "Usage logging or monitoring in place", fix: "Turn on usage logging so the team sees what the services are used for", days: 1.0}
+];
+var SOLVERS = [
+  {id: "solverRoute", name: "Route", question: "The best way from one place to another, or through several stops", path: "Map service and geoprocessing service", both: true},
+  {id: "solverClosest", name: "Closest facility", question: "The nearest facility to each incident, with routes and directions", path: "Map service and geoprocessing service", both: true},
+  {id: "solverServiceArea", name: "Service area", question: "Everything reachable within a drive time or distance", path: "Map service and geoprocessing service", both: true},
+  {id: "solverOD", name: "OD cost matrix", question: "Travel time between many origins and many destinations, fast, no route shapes", path: "Map service and geoprocessing service", both: true},
+  {id: "solverLA", name: "Location-allocation", question: "Where to place facilities so demand is covered", path: "Geoprocessing service only", both: false},
+  {id: "solverVRP", name: "Vehicle routing problem", question: "Routes for a fleet serving many orders", path: "Geoprocessing service only", both: false}
+];
+var MODES = [
+  {id: "modeDrivingTime", name: "Driving time", needs: "Speed attributes on every road"},
+  {id: "modeDrivingDistance", name: "Driving distance", needs: "Length cost, built into every network"},
+  {id: "modeWalkingTime", name: "Walking time", needs: "Pedestrian paths and walking speeds"},
+  {id: "modeTrucking", name: "Trucking time", needs: "Truck restrictions: height, weight, hazmat"}
+];
+var VERDICTS = [
+  {min: 75, name: "Ready to publish routing services", cls: ""},
+  {min: 50, name: "Publish one solver first", cls: "amber"},
+  {min: 25, name: "Close the gaps first", cls: "amber"},
+  {min: 0, name: "Not ready yet", cls: "red"}
+];
+function roundHalf(n){ return Math.round(n * 2) / 2; }
+function fmtDays(n){ return (Math.round(n * 10) / 10).toFixed(1); }
+function verdictFor(score){
+  for (var i = 0; i < VERDICTS.length; i++){ if (score >= VERDICTS[i].min) return VERDICTS[i]; }
+  return VERDICTS[VERDICTS.length - 1];
+}
+function computePlan(s){
+  var streetsScore = STREETS_SCORE[s.streets] || 0;
+  var networkScore = NETWORK_SCORE[s.network] || 0;
+  var licenceScore = (s.licNA ? LICENCE_SCORE.na : 0) + (s.licFederated ? LICENCE_SCORE.federated : 0) + (s.licModern ? LICENCE_SCORE.modern : 0);
+  var checksTicked = 0;
+  var gaps = [];
+  CHECKS.forEach(function(c){
+    if (s.checks[c.id]) { checksTicked++; }
+    else { gaps.push({label: c.label, fix: c.fix, days: c.days}); }
+  });
+  var checksScore = checksTicked * CHECK_POINTS;
+  var score = streetsScore + networkScore + licenceScore + checksScore;
+  if (s.streets === "none") gaps.unshift({label: "No streets data to build a network from", fix: "Get streets data for your area, license StreetMap Premium, or use ArcGIS Online routing services", days: 5.0});
+  if (s.streets === "ownNoSpeeds") gaps.unshift({label: "Centerlines have no speed attributes", fix: "Add speed and restriction attributes to the centerlines", days: 4.0});
+  if (s.network === "stale") gaps.push({label: "Network dataset is stale", fix: "Rebuild the network dataset from the current centerlines", days: 2.0});
+  if (s.network === "none") gaps.push({label: "No network dataset built", fix: "Build the network dataset from the centerlines", days: 5.0});
+  if (!s.licNA) gaps.push({label: "Network Analyst extension not licensed", fix: "Licence the Network Analyst extension on the publishing Server", days: 2.0});
+  if (!s.licFederated) gaps.push({label: "Server site not federated to the portal", fix: "Federate the Server site to the portal", days: 1.0});
+  if (!s.licModern) gaps.push({label: "Enterprise older than 11, no Configure routing services dialog", fix: "Move to Enterprise 11 or newer, or publish with the Publish Routing Services utility", days: 3.0});
+  if (s.liveTraffic === "yes") gaps.push({label: "Live traffic needed, no feed set up", fix: "Set up the live traffic feed and its refresh", days: 2.0});
+  var needsGP = s.solvers.solverLA || s.solvers.solverVRP;
+  if (needsGP && !s.licModern) gaps.push({label: "Location-allocation or vehicle routing needs geoprocessing services", fix: "Publish with the Publish Routing Services utility, which publishes the geoprocessing services too", days: 1.5});
+  var caps = [];
+  if (s.streets === "none") caps.push("No streets data: the verdict cannot rise above Close the gaps first, because there is no network to publish from. The honest path is ArcGIS Online routing services, or StreetMap Premium.");
+  if (!s.licNA) caps.push("No Network Analyst extension: the verdict cannot rise above Close the gaps first, because the publishing Server cannot run the solvers.");
+  var uncapped = verdictFor(score);
+  var verdict = uncapped;
+  var capNotes = [];
+  var capBand = 2;
+  if (caps.length > 0 && uncapped.min > VERDICTS[capBand].min){
+    verdict = VERDICTS[capBand];
+    capNotes = caps;
+  }
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = roundHalf(effort);
+  var p1 = roundHalf(effort * 0.4), p2 = roundHalf(effort * 0.3), p3 = roundHalf(effort * 0.2);
+  var p4 = roundHalf(effort - p1 - p2 - p3);
+  var phases = [
+    {name: "Phase 1: Streets and network", days: p1, text: "Fix the streets data, build or rebuild the network dataset, and confirm it builds clean."},
+    {name: "Phase 2: Publish", days: p2, text: "Licence the extension, federate the site, and publish the standard routing services."},
+    {name: "Phase 3: Test", days: p3, text: "Solve known routes in every travel mode, check the answers against the road, and fix what is wrong."},
+    {name: "Phase 4: Operate", days: p4, text: "Set the rebuild schedule, turn on usage logging, and hand the services to the teams that asked for them."}
+  ];
+  var solverRows = [];
+  SOLVERS.forEach(function(sv){
+    if (s.solvers[sv.id]) solverRows.push({name: sv.name, question: sv.question, path: sv.path, both: sv.both});
+  });
+  var modeRows = [];
+  MODES.forEach(function(m){
+    if (!s.modes[m.id]) return;
+    var status, note;
+    if (m.id === "modeDrivingTime"){
+      if ((s.streets === "own" || s.streets === "smp") && s.checks.chkSpeeds){ status = "Ready"; note = "Speed attributes are in place."; }
+      else { status = "Gap"; note = "Speed attributes are missing or unconfirmed."; }
+    } else if (m.id === "modeDrivingDistance"){
+      if (s.network === "current" || s.network === "stale"){ status = "Ready"; note = "Length cost is built into the network."; }
+      else { status = "Gap"; note = "No network dataset yet."; }
+    } else if (m.id === "modeWalkingTime"){
+      status = "Check"; note = "Confirm pedestrian paths exist in the streets data.";
+    } else {
+      status = "Check"; note = "Confirm truck restrictions are in the attributes.";
+    }
+    modeRows.push({name: m.name, needs: m.needs, status: status, note: note});
+  });
+  var requests = Math.max(0, s.requestsPerDay || 0);
+  var peakHour = Math.round(requests * 0.2);
+  var onlineCreditsDay = roundHalf(requests * 0.5);
+  var onlineCreditsMonth = Math.round(requests * 30 * 0.5);
+  return {
+    score: score, streetsScore: streetsScore, networkScore: networkScore, licenceScore: licenceScore,
+    checksTicked: checksTicked, checksScore: checksScore, verdict: verdict, uncapped: uncapped,
+    capNotes: capNotes, gaps: gaps, effort: effort, phases: phases,
+    solverRows: solverRows, modeRows: modeRows, needsGP: needsGP,
+    requests: requests, peakUsers: Math.max(0, s.peakUsers || 0), peakHour: peakHour,
+    onlineCreditsDay: onlineCreditsDay, onlineCreditsMonth: onlineCreditsMonth
+  };
+}
+function esc(t){ return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function pillFor(status){
+  if (status === "Ready") return '<span class="pill ok">Ready</span>';
+  if (status === "Gap") return '<span class="pill bad">Gap</span>';
+  return '<span class="pill warn">Check</span>';
+}
+function renderPlan(p, s){
+  var h = "";
+  h += '<div class="scorecard"><div class="big' + (p.verdict.cls ? " " + p.verdict.cls : "") + '">' + p.score + '<span style="font-size:1.2rem"> / 100</span></div>';
+  h += '<p class="verdict">' + p.verdict.name + '</p>';
+  h += '<p>Streets data <b>' + p.streetsScore + '</b> of 25, network dataset <b>' + p.networkScore + '</b> of 20, licence and platform <b>' + p.licenceScore + '</b> of 15, readiness checks <b>' + p.checksTicked + ' of 8</b> for <b>' + p.checksScore + '</b> of 40.</p>';
+  if (p.capNotes.length){
+    p.capNotes.forEach(function(n){ h += '<p class="capnote">Cap: ' + esc(n) + '</p>'; });
+  }
+  h += '<p>Effort to close the gaps: <b>' + fmtDays(p.effort) + ' person-days</b> across ' + p.gaps.length + ' gaps.</p></div>';
+  if (s.streets === "none"){
+    h += '<div class="panel"><h3>The ArcGIS Online alternative</h3>';
+    h += '<p>With no streets data, your own routing services are not the next step. ArcGIS Online routing services need a named user with the network analysis privilege and credits per solve, and no Network Analyst licence in Pro.</p>';
+    h += '<p>At <b>' + p.requests + ' requests a day</b>, the planning rate of 0.5 credits per route comes to <b>' + p.onlineCreditsDay + ' credits a day</b>, about <b>' + p.onlineCreditsMonth.toLocaleString("en-US") + ' credits a month</b>. That is the number to compare against the cost of licensing StreetMap Premium and building the network.</p></div>';
+  } else {
+    h += '<div class="panel"><h3>Load, in plain numbers</h3>';
+    h += '<p><b>' + p.requests + ' requests a day</b>, about <b>' + p.peakHour + ' in the peak hour</b> on the planning assumption that a fifth of the day lands in one hour, with <b>' + p.peakUsers + ' peak concurrent users</b>. Esri publishes no solver throughput numbers, so size the machine from the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">sizing estimator</a> and load test with real routes before promising a response time.</p>';
+    h += '<p>For comparison, the same load on ArcGIS Online routing services at 0.5 credits per route would be about <b>' + p.onlineCreditsMonth.toLocaleString("en-US") + ' credits a month</b>.</p></div>';
+  }
+  if (p.solverRows.length){
+    h += '<div class="panel"><h3>Solvers you asked for, and how each one publishes</h3><table><tr><th>Solver</th><th>Question it answers</th><th>Publish path</th></tr>';
+    p.solverRows.forEach(function(r){
+      h += '<tr><td><b>' + r.name + '</b></td><td>' + r.question + '</td><td>' + r.path + (r.both ? '' : ' <span class="pill warn">Not in a Pro map service</span>') + '</td></tr>';
+    });
+    h += '</table>';
+    if (p.needsGP) h += '<p>Location-allocation and vehicle routing are unavailable in a map service published from Pro. Publish them through Configure routing services or the Publish Routing Services utility, which publish the geoprocessing services too.</p>';
+    h += '</div>';
+  } else {
+    h += '<div class="panel"><h3>Solvers you asked for</h3><p>No solver ticked. Tick at least one solver above, or the plan has nothing to publish.</p></div>';
+  }
+  if (p.modeRows.length){
+    h += '<div class="panel"><h3>Travel modes you asked for</h3><table><tr><th>Mode</th><th>Needs</th><th>Status</th><th>Note</th></tr>';
+    p.modeRows.forEach(function(r){
+      h += '<tr><td><b>' + r.name + '</b></td><td>' + r.needs + '</td><td>' + pillFor(r.status) + '</td><td>' + r.note + '</td></tr>';
+    });
+    h += '</table></div>';
+  } else {
+    h += '<div class="panel"><h3>Travel modes you asked for</h3><p>No travel mode ticked. Tick at least one mode above, or the services have nothing to solve with.</p></div>';
+  }
+  if (p.gaps.length){
+    h += '<div class="panel"><h3>Gaps to close, heaviest first</h3><ol>';
+    p.gaps.forEach(function(g){ h += '<li><b>' + esc(g.label) + '.</b> ' + esc(g.fix) + ' (' + fmtDays(g.days) + ' person-days)</li>'; });
+    h += '</ol></div>';
+  } else {
+    h += '<div class="panel"><h3>Gaps to close</h3><p>None. Every check is ticked and every licence is in place. Publish, test with known routes, and hand the services over.</p></div>';
+  }
+  h += '<div class="panel"><h3>The plan, in four phases</h3><ol>';
+  p.phases.forEach(function(ph){ h += '<li><b>' + ph.name + ' (' + fmtDays(ph.days) + ' person-days).</b> ' + ph.text + '</li>'; });
+  h += '</ol></div>';
+  h += '<div class="panel"><h3>Checklist: print this and work down it</h3><ol>';
+  h += '<li>Confirm the streets data covers the whole area, with speeds and restrictions.</li>';
+  h += '<li>Build the network dataset and fix every build error.</li>';
+  h += '<li>Licence the Network Analyst extension on the publishing Server.</li>';
+  h += '<li>Federate the Server site to the portal.</li>';
+  h += '<li>Publish the standard routing services with Configure routing services.</li>';
+  h += '<li>Solve known routes in every travel mode and check the answers.</li>';
+  h += '<li>Confirm location-allocation and vehicle routing publish as geoprocessing services, if the team needs them.</li>';
+  h += '<li>Set the rebuild schedule for street updates.</li>';
+  h += '<li>Turn on usage logging.</li>';
+  h += '<li>Hand the services to the teams that asked for them, with the travel modes named.</li>';
+  h += '</ol></div>';
+  return h;
+}
+function readState(){
+  var s = {streets: document.getElementById("streets").value, network: document.getElementById("network").value,
+    liveTraffic: document.getElementById("liveTraffic").value,
+    requestsPerDay: parseInt(document.getElementById("requestsPerDay").value, 10) || 0,
+    peakUsers: parseInt(document.getElementById("peakUsers").value, 10) || 0,
+    solvers: {}, modes: {}, checks: {},
+    licNA: document.getElementById("licNA").checked,
+    licFederated: document.getElementById("licFederated").checked,
+    licModern: document.getElementById("licModern").checked};
+  SOLVERS.forEach(function(sv){ s.solvers[sv.id] = document.getElementById(sv.id).checked; });
+  MODES.forEach(function(m){ s.modes[m.id] = document.getElementById(m.id).checked; });
+  CHECKS.forEach(function(c){ s.checks[c.id] = document.getElementById(c.id).checked; });
+  return s;
+}
+function applyState(s){
+  document.getElementById("streets").value = s.streets;
+  document.getElementById("network").value = s.network;
+  document.getElementById("liveTraffic").value = s.liveTraffic;
+  document.getElementById("requestsPerDay").value = s.requestsPerDay;
+  document.getElementById("peakUsers").value = s.peakUsers;
+  SOLVERS.forEach(function(sv){ document.getElementById(sv.id).checked = !!s.solvers[sv.id]; });
+  MODES.forEach(function(m){ document.getElementById(m.id).checked = !!s.modes[m.id]; });
+  CHECKS.forEach(function(c){ document.getElementById(c.id).checked = !!s.checks[c.id]; });
+  document.getElementById("licNA").checked = !!s.licNA;
+  document.getElementById("licFederated").checked = !!s.licFederated;
+  document.getElementById("licModern").checked = !!s.licModern;
+}
+var PRESETS = {
+  ready: {streets: "own", network: "current", liveTraffic: "no", requestsPerDay: 500, peakUsers: 10,
+    solvers: {solverRoute: true, solverClosest: true, solverServiceArea: true, solverOD: false, solverLA: false, solverVRP: false},
+    modes: {modeDrivingTime: true, modeDrivingDistance: true, modeWalkingTime: false, modeTrucking: false},
+    licNA: true, licFederated: true, licModern: true,
+    checks: {chkStreetsQA: true, chkSpeeds: true, chkLocations: true, chkBuilds: true, chkResponds: true, chkModes: true, chkRebuild: true, chkLogging: false}},
+  department: {streets: "ownNoSpeeds", network: "stale", liveTraffic: "no", requestsPerDay: 2000, peakUsers: 25,
+    solvers: {solverRoute: true, solverClosest: false, solverServiceArea: true, solverOD: true, solverLA: false, solverVRP: false},
+    modes: {modeDrivingTime: true, modeDrivingDistance: false, modeWalkingTime: true, modeTrucking: false},
+    licNA: true, licFederated: false, licModern: true,
+    checks: {chkStreetsQA: true, chkSpeeds: false, chkLocations: true, chkBuilds: true, chkResponds: true, chkModes: false, chkRebuild: true, chkLogging: false}},
+  scratch: {streets: "none", network: "none", liveTraffic: "no", requestsPerDay: 100, peakUsers: 5,
+    solvers: {solverRoute: true, solverClosest: false, solverServiceArea: false, solverOD: false, solverLA: false, solverVRP: false},
+    modes: {modeDrivingTime: true, modeDrivingDistance: false, modeWalkingTime: false, modeTrucking: false},
+    licNA: false, licFederated: false, licModern: false,
+    checks: {chkStreetsQA: true, chkSpeeds: false, chkLocations: false, chkBuilds: false, chkResponds: false, chkModes: false, chkRebuild: false, chkLogging: false}}
+};
+var CLEAR_STATE = {streets: "none", network: "none", liveTraffic: "no", requestsPerDay: 0, peakUsers: 0,
+  solvers: {solverRoute: false, solverClosest: false, solverServiceArea: false, solverOD: false, solverLA: false, solverVRP: false},
+  modes: {modeDrivingTime: false, modeDrivingDistance: false, modeWalkingTime: false, modeTrucking: false},
+  licNA: false, licFederated: false, licModern: false,
+  checks: {chkStreetsQA: false, chkSpeeds: false, chkLocations: false, chkBuilds: false, chkResponds: false, chkModes: false, chkRebuild: false, chkLogging: false}};
+function buildPlan(){
+  var s = readState();
+  var p = computePlan(s);
+  var box = document.getElementById("results");
+  box.innerHTML = renderPlan(p, s);
+  box.style.display = "block";
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+if (typeof document !== "undefined" && document.getElementById){
+  document.getElementById("buildBtn").addEventListener("click", buildPlan);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearAll").addEventListener("click", function(){
+    applyState(CLEAR_STATE);
+    document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").style.display = "none";
+  });
+  document.querySelectorAll(".preset[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(PRESETS[btn.getAttribute("data-preset")]);
+      buildPlan();
+    });
+  });
+}
+if (typeof module !== "undefined" && module.exports){ module.exports = {computePlan: computePlan, renderPlan: renderPlan, PRESETS: PRESETS, CLEAR_STATE: CLEAR_STATE, verdictFor: verdictFor}; }
+</script>
+</body>
+</html>
