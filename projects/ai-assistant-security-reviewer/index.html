@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Security Reviewer: rate your assistant against the OWASP Top 10 for LLM Applications, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Security Reviewer by Janaki Gattu. Rate your AI assistant against the ten OWASP Top 10 for LLM Applications 2025 risks and get a security posture score, the gaps that matter most, and the plan to close them. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Security Reviewer</h1>
+  <p class="lede">OWASP lists ten ways an AI assistant can be turned against its own team. Most teams have fixed one of them. Rate your deployment against all ten, from prompt injection to unbounded consumption, and get a security posture score, the gaps that matter most, and the plan to close them.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your AI assistant</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the risk table, the score, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">Internal Q&amp;A, reviewed</button>
+    <button class="preset" data-preset="department">Department assistant, half wired</button>
+    <button class="preset" data-preset="scratch">Public agent, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The assistant and what it can do</h2>
+  <p class="secnote">What the assistant can do decides how much damage a single risk can cause. An assistant that only answers questions and one that edits data are different reviews, even when they score the same.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="assistantName">Assistant name <small>What the team calls it. Shown in the review, not sent anywhere.</small></label>
+      <input type="text" id="assistantName" value="Internal Q&amp;A assistant">
+    </div>
+    <div class="field">
+      <label for="deployment">Where it runs <small>The deployment the assistant lives in.</small></label>
+      <select id="deployment">
+        <option value="enterprise">ArcGIS Enterprise, on premises or in our cloud</option>
+        <option value="online">ArcGIS Online</option>
+        <option value="custom">Custom app on our own stack</option>
+        <option value="vendor">Vendor hosted, we configure it</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="capability">What it can do <small>The most powerful thing it is allowed to do.</small></label>
+      <select id="capability">
+        <option value="answer">Answer questions only</option>
+        <option value="search">Search and summarise content</option>
+        <option value="write">Write or edit content</option>
+        <option value="tools">Run tools and call services</option>
+        <option value="actions">Take actions on data: create, update, delete</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="audience">Who can use it <small>Who reaches the assistant.</small></label>
+      <select id="audience">
+        <option value="internal">Internal team only</option>
+        <option value="partners">Named partners as well</option>
+        <option value="public">Public or anonymous users</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>Rate the ten risks</h2>
+  <p class="secnote">The OWASP Top 10 for LLM Applications, 2025 edition, LLM01 to LLM10. Rate each one honestly: In place means the control exists and is tested, Partly in place means it exists but is untested or incomplete, Not in place means it does not exist. Partly in place is not in place.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="risk1">LLM01:2025 Prompt Injection <small>Crafted input overrides the instructions and changes what the assistant does. Worth 15 points.</small></label>
+      <select id="risk1">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk2">LLM02:2025 Sensitive Information Disclosure <small>The assistant reveals personal data, credentials, proprietary data, or other users' content. Worth 12 points.</small></label>
+      <select id="risk2">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk3">LLM03:2025 Supply Chain <small>A compromised or vulnerable third-party model, dataset, adapter, or library gets into the build. Worth 8 points.</small></label>
+      <select id="risk3">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk4">LLM04:2025 Data and Model Poisoning <small>Manipulated training, fine-tuning, or embedding data introduces backdoors or biased behaviour. Worth 8 points.</small></label>
+      <select id="risk4">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk5">LLM05:2025 Improper Output Handling <small>Model output reaches a browser, shell, or database without validation, so it becomes an injection. Worth 10 points.</small></label>
+      <select id="risk5">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk6">LLM06:2025 Excessive Agency <small>The assistant has more tools, permissions, or autonomy than its task needs, so a manipulated assistant can cause real damage. Worth 15 points.</small></label>
+      <select id="risk6">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk7">LLM07:2025 System Prompt Leakage <small>The system prompt, and anything stored in it, leaks to the user. Worth 8 points.</small></label>
+      <select id="risk7">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk8">LLM08:2025 Vector and Embedding Weaknesses <small>Flaws in how a retrieval system stores and retrieves vectors let poisoned content in or other users' data out. Worth 10 points.</small></label>
+      <select id="risk8">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk9">LLM09:2025 Misinformation <small>The assistant produces false or misleading output that users over-trust. Worth 7 points.</small></label>
+      <select id="risk9">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk10">LLM10:2025 Unbounded Consumption <small>Uncontrolled usage drives runaway cost, denial of service, or model extraction. Worth 7 points.</small></label>
+      <select id="risk10">
+        <option value="in">In place</option>
+        <option value="part">Partly in place</option>
+        <option value="not">Not in place</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="planBtn">Review my assistant</button>
+    <button class="ghost" id="printBtn">Print the review</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a security review is run</h3>
+    <ol>
+      <li><b>Name the assistant and what it can do.</b> An assistant that only answers questions and one that edits data are different reviews, even when they score the same. Write the capability down before you rate anything.</li>
+      <li><b>Rate each of the ten risks honestly.</b> In place means the control exists and is tested. Partly in place means it exists but is untested or incomplete. Not in place means it does not exist. A control nobody has tested is partly in place at best.</li>
+      <li><b>Read the caps first.</b> Prompt injection and excessive agency cap the verdict, because together they turn a bad answer into an incident: a manipulated assistant with the permissions to act on what it was told.</li>
+      <li><b>Fix in the order the plan gives.</b> Stop the bleeding first: injection, agency, and output handling. Then the data paths: disclosure, leakage, and vectors. Then the supply chain. Limits and tests last, because a limit on an untested assistant is a guess.</li>
+      <li><b>Re-run the review after the fixes, and schedule the next one.</b> A review that never repeats is a snapshot, not a control. The list changes too: the 2026 edition re-ranks the same risk families, so check the edition before you cite a number.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Built from the OWASP Top 10 for LLM Applications, 2025 edition, as explained in the <a href="https://www.kodemsecurity.com/resources/owasp-top-10-for-llm-applications">2025 list explainer</a> and the <a href="https://firecompass.com/glossary/owasp-top-10-for-llm-applications/">2025 list glossary</a>: LLM01 Prompt Injection, LLM02 Sensitive Information Disclosure, LLM03 Supply Chain, LLM04 Data and Model Poisoning, LLM05 Improper Output Handling, LLM06 Excessive Agency, LLM07 System Prompt Leakage, LLM08 Vector and Embedding Weaknesses, LLM09 Misinformation, LLM10 Unbounded Consumption. The 2026 edition re-ranks the same risk families and renames one entry; the 2025 edition is used here because it is the edition most testing tools, contracts, and control libraries reference today, per the <a href="https://nhimg.org/owasp-top-10-for-llm-applications-guide">2025 and 2026 guide</a>. Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/ai-prompt-injection-test-kit/">AI Prompt Injection Test Kit</a> tests LLM01 with real hostile prompts, the <a href="https://janakigattu.github.io/projects/ai-risk-register-builder/">AI Risk Register Builder</a> records the risks this review finds, the <a href="https://janakigattu.github.io/projects/ai-assistant-incident-response-playbook/">AI Assistant Incident Response Playbook</a> runs the first hour when one of them lands, the <a href="https://janakigattu.github.io/projects/ai-assistant-human-in-the-loop-checker/">AI Assistant Human-in-the-Loop Checker</a> sets the approval rule, the <a href="https://janakigattu.github.io/projects/ai-acceptable-use-policy-builder/">AI Acceptable Use Policy Builder</a> writes the rules users agree to, and the <a href="https://janakigattu.github.io/projects/ai-agent-eval-harness/">AI Agent Eval Harness</a> tests the assistant before release. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. Nothing you type is sent or stored.</p>
+  </div>
+</main>
+<footer>
+  <h2>Fix the top risk first, then the next one.</h2>
+  <p>A security review is only useful if the top gap gets fixed this week. Start with prompt injection and excessive agency, because together they turn a bad answer into an incident. <b>Email Janaki</b> with your assistant name, what it can do, and your score, and she will tell you which control to build first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20security%20review%20for%20my%20team">Email Janaki about your assistant security &rarr;</a>
+</footer>
+</div>
+<script>
+var deploymentNames = {enterprise: "ArcGIS Enterprise", online: "ArcGIS Online", custom: "a custom app", vendor: "a vendor-hosted app"};
+var capabilityNames = {answer: "answer questions only", search: "search and summarise content", write: "write or edit content", tools: "run tools and call services", actions: "take actions on data"};
+var audienceNames = {internal: "the internal team", partners: "named partners", public: "public users"};
+var riskDefs = [
+  {id: "risk1", code: "LLM01:2025", name: "Prompt Injection", weight: 15, fix: "Test prompt injection before users do: direct instructions, instructions hidden in documents the assistant reads, and multi-turn nudges. Log every refusal and route the failures to a human."},
+  {id: "risk2", code: "LLM02:2025", name: "Sensitive Information Disclosure", weight: 12, fix: "Filter what the assistant can see by the caller's permissions before inference, and redact personal data, credentials, and proprietary data from retrieval results and outputs."},
+  {id: "risk3", code: "LLM03:2025", name: "Supply Chain", weight: 8, fix: "Pin every model, dataset, package, and plugin to a verified source and version, keep an AI bill of materials, and check signatures before anything new loads."},
+  {id: "risk4", code: "LLM04:2025", name: "Data and Model Poisoning", weight: 8, fix: "Track provenance for every training, fine-tuning, and embedding dataset, version the data, and re-run post-training evaluation when the data changes."},
+  {id: "risk5", code: "LLM05:2025", name: "Improper Output Handling", weight: 10, fix: "Treat model output as untrusted input: encode it for the browser, parameterise it for the database, and validate it before it reaches any downstream system."},
+  {id: "risk6", code: "LLM06:2025", name: "Excessive Agency", weight: 15, fix: "Give the assistant the fewest tools and the narrowest scopes the task needs, require human approval for high-risk actions, and log every action it takes."},
+  {id: "risk7", code: "LLM07:2025", name: "System Prompt Leakage", weight: 8, fix: "Take secrets and authorisation rules out of the system prompt and enforce them in code. Assume anything in a prompt can be extracted."},
+  {id: "risk8", code: "LLM08:2025", name: "Vector and Embedding Weaknesses", weight: 10, fix: "Lock down the vector store: separate embeddings by tenant and permission, validate retrieved chunks before they reach the model, and test for poisoned retrieval."},
+  {id: "risk9", code: "LLM09:2025", name: "Misinformation", weight: 7, fix: "Ground answers in retrieved sources, show the source with the answer, and set the rule for what the assistant says when it does not know."},
+  {id: "risk10", code: "LLM10:2025", name: "Unbounded Consumption", weight: 7, fix: "Set per-user and per-day usage limits, cost alerts, and a hard stop, and test what happens when the limits are hit."}
+];
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function half(w){ return Math.round(w / 2); }
+function riskPoints(def, val){
+  if (val === "in") { return def.weight; }
+  if (val === "part") { return half(def.weight); }
+  return 0;
+}
+function readInputs(){
+  var out = {
+    assistantName: document.getElementById("assistantName").value,
+    deployment: document.getElementById("deployment").value,
+    capability: document.getElementById("capability").value,
+    audience: document.getElementById("audience").value
+  };
+  riskDefs.forEach(function(def){
+    out[def.id] = document.getElementById(def.id).value;
+  });
+  return out;
+}
+function compute(inp){
+  var earned = {};
+  var score = 0;
+  var inCount = 0, partCount = 0, notCount = 0;
+  riskDefs.forEach(function(def){
+    var pts = riskPoints(def, inp[def.id]);
+    earned[def.id] = pts;
+    score += pts;
+    if (inp[def.id] === "in") { inCount += 1; }
+    else if (inp[def.id] === "part") { partCount += 1; }
+    else { notCount += 1; }
+  });
+  var ranks = {"Not ready to face users": 0, "Close the gaps before wider use": 1, "Fix the top risks first": 2, "Ready to face users": 3};
+  var verdict = score >= 75 ? "Ready to face users" : (score >= 50 ? "Fix the top risks first" : (score >= 25 ? "Close the gaps before wider use" : "Not ready to face users"));
+  var cappedNotes = [];
+  if (inp.risk1 === "not" && ranks[verdict] > 2) {
+    verdict = "Fix the top risks first";
+    cappedNotes.push("Prompt injection (LLM01:2025) is not in place. That caps the verdict at Fix the top risks first, whatever the score says, because a manipulated assistant follows the attacker's instructions, not yours.");
+  }
+  var acting = ["write", "tools", "actions"];
+  if (inp.risk6 === "not" && acting.indexOf(inp.capability) !== -1 && ranks[verdict] > 1) {
+    verdict = "Close the gaps before wider use";
+    cappedNotes.push("Excessive agency (LLM06:2025) is not in place and this assistant can change content, run tools, or take actions on data. That caps the verdict at Close the gaps before wider use, whatever the score says, because a manipulated assistant with the permissions to act turns a bad answer into an incident.");
+  }
+  var capped = cappedNotes.join(" ");
+  var gaps = [];
+  riskDefs.forEach(function(def){
+    var val = inp[def.id];
+    if (val !== "in") {
+      gaps.push({days: val === "not" ? 2 : 1, text: def.code + " " + def.name + ": " + def.fix, weight: def.weight});
+    }
+  });
+  gaps.sort(function(a, b){ return b.weight - a.weight; });
+  var gapDays = 0;
+  gaps.forEach(function(g){ gapDays += g.days; });
+  var effort = 2 + gapDays;
+  effort = Math.round(effort * 2) / 2;
+  var shares = [0.4, 0.25, 0.2, 0.15];
+  var phaseNames = ["Stop the bleeding: injection, agency, and output handling", "Close the data paths: disclosure, leakage, and vectors", "Harden the supply chain: dependencies, poisoning, and misinformation", "Prove it: limits, tests, and the re-review"];
+  var phases = shares.map(function(s, i){
+    return {name: phaseNames[i], days: Math.round(effort * s * 2) / 2};
+  });
+  var phaseSum = 0;
+  phases.forEach(function(p){ phaseSum += p.days; });
+  if (effort > 0 && phaseSum !== effort) {
+    var biggest = 0;
+    phases.forEach(function(p, i){ if (p.days > phases[biggest].days) { biggest = i; } });
+    phases[biggest].days = Math.round((phases[biggest].days + (effort - phaseSum)) * 2) / 2;
+  }
+  return {
+    score: score, verdict: verdict, capped: capped,
+    earned: earned, inCount: inCount, partCount: partCount, notCount: notCount,
+    gaps: gaps, effort: effort, phases: phases
+  };
+}
+function render(){
+  var inp = readInputs();
+  var r = compute(inp);
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? "amber" : "red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  html += "<p><b>" + esc(inp.assistantName || "This assistant") + ", " + esc(deploymentNames[inp.deployment]) + ", can " + esc(capabilityNames[inp.capability]) + ", for " + esc(audienceNames[inp.audience]) + ".</b> " + r.inCount + " of 10 risks in place, " + r.partCount + " partly in place, " + r.notCount + " not in place.</p>";
+  if (r.capped) { html += "<p><b>" + esc(r.capped) + "</b></p>"; }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>The ten risks, rated</h3>";
+  html += "<table><tr><th>Risk</th><th>What it is</th><th>Status</th><th>Points</th></tr>";
+  riskDefs.forEach(function(def){
+    var val = inp[def.id];
+    var status = val === "in" ? "<span class=\"pill ok\">In place</span>" : (val === "part" ? "<span class=\"pill warn\">Partly in place</span>" : "<span class=\"pill bad\">Not in place</span>");
+    html += "<tr><td><b>" + esc(def.code) + "</b></td><td>" + esc(def.name) + "</td><td>" + status + "</td><td>" + r.earned[def.id] + " of " + def.weight + "</td></tr>";
+  });
+  html += "</table>";
+  html += "<p>The score is the controls you have, not the risks you face. A public assistant that can take actions needs a higher bar than an internal one that only answers questions, and the caps say so.</p>";
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Gaps to close (" + r.gaps.length + ", " + r.effort + " person-days)</h3>";
+  if (r.gaps.length === 0) {
+    html += "<p><b>No gaps to close.</b> All ten risks have a control in place and tested. Schedule the next review, and re-run it when the model, the data, or the permissions change.</p>";
+  } else {
+    html += "<ol>";
+    r.gaps.forEach(function(g){
+      html += "<li><b>" + esc(g.text) + "</b> (" + g.days + " day" + (g.days === 1 ? "" : "s") + ")</li>";
+    });
+    html += "</ol>";
+  }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Remediation plan (" + r.effort + " person-days, " + (r.effort / 5).toFixed(1) + " weeks for one person, " + (r.effort / 10).toFixed(1) + " for a team of two)</h3><ol>";
+  r.phases.forEach(function(p){
+    html += "<li><b>" + esc(p.name) + ":</b> " + p.days + " days</li>";
+  });
+  html += "</ol></div>";
+  html += "<div class=\"panel\"><h3>Checklist: review the assistant</h3><ol>";
+  var checks = [
+    "Hostile prompts tested, including instructions hidden in documents the assistant reads; refusals logged.",
+    "Retrieval and outputs filtered by the caller's permissions; personal data and secrets redacted.",
+    "Models, datasets, and packages pinned to verified sources; an AI bill of materials kept.",
+    "Data provenance tracked and versioned; evaluation re-run when the data changes.",
+    "Model output encoded and validated before it reaches a browser, shell, or database.",
+    "Fewest tools and narrowest scopes; human approval for high-risk actions; every action logged.",
+    "No secrets or authorisation rules in the system prompt; the rules enforced in code.",
+    "Vector store separated by tenant and permission; retrieved chunks validated before use.",
+    "Answers cite their source; the assistant says when it does not know.",
+    "Usage limits, cost alerts, and a hard stop set and tested."
+  ];
+  checks.forEach(function(c){ html += "<li>" + esc(c) + "</li>"; });
+  html += "</ol></div>";
+  var results = document.getElementById("results");
+  results.innerHTML = html;
+  results.style.display = "block";
+}
+var presets = {
+  ready: {
+    assistantName: "Internal Q&A assistant", deployment: "enterprise", capability: "answer", audience: "internal",
+    risk1: "in", risk2: "in", risk3: "in", risk4: "in", risk5: "in",
+    risk6: "in", risk7: "in", risk8: "in", risk9: "in", risk10: "in"
+  },
+  department: {
+    assistantName: "Department assistant", deployment: "online", capability: "search", audience: "internal",
+    risk1: "part", risk2: "in", risk3: "not", risk4: "part", risk5: "in",
+    risk6: "part", risk7: "not", risk8: "part", risk9: "in", risk10: "part"
+  },
+  scratch: {
+    assistantName: "Public agent", deployment: "vendor", capability: "actions", audience: "public",
+    risk1: "not", risk2: "not", risk3: "not", risk4: "not", risk5: "not",
+    risk6: "not", risk7: "not", risk8: "not", risk9: "not", risk10: "not"
+  }
+};
+function applyPreset(key){
+  var p = presets[key];
+  if (!p) { return; }
+  Object.keys(p).forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    if (el.type === "checkbox") { el.checked = p[id]; }
+    else { el.value = p[id]; }
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    if (b.dataset && b.dataset.preset) { b.classList.toggle("active", b.dataset.preset === key); }
+  });
+  render();
+}
+function clearAll(){
+  document.getElementById("assistantName").value = "";
+  document.getElementById("deployment").value = "enterprise";
+  document.getElementById("capability").value = "answer";
+  document.getElementById("audience").value = "internal";
+  riskDefs.forEach(function(def){
+    document.getElementById(def.id).value = "not";
+  });
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  render();
+}
+document.querySelectorAll(".preset").forEach(function(b){
+  if (b.dataset && b.dataset.preset) {
+    b.addEventListener("click", function(){ applyPreset(b.dataset.preset); });
+  }
+});
+var clearBtn = document.getElementById("clearAll");
+if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+var planBtn = document.getElementById("planBtn");
+if (planBtn) { planBtn.addEventListener("click", render); }
+var printBtn = document.getElementById("printBtn");
+if (printBtn) { printBtn.addEventListener("click", function(){ window.print(); }); }
+applyPreset("ready");
+</script>
+</body>
+</html>
