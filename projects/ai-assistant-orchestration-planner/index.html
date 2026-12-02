@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Orchestration Planner: five agents, one job done, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Orchestration Planner by Janaki Gattu. Draw your chain of agents, name the owner of every decision, and get an orchestration readiness score, the handoff map, and the plan to wire it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Orchestration Planner</h1>
+  <p class="lede">Five agents worked the same migration on the same night. Each one did its job correctly, and the migration still failed. The failure lived in the gaps between their logs. Draw your chain, name the owner of every decision, and get an orchestration readiness score, the handoff map, and the plan to wire it before the next 2am run.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your chain of agents</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the chain map, the score, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="tidy">Migration weekend, wired</button>
+    <button class="preset" data-preset="mixed">Department, half wired</button>
+    <button class="preset" data-preset="wide">Five agents, no wiring</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The five agents, in order</h2>
+  <p class="secnote">Order first, agents second. If you cannot draw the order, you do not have a multi-agent system. You have five agents and a hope.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="agentOneName">Agent one <small>The first agent in the run.</small></label>
+      <input type="text" id="agentOneName" placeholder="e.g. Validation">
+      <label for="agentOneJob" style="margin-top:12px">Its one job</label>
+      <select id="agentOneJob">
+        <option value="validate">Validating layers</option>
+        <option value="migrate">Migrating services</option>
+        <option value="topology">Checking topology</option>
+        <option value="publish">Publishing services</option>
+        <option value="notify">Notifying the team</option>
+        <option value="other">Something else</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="agentTwoName">Agent two</label>
+      <input type="text" id="agentTwoName" placeholder="e.g. Migration">
+      <label for="agentTwoJob" style="margin-top:12px">Its one job</label>
+      <select id="agentTwoJob">
+        <option value="validate">Validating layers</option>
+        <option value="migrate">Migrating services</option>
+        <option value="topology">Checking topology</option>
+        <option value="publish">Publishing services</option>
+        <option value="notify">Notifying the team</option>
+        <option value="other">Something else</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="agentThreeName">Agent three</label>
+      <input type="text" id="agentThreeName" placeholder="e.g. Topology">
+      <label for="agentThreeJob" style="margin-top:12px">Its one job</label>
+      <select id="agentThreeJob">
+        <option value="validate">Validating layers</option>
+        <option value="migrate">Migrating services</option>
+        <option value="topology">Checking topology</option>
+        <option value="publish">Publishing services</option>
+        <option value="notify">Notifying the team</option>
+        <option value="other">Something else</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="agentFourName">Agent four</label>
+      <input type="text" id="agentFourName" placeholder="e.g. Publishing">
+      <label for="agentFourJob" style="margin-top:12px">Its one job</label>
+      <select id="agentFourJob">
+        <option value="validate">Validating layers</option>
+        <option value="migrate">Migrating services</option>
+        <option value="topology">Checking topology</option>
+        <option value="publish">Publishing services</option>
+        <option value="notify">Notifying the team</option>
+        <option value="other">Something else</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="agentFiveName">Agent five</label>
+      <input type="text" id="agentFiveName" placeholder="e.g. Notification">
+      <label for="agentFiveJob" style="margin-top:12px">Its one job</label>
+      <select id="agentFiveJob">
+        <option value="validate">Validating layers</option>
+        <option value="migrate">Migrating services</option>
+        <option value="topology">Checking topology</option>
+        <option value="publish">Publishing services</option>
+        <option value="notify">Notifying the team</option>
+        <option value="other">Something else</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>The four handoffs</h2>
+  <p class="secnote">What each agent passes to the next. A handoff carries three things: what was done, what is left, and what changed since the last handoff. A handoff without context is a guess.</p>
+  <div class="grid">
+    <div class="field full">
+      <label for="handoffOne">Handoff one: agent one to agent two</label>
+      <input type="text" id="handoffOne" placeholder="e.g. The layer list that passed, with the failures fixed and the rest flagged.">
+    </div>
+    <div class="field full">
+      <label for="handoffTwo">Handoff two: agent two to agent three</label>
+      <input type="text" id="handoffTwo" placeholder="e.g. The rebuilt services, with the new names and the old ones retired.">
+    </div>
+    <div class="field full">
+      <label for="handoffThree">Handoff three: agent three to agent four</label>
+      <input type="text" id="handoffThree" placeholder="e.g. The clean datasets, with the checks signed off.">
+    </div>
+    <div class="field full">
+      <label for="handoffFour">Handoff four: agent four to agent five</label>
+      <input type="text" id="handoffFour" placeholder="e.g. The published services, with the publish time and the version.">
+    </div>
+  </div>
+
+  <h2>The three coordination choices</h2>
+  <p class="secnote">Orchestration answers four questions. Who does what. In what order. Who decides when two agents disagree. And how does each agent know what the others have done. These three choices are the last three.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="decisionOwner">Who decides when two agents disagree</label>
+      <select id="decisionOwner">
+        <option value="person">A named person decides</option>
+        <option value="supervisor">A supervisor agent decides</option>
+        <option value="first">Whoever acts first decides</option>
+        <option value="nobody">Nobody decides</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sharedState">Where shared state lives</label>
+      <select id="sharedState">
+        <option value="fresh">One source of truth, read fresh before every act</option>
+        <option value="copies">One source, but agents keep their own copies</option>
+        <option value="own">Each agent keeps its own copy</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="writeRule">What stops two agents writing to the same thing</label>
+      <select id="writeRule">
+        <option value="one">One writer per shared thing</option>
+        <option value="lock">A lock the system enforces</option>
+        <option value="queue">A queue that puts writes in order</option>
+        <option value="nothing">Nothing stops them</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>When one agent fails</h2>
+  <p class="secnote">A system that cannot stop cannot be trusted to continue. If one agent fails, do the others pause, roll back, or keep going on stale assumptions?</p>
+  <div class="grid">
+    <div class="field full">
+      <label for="stopRule">What the other agents do when one fails</label>
+      <select id="stopRule">
+        <option value="rollback">Pause the others and roll back</option>
+        <option value="pause">Pause the others</option>
+        <option value="keepgoing">Keep going on stale assumptions</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>What is already in place</h2>
+  <div class="grid">
+    <div class="field full checks">
+      <label><input type="checkbox" id="checkRunbook"> The run book is written down, in order, before the run starts</label>
+      <label><input type="checkbox" id="checkTested"> The agents were tested together, under load, not one at a time</label>
+      <label><input type="checkbox" id="checkFailure"> A failure was injected in the test, and the others stopped</label>
+      <label><input type="checkbox" id="checkDoneOwner"> Done has one owner, and the notification agent does not decide it</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="planBtn">Plan my chain</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the score works</h3>
+    <ol>
+      <li><b>The chain is the foundation.</b> Each named agent is worth 4 points and each written handoff is worth 5. A chain you cannot draw is a hope, not a system.</li>
+      <li><b>Coordination is three choices.</b> Who decides when two agents disagree, where shared state lives, and what stops two agents writing to the same thing. Each choice is worth 10.</li>
+      <li><b>A run that cannot stop cannot be trusted to continue.</b> Pausing and rolling back is worth 10. Keeping going on stale assumptions is worth nothing.</li>
+      <li><b>Four checks from the Orchestration Check.</b> The run book, the test together, the injected failure, and one owner for done. Each is worth 5.</li>
+      <li><b>Two caps keep the score honest.</b> If nothing stops two agents writing to the same thing, the verdict cannot rise above Draw the job before you add agents. If a failed agent does not stop the others, the verdict cannot rise above Wire the handoffs first.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Built from Janaki Gattu's LinkedIn article <a href="https://www.linkedin.com/pulse/orchestration-more-agents-means-coordination-output-janaki-gattu-n2n1c/">Orchestration: More Agents Means More Coordination, Not More Output</a> (30 Nov 2026), and the harness thinking in <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering</a> (24 Nov 2026). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/ai-agent-eval-harness/">AI Agent Eval Harness</a> tests one agent at a time, the <a href="https://janakigattu.github.io/projects/ai-agent-tool-design-reviewer/">AI Agent Tool Design Reviewer</a> reviews one tool, the <a href="https://janakigattu.github.io/projects/ai-assistant-human-in-the-loop-checker/">Human-in-the-Loop Checker</a> sets the review rule, and the <a href="https://janakigattu.github.io/projects/ai-assistant-incident-response-playbook/">Incident Response Playbook</a> runs the first hour when the chain fails. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. Nothing you type is sent or stored.</p>
+  </div>
+</main>
+<footer>
+  <h2>Orchestration decides whether the second agent helps or hurts.</h2>
+  <p>Do not start by adding a sixth agent. Start by drawing the job the five agents already have. <b>Email Janaki</b> with the chain, the owner of every decision, and the score, and she will tell you what to wire first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20orchestration%20for%20my%20team">Email Janaki about your chain &rarr;</a>
+</footer>
+</div>
+<script>
+var jobNames = {validate: "Validating layers", migrate: "Migrating services", topology: "Checking topology", publish: "Publishing services", notify: "Notifying the team", other: "Something else"};
+var ownerNames = {person: "A named person decides", supervisor: "A supervisor agent decides", first: "Whoever acts first decides", nobody: "Nobody decides"};
+var stateNames = {fresh: "One source of truth, read fresh", copies: "One source, but copies kept", own: "Each agent keeps its own copy"};
+var writeNames = {one: "One writer per shared thing", lock: "A lock the system enforces", queue: "A queue that puts writes in order", nothing: "Nothing stops them"};
+var stopNames = {rollback: "Pause the others and roll back", pause: "Pause the others", keepgoing: "Keep going on stale assumptions"};
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function readInputs(){
+  function agent(n, m, j){
+    return {name: document.getElementById("agent" + n + "Name").value.trim(), job: document.getElementById("agent" + n + "Job").value};
+  }
+  return {
+    agents: [agent("One"), agent("Two"), agent("Three"), agent("Four"), agent("Five")],
+    handoffs: [
+      document.getElementById("handoffOne").value.trim(),
+      document.getElementById("handoffTwo").value.trim(),
+      document.getElementById("handoffThree").value.trim(),
+      document.getElementById("handoffFour").value.trim()
+    ],
+    owner: document.getElementById("decisionOwner").value,
+    state: document.getElementById("sharedState").value,
+    write: document.getElementById("writeRule").value,
+    stop: document.getElementById("stopRule").value,
+    checks: [
+      document.getElementById("checkRunbook").checked,
+      document.getElementById("checkTested").checked,
+      document.getElementById("checkFailure").checked,
+      document.getElementById("checkDoneOwner").checked
+    ]
+  };
+}
+function compute(inp){
+  var agentsNamed = 0;
+  inp.agents.forEach(function(a){ if (a.name) { agentsNamed += 1; } });
+  var handoffsDone = 0;
+  inp.handoffs.forEach(function(h){ if (h) { handoffsDone += 1; } });
+  var chainScore = agentsNamed * 4 + handoffsDone * 5;
+  var ownerScore = {person: 10, supervisor: 8, first: 0, nobody: 0}[inp.owner] || 0;
+  var stateScore = {fresh: 10, copies: 5, own: 0}[inp.state] || 0;
+  var writeScore = {one: 10, lock: 8, queue: 5, nothing: 0}[inp.write] || 0;
+  var stopScore = {rollback: 10, pause: 7, keepgoing: 0}[inp.stop] || 0;
+  var checksDone = 0;
+  inp.checks.forEach(function(c){ if (c) { checksDone += 1; } });
+  var checksScore = checksDone * 5;
+  var score = chainScore + ownerScore + stateScore + writeScore + stopScore + checksScore;
+  var verdict = score >= 75 ? "Ready to run the chain" : (score >= 50 ? "Wire the handoffs first" : (score >= 25 ? "Draw the job before you add agents" : "Five soloists sharing a stage"));
+  var capped = "";
+  if (inp.write === "nothing" && (verdict === "Ready to run the chain" || verdict === "Wire the handoffs first")) {
+    verdict = "Draw the job before you add agents";
+    capped = "Two agents can write to the same thing and nothing stops them. That caps the verdict at Draw the job before you add agents, whatever the score says.";
+  } else if (inp.stop === "keepgoing" && verdict === "Ready to run the chain") {
+    verdict = "Wire the handoffs first";
+    capped = "A failed agent does not stop the others. That caps the verdict at Wire the handoffs first, whatever the score says.";
+  }
+  var gaps = [];
+  inp.agents.forEach(function(a, i){
+    if (!a.name) { gaps.push({days: 0.5, text: "Name agent " + (i + 1) + " and write its one job down. An agent with no name has no owner."}); }
+  });
+  inp.handoffs.forEach(function(h, i){
+    if (!h) {
+      var from = inp.agents[i].name || ("Agent " + (i + 1));
+      var to = inp.agents[i + 1].name || ("Agent " + (i + 2));
+      gaps.push({days: 1, text: "Write the handoff from " + from + " to " + to + " as a small document: done, left to do, what changed."});
+    }
+  });
+  if (inp.owner === "first") { gaps.push({days: 1, text: "Name the person who decides when two agents disagree. Whoever acts first is not a decision."}); }
+  if (inp.owner === "nobody") { gaps.push({days: 1, text: "Name the person who decides when two agents disagree. A decision with no owner is made by the fastest agent."}); }
+  if (inp.owner === "supervisor") { gaps.push({days: 0.5, text: "Name the person the supervisor agent escalates to when it cannot decide."}); }
+  if (inp.state === "copies") { gaps.push({days: 1, text: "Move shared state to one place and make every agent read it fresh before it acts. Copies drift within minutes."}); }
+  if (inp.state === "own") { gaps.push({days: 1, text: "Give shared state one home. Each agent keeping its own copy is a stale read waiting for its moment."}); }
+  if (inp.write === "lock") { gaps.push({days: 0.5, text: "Check the lock is enforced by the system, not remembered by the agents."}); }
+  if (inp.write === "queue") { gaps.push({days: 1, text: "Give each shared thing one writer, so the order of writes is never the question."}); }
+  if (inp.write === "nothing") { gaps.push({days: 2, text: "Give every shared thing one writer, a lock, or a queue. Right now the last write wins and nobody chose it."}); }
+  if (inp.stop === "pause") { gaps.push({days: 0.5, text: "Write the rollback step down, so a paused run can go back, not just stop."}); }
+  if (inp.stop === "keepgoing") { gaps.push({days: 1, text: "Make a failed agent stop the others. A run that keeps going on stale assumptions is the incident."}); }
+  var checkTexts = [
+    "Write the run book down, in order, before the run starts.",
+    "Test the agents together, under load, not one at a time.",
+    "Inject a failure in the test and watch the others stop.",
+    "Give done one owner, and take the decision away from the notification agent."
+  ];
+  inp.checks.forEach(function(c, i){ if (!c) { gaps.push({days: 1, text: checkTexts[i]}); } });
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = Math.round(effort * 2) / 2;
+  var shares = [0.4, 0.25, 0.2, 0.15];
+  var phaseNames = ["Draw the chain and name the owners", "Put the writes and the state in order", "Write the handoffs and the stop rule", "Test the team, then run it"];
+  var phases = shares.map(function(s, i){
+    return {name: phaseNames[i], days: Math.round(effort * s * 2) / 2};
+  });
+  var phaseSum = 0;
+  phases.forEach(function(p){ phaseSum += p.days; });
+  if (effort > 0 && phaseSum !== effort) {
+    var biggest = 0;
+    phases.forEach(function(p, i){ if (p.days > phases[biggest].days) { biggest = i; } });
+    phases[biggest].days = Math.round((phases[biggest].days + (effort - phaseSum)) * 2) / 2;
+  }
+  return {
+    score: score, verdict: verdict, capped: capped,
+    agentsNamed: agentsNamed, handoffsDone: handoffsDone, chainScore: chainScore,
+    ownerScore: ownerScore, stateScore: stateScore, writeScore: writeScore,
+    stopScore: stopScore, checksScore: checksScore, checksDone: checksDone,
+    gaps: gaps, effort: effort, phases: phases
+  };
+}
+function render(){
+  var inp = readInputs();
+  var r = compute(inp);
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? "amber" : "red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  html += "<p><b>" + r.agentsNamed + " of 5 agents named, " + r.handoffsDone + " of 4 handoffs written.</b> Chain " + r.chainScore + " of 40, coordination " + (r.ownerScore + r.stateScore + r.writeScore) + " of 30, stop rule " + r.stopScore + " of 10, checks " + r.checksScore + " of 20.</p>";
+  if (r.capped) { html += "<p><b>" + esc(r.capped) + "</b></p>"; }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>The chain: five agents, four handoffs</h3>";
+  html += "<table><tr><th>From</th><th>To</th><th>What it carries</th></tr>";
+  inp.handoffs.forEach(function(h, i){
+    var from = inp.agents[i].name || ("Agent " + (i + 1));
+    var to = inp.agents[i + 1].name || ("Agent " + (i + 2));
+    var fromJob = jobNames[inp.agents[i].job] || "";
+    if (h) {
+      html += "<tr><td><b>" + esc(from) + "</b><br>" + esc(fromJob) + "</td><td><b>" + esc(to) + "</b></td><td><span class=\"pill ok\">Written</span><br>" + esc(h) + "</td></tr>";
+    } else {
+      html += "<tr><td><b>" + esc(from) + "</b><br>" + esc(fromJob) + "</td><td><b>" + esc(to) + "</b></td><td><span class=\"pill bad\">Missing</span><br>Not written down yet.</td></tr>";
+    }
+  });
+  html += "</table></div>";
+  html += "<div class=\"panel\"><h3>How the chain is coordinated</h3><ul>";
+  html += "<li><b>Decides when two agents disagree:</b> " + esc(ownerNames[inp.owner]) + " (" + r.ownerScore + " of 10)</li>";
+  html += "<li><b>Shared state:</b> " + esc(stateNames[inp.state]) + " (" + r.stateScore + " of 10)</li>";
+  html += "<li><b>What stops two agents writing to the same thing:</b> " + esc(writeNames[inp.write]) + " (" + r.writeScore + " of 10)</li>";
+  html += "<li><b>When one agent fails:</b> " + esc(stopNames[inp.stop]) + " (" + r.stopScore + " of 10)</li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Gaps to close (" + r.gaps.length + ", " + r.effort + " person-days)</h3>";
+  if (r.gaps.length === 0) {
+    html += "<p><b>No gaps to close.</b> The chain is drawn, every handoff is written, every decision has an owner, and the agents were tested together with a failure injected.</p>";
+  } else {
+    html += "<ol>";
+    r.gaps.forEach(function(g){
+      html += "<li><b>" + esc(g.text) + "</b> (" + g.days + " day" + (g.days === 1 ? "" : "s") + ")</li>";
+    });
+    html += "</ol>";
+  }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Rollout plan (" + r.effort + " person-days, " + (r.effort / 5).toFixed(1) + " weeks for one person, " + (r.effort / 10).toFixed(1) + " for a team of two)</h3><ol>";
+  r.phases.forEach(function(p){
+    html += "<li><b>" + esc(p.name) + ":</b> " + p.days + " days</li>";
+  });
+  html += "</ol></div>";
+  html += "<div class=\"panel\"><h3>Checklist: wire the chain before the next 2am run</h3><ol>";
+  var checks = [
+    "The job is drawn as a sequence before any agent starts.",
+    "Every agent has one job, written down, and one name.",
+    "Every handoff carries done, left to do, and what changed.",
+    "Every decision two agents could both make has a named owner.",
+    "Shared state lives in one place, and every agent reads it fresh.",
+    "Every shared thing has one writer, or a lock the system enforces.",
+    "A failed agent stops the others; the run rolls back, it does not push on.",
+    "The agents were tested together, under load, with a failure injected.",
+    "Done is decided by one owner, not by the fastest agent.",
+    "The run book is re-checked after every new agent, tool, or data source."
+  ];
+  checks.forEach(function(c){ html += "<li>" + esc(c) + "</li>"; });
+  html += "</ol></div>";
+  var results = document.getElementById("results");
+  results.innerHTML = html;
+  results.style.display = "block";
+}
+var presets = {
+  tidy: {
+    agentOneName: "Validation", agentOneJob: "validate",
+    agentTwoName: "Migration", agentTwoJob: "migrate",
+    agentThreeName: "Topology", agentThreeJob: "topology",
+    agentFourName: "Publishing", agentFourJob: "publish",
+    agentFiveName: "Notification", agentFiveJob: "notify",
+    handoffOne: "The layer list that passed, with the failures fixed and the rest flagged.",
+    handoffTwo: "The rebuilt services, with the new names and the old ones retired.",
+    handoffThree: "The clean datasets, with the checks signed off.",
+    handoffFour: "The published services, with the publish time and the version.",
+    decisionOwner: "person", sharedState: "fresh", writeRule: "one", stopRule: "rollback",
+    checkRunbook: true, checkTested: true, checkFailure: true, checkDoneOwner: true
+  },
+  mixed: {
+    agentOneName: "Validation", agentOneJob: "validate",
+    agentTwoName: "Migration", agentTwoJob: "migrate",
+    agentThreeName: "Topology", agentThreeJob: "topology",
+    agentFourName: "Publishing", agentFourJob: "publish",
+    agentFiveName: "Notification", agentFiveJob: "notify",
+    handoffOne: "The layer list that passed, with the failures fixed and the rest flagged.",
+    handoffTwo: "",
+    handoffThree: "The clean datasets, with the checks signed off.",
+    handoffFour: "",
+    decisionOwner: "supervisor", sharedState: "copies", writeRule: "queue", stopRule: "pause",
+    checkRunbook: true, checkTested: false, checkFailure: false, checkDoneOwner: true
+  },
+  wide: {
+    agentOneName: "Validation", agentOneJob: "validate",
+    agentTwoName: "Migration", agentTwoJob: "migrate",
+    agentThreeName: "Topology", agentThreeJob: "topology",
+    agentFourName: "Publishing", agentFourJob: "publish",
+    agentFiveName: "Notification", agentFiveJob: "notify",
+    handoffOne: "", handoffTwo: "", handoffThree: "", handoffFour: "",
+    decisionOwner: "nobody", sharedState: "own", writeRule: "nothing", stopRule: "keepgoing",
+    checkRunbook: false, checkTested: false, checkFailure: false, checkDoneOwner: false
+  }
+};
+function applyPreset(key){
+  var p = presets[key];
+  if (!p) { return; }
+  Object.keys(p).forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    if (el.type === "checkbox") { el.checked = p[id]; }
+    else { el.value = p[id]; }
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    if (b.dataset && b.dataset.preset) { b.classList.toggle("active", b.dataset.preset === key); }
+  });
+  render();
+}
+function clearAll(){
+  ["agentOneName", "agentTwoName", "agentThreeName", "agentFourName", "agentFiveName"].forEach(function(id){
+    document.getElementById(id).value = "";
+  });
+  ["agentOneJob", "agentTwoJob", "agentThreeJob", "agentFourJob", "agentFiveJob"].forEach(function(id){
+    document.getElementById(id).value = "validate";
+  });
+  ["handoffOne", "handoffTwo", "handoffThree", "handoffFour"].forEach(function(id){
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("decisionOwner").value = "nobody";
+  document.getElementById("sharedState").value = "own";
+  document.getElementById("writeRule").value = "nothing";
+  document.getElementById("stopRule").value = "keepgoing";
+  ["checkRunbook", "checkTested", "checkFailure", "checkDoneOwner"].forEach(function(id){
+    document.getElementById(id).checked = false;
+  });
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  render();
+}
+document.querySelectorAll(".preset").forEach(function(b){
+  if (b.dataset && b.dataset.preset) {
+    b.addEventListener("click", function(){ applyPreset(b.dataset.preset); });
+  }
+});
+var clearBtn = document.getElementById("clearAll");
+if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+var planBtn = document.getElementById("planBtn");
+if (planBtn) { planBtn.addEventListener("click", render); }
+var printBtn = document.getElementById("printBtn");
+if (printBtn) { printBtn.addEventListener("click", function(){ window.print(); }); }
+applyPreset("tidy");
+</script>
+</body>
+</html>
