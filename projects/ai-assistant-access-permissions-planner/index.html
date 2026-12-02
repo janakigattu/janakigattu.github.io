@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Access and Permissions Planner: who can use which assistant, and which data it may reach, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Access and Permissions Planner by Janaki Gattu. Say which staff groups use which assistants and which data each assistant can reach, and get an access matrix, a readiness score, the gaps to close, and the rollout plan. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Access and Permissions Planner</h1>
+  <p class="lede">Your assistant will answer anyone who asks. The question is who should be allowed to ask, and which data the answer is allowed to touch. Say which staff groups use which assistants and which data each assistant can reach, and get the access matrix, the readiness score, the gaps to close, and the rollout plan.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The data levels, score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. This planner sets the access rules; the legal wording still belongs to your privacy officer or counsel.</p>
+</header>
+<main>
+  <h2>Your assistants and your staff</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the matrix, the score, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="tidy">Small team, tidy</button>
+    <button class="preset" data-preset="mixed">Department, mixed</button>
+    <button class="preset" data-preset="wide">Regulated agency, wide open</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The two assistants</h2>
+  <p class="secnote">Data reach is the highest level the assistant can read. Public means published pages only. Internal means staff documents. Restricted means HR, finance, and permit records. Regulated means personal data under a legal duty.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="assistantOneName">Assistant one <small>The first assistant to open up.</small></label>
+      <input type="text" id="assistantOneName" placeholder="e.g. GIS Helpdesk">
+      <label for="assistantOneLevel" style="margin-top:12px">Data it can reach</label>
+      <select id="assistantOneLevel">
+        <option value="0">Public</option>
+        <option value="1">Internal</option>
+        <option value="2">Restricted</option>
+        <option value="3">Regulated</option>
+      </select>
+      <div class="checks" style="margin-top:10px">
+        <label><input type="checkbox" id="assistantOneWrite"> It can change data, not just read it</label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="assistantTwoName">Assistant two <small>The second assistant, if there is one.</small></label>
+      <input type="text" id="assistantTwoName" placeholder="e.g. Document Intake">
+      <label for="assistantTwoLevel" style="margin-top:12px">Data it can reach</label>
+      <select id="assistantTwoLevel">
+        <option value="0">Public</option>
+        <option value="1">Internal</option>
+        <option value="2">Restricted</option>
+        <option value="3">Regulated</option>
+      </select>
+      <div class="checks" style="margin-top:10px">
+        <label><input type="checkbox" id="assistantTwoWrite"> It can change data, not just read it</label>
+      </div>
+    </div>
+  </div>
+
+  <h2>The four staff groups</h2>
+  <p class="secnote">Clearance is the highest level the group is allowed to see. Approval is what a member goes through the first time they ask for access. A group cleared for Restricted or Regulated data needs a security review, not a self-serve form.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="groupOneName">Group one</label>
+      <input type="text" id="groupOneName" placeholder="e.g. Front desk">
+      <label for="groupOneSize" style="margin-top:12px">People in the group</label>
+      <input type="number" id="groupOneSize" min="0" placeholder="e.g. 12">
+      <label for="groupOneLevel" style="margin-top:12px">Data clearance</label>
+      <select id="groupOneLevel">
+        <option value="0">Public</option>
+        <option value="1">Internal</option>
+        <option value="2">Restricted</option>
+        <option value="3">Regulated</option>
+      </select>
+      <label for="groupOneApproval" style="margin-top:12px">Approval to get access</label>
+      <select id="groupOneApproval">
+        <option value="self">Self-serve, no approval</option>
+        <option value="manager">Manager approval</option>
+        <option value="security">Security review</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="groupTwoName">Group two</label>
+      <input type="text" id="groupTwoName" placeholder="e.g. GIS analysts">
+      <label for="groupTwoSize" style="margin-top:12px">People in the group</label>
+      <input type="number" id="groupTwoSize" min="0" placeholder="e.g. 8">
+      <label for="groupTwoLevel" style="margin-top:12px">Data clearance</label>
+      <select id="groupTwoLevel">
+        <option value="0">Public</option>
+        <option value="1">Internal</option>
+        <option value="2">Restricted</option>
+        <option value="3">Regulated</option>
+      </select>
+      <label for="groupTwoApproval" style="margin-top:12px">Approval to get access</label>
+      <select id="groupTwoApproval">
+        <option value="self">Self-serve, no approval</option>
+        <option value="manager">Manager approval</option>
+        <option value="security">Security review</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="groupThreeName">Group three</label>
+      <input type="text" id="groupThreeName" placeholder="e.g. Supervisors">
+      <label for="groupThreeSize" style="margin-top:12px">People in the group</label>
+      <input type="number" id="groupThreeSize" min="0" placeholder="e.g. 4">
+      <label for="groupThreeLevel" style="margin-top:12px">Data clearance</label>
+      <select id="groupThreeLevel">
+        <option value="0">Public</option>
+        <option value="1">Internal</option>
+        <option value="2">Restricted</option>
+        <option value="3">Regulated</option>
+      </select>
+      <label for="groupThreeApproval" style="margin-top:12px">Approval to get access</label>
+      <select id="groupThreeApproval">
+        <option value="self">Self-serve, no approval</option>
+        <option value="manager">Manager approval</option>
+        <option value="security">Security review</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="groupFourName">Group four</label>
+      <input type="text" id="groupFourName" placeholder="e.g. Managers">
+      <label for="groupFourSize" style="margin-top:12px">People in the group</label>
+      <input type="number" id="groupFourSize" min="0" placeholder="e.g. 3">
+      <label for="groupFourLevel" style="margin-top:12px">Data clearance</label>
+      <select id="groupFourLevel">
+        <option value="0">Public</option>
+        <option value="1">Internal</option>
+        <option value="2">Restricted</option>
+        <option value="3">Regulated</option>
+      </select>
+      <label for="groupFourApproval" style="margin-top:12px">Approval to get access</label>
+      <select id="groupFourApproval">
+        <option value="self">Self-serve, no approval</option>
+        <option value="manager">Manager approval</option>
+        <option value="security">Security review</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>What is already in place</h2>
+  <div class="grid">
+    <div class="field full checks">
+      <label><input type="checkbox" id="auditLog"> The audit log is on, and somebody reads it</label>
+      <label><input type="checkbox" id="namedOwner"> One named owner decides who gets access</label>
+      <label><input type="checkbox" id="quarterlyReview"> Access is reviewed every quarter, and leavers lose it</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="planBtn">Plan my access</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the score works</h3>
+    <ol>
+      <li><b>The matrix is the rule.</b> An assistant may only reach data at or below the clearance of the group using it. A cell where the assistant reaches higher than the group is cleared for is blocked, and costs 5 points.</li>
+      <li><b>Approval must match the risk.</b> Self-serve is fine for Public and Internal data. Restricted and Regulated data need a security review; a manager approval is worth half the points, self-serve is worth none.</li>
+      <li><b>Write access needs a witness.</b> An assistant that changes data earns its points only when the audit log is on and a named owner exists.</li>
+      <li><b>Access rots.</b> The quarterly review is worth 10 points on its own, because the people who leave are the access nobody removes.</li>
+      <li><b>Two caps keep the score honest.</b> An assistant that reaches Regulated data for a group cleared only for Public data caps the verdict at Do not open yet. An assistant that changes data with no audit log caps it at Open with guardrails.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Built from the harness thinking in Janaki Gattu's LinkedIn article <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering</a> (24 Nov 2026): a human in charge, and full logging as the sixth gate. The roles model follows Esri's member roles: Viewer, Data Editor, User, Publisher, and Administrator, with custom roles that refine privileges by workflow (<a href="https://doc.esri.com/en/arcgis-enterprise/latest/administer/configure-roles.html">Configure member roles, ArcGIS Enterprise</a>). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-identity-provider-migration-planner/">Identity Provider Migration Planner</a> moves the sign-in to the IdP, the <a href="https://janakigattu.github.io/projects/ai-acceptable-use-policy-builder/">Acceptable Use Policy Builder</a> writes the rules staff follow, the <a href="https://janakigattu.github.io/projects/ai-assistant-human-in-the-loop-checker/">Human-in-the-Loop Checker</a> sets the review rule, and the <a href="https://janakigattu.github.io/projects/ai-assistant-data-retention-planner/">Data Retention Planner</a> sets what the assistant keeps. The data levels, score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. Nothing you type is sent or stored.</p>
+  </div>
+</main>
+<footer>
+  <h2>Access is a decision, not a default.</h2>
+  <p>An assistant open to everyone is an assistant that answers with everything it can reach. <b>Email Janaki</b> with the assistant names, the staff groups, and the score, and she will tell you what to close first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20access%20and%20permissions%20for%20my%20team">Email Janaki about your access plan &rarr;</a>
+</footer>
+</div>
+<script>
+var levelNames = ["Public", "Internal", "Restricted", "Regulated"];
+var approvalNames = {self: "Self-serve", manager: "Manager approval", security: "Security review"};
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function num(v, d){
+  var n = parseInt(v, 10);
+  return isNaN(n) || n < 0 ? d : n;
+}
+function readInputs(){
+  function group(n, name, size, level, approval){
+    return {name: name, size: size, level: level, approval: approval};
+  }
+  return {
+    assistants: [
+      {name: document.getElementById("assistantOneName").value.trim(), level: num(document.getElementById("assistantOneLevel").value, 0), write: document.getElementById("assistantOneWrite").checked},
+      {name: document.getElementById("assistantTwoName").value.trim(), level: num(document.getElementById("assistantTwoLevel").value, 0), write: document.getElementById("assistantTwoWrite").checked}
+    ],
+    groups: [
+      group(1, document.getElementById("groupOneName").value.trim(), num(document.getElementById("groupOneSize").value, 0), num(document.getElementById("groupOneLevel").value, 0), document.getElementById("groupOneApproval").value),
+      group(2, document.getElementById("groupTwoName").value.trim(), num(document.getElementById("groupTwoSize").value, 0), num(document.getElementById("groupTwoLevel").value, 0), document.getElementById("groupTwoApproval").value),
+      group(3, document.getElementById("groupThreeName").value.trim(), num(document.getElementById("groupThreeSize").value, 0), num(document.getElementById("groupThreeLevel").value, 0), document.getElementById("groupThreeApproval").value),
+      group(4, document.getElementById("groupFourName").value.trim(), num(document.getElementById("groupFourSize").value, 0), num(document.getElementById("groupFourLevel").value, 0), document.getElementById("groupFourApproval").value)
+    ],
+    audit: document.getElementById("auditLog").checked,
+    owner: document.getElementById("namedOwner").checked,
+    quarterly: document.getElementById("quarterlyReview").checked
+  };
+}
+function compute(inp){
+  var cells = [];
+  var allowed = 0;
+  var hardViolation = false;
+  inp.groups.forEach(function(g, gi){
+    inp.assistants.forEach(function(a, ai){
+      var ok = a.level <= g.level;
+      var limited = ok && a.level < g.level;
+      if (ok) { allowed += 1; }
+      if (a.level === 3 && g.level === 0) { hardViolation = true; }
+      cells.push({group: gi, assistant: ai, ok: ok, limited: limited});
+    });
+  });
+  var matrixScore = allowed * 5;
+  var approvalScore = 0;
+  var approvalGaps = [];
+  inp.groups.forEach(function(g, gi){
+    var pts = 0;
+    if (g.level <= 1) { pts = 5; }
+    else if (g.approval === "security") { pts = 5; }
+    else if (g.approval === "manager") { pts = 3; }
+    else { pts = 0; }
+    approvalScore += pts;
+    if (g.level >= 2 && g.approval !== "security") {
+      approvalGaps.push({group: gi, days: 1, text: "Require a security review for " + (g.name || ("Group " + (gi + 1))) + " before it reaches " + levelNames[g.level] + " data."});
+    }
+  });
+  var auditScore = inp.audit ? 10 : 0;
+  var ownerScore = inp.owner ? 10 : 0;
+  var anyWrite = inp.assistants.some(function(a){ return a.write; });
+  var writeScore = !anyWrite ? 10 : (inp.audit ? 5 : 0) + (inp.owner ? 5 : 0);
+  var reviewScore = inp.quarterly ? 10 : 0;
+  var score = matrixScore + approvalScore + auditScore + ownerScore + writeScore + reviewScore;
+  var verdict = score >= 75 ? "Ready to open access" : (score >= 50 ? "Open with guardrails" : "Do not open yet");
+  var capped = "";
+  if (hardViolation && verdict !== "Do not open yet") {
+    verdict = "Do not open yet";
+    capped = "An assistant reaches Regulated data for a group cleared only for Public data. That caps the verdict at Do not open yet, whatever the score says.";
+  } else if (anyWrite && !inp.audit && verdict === "Ready to open access") {
+    verdict = "Open with guardrails";
+    capped = "An assistant changes data with no audit log. That caps the verdict at Open with guardrails, whatever the score says.";
+  }
+  var gaps = [];
+  cells.forEach(function(c){
+    if (!c.ok) {
+      var a = inp.assistants[c.assistant];
+      var g = inp.groups[c.group];
+      gaps.push({days: 1, text: "Blocked: " + (a.name || ("Assistant " + (c.assistant + 1))) + " reaches " + levelNames[a.level] + " data, and " + (g.name || ("Group " + (c.group + 1))) + " is cleared only for " + levelNames[g.level] + ". Lower the assistant's data reach, or move the group to a reviewed clearance."});
+    }
+  });
+  approvalGaps.forEach(function(g){ gaps.push(g); });
+  if (!inp.audit) { gaps.push({days: 0.5, text: "Turn the audit log on, and name who reads it each week."}); }
+  if (!inp.owner) { gaps.push({days: 0.5, text: "Name one owner who decides who gets access."}); }
+  if (anyWrite && !inp.audit) { gaps.push({days: 2, text: "An assistant changes data with no audit log. Pause write access until logging is on."}); }
+  if (anyWrite && !inp.owner) { gaps.push({days: 1, text: "An assistant changes data with no named owner. Name who can switch the write access off."}); }
+  if (!inp.quarterly) { gaps.push({days: 0.5, text: "Write the quarterly access review down, with leavers losing access the week they leave."}); }
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = Math.round(effort * 2) / 2;
+  var shares = [0.4, 0.25, 0.2, 0.15];
+  var phaseNames = ["Close the blocked cells", "Set the approval rules", "Turn on logging and name the owner", "Review, then open"];
+  var phases = shares.map(function(s, i){
+    return {name: phaseNames[i], days: Math.round(effort * s * 2) / 2};
+  });
+  var phaseSum = 0;
+  phases.forEach(function(p){ phaseSum += p.days; });
+  if (effort > 0 && phaseSum !== effort) {
+    var biggest = 0;
+    phases.forEach(function(p, i){ if (p.days > phases[biggest].days) { biggest = i; } });
+    phases[biggest].days = Math.round((phases[biggest].days + (effort - phaseSum)) * 2) / 2;
+  }
+  var people = 0;
+  inp.groups.forEach(function(g){ people += g.size; });
+  return {
+    score: score, verdict: verdict, capped: capped, cells: cells,
+    allowed: allowed, matrixScore: matrixScore, approvalScore: approvalScore,
+    auditScore: auditScore, ownerScore: ownerScore, writeScore: writeScore,
+    reviewScore: reviewScore, anyWrite: anyWrite, gaps: gaps, effort: effort,
+    phases: phases, people: people
+  };
+}
+function render(){
+  var inp = readInputs();
+  var r = compute(inp);
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? "amber" : "red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  html += "<p><b>" + r.allowed + " of 8 cells allowed</b> across " + r.people + " people in four groups. Matrix " + r.matrixScore + " of 40, approvals " + r.approvalScore + " of 20, audit and owner " + (r.auditScore + r.ownerScore) + " of 20, write control " + r.writeScore + " of 10, quarterly review " + r.reviewScore + " of 10.</p>";
+  if (r.capped) { html += "<p><b>" + esc(r.capped) + "</b></p>"; }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Access matrix: who may use which assistant</h3>";
+  html += "<table><tr><th>Group</th>";
+  inp.assistants.forEach(function(a, i){
+    html += "<th>" + esc(a.name || ("Assistant " + (i + 1))) + " reaches " + levelNames[a.level] + (a.write ? ", can change data" : ", read only") + "</th>";
+  });
+  html += "</tr>";
+  inp.groups.forEach(function(g, gi){
+    html += "<tr><td><b>" + esc(g.name || ("Group " + (gi + 1))) + "</b><br>" + g.size + " people, cleared for " + levelNames[g.level] + ", " + approvalNames[g.approval] + "</td>";
+    inp.assistants.forEach(function(a, ai){
+      var c = r.cells[gi * 2 + ai];
+      if (!c.ok) {
+        html += "<td><span class=\"pill bad\">Blocked</span><br>Reaches " + levelNames[a.level] + ", group is cleared for " + levelNames[g.level] + ".</td>";
+      } else if (c.limited) {
+        html += "<td><span class=\"pill warn\">Allowed, limited</span><br>Cannot reach the " + levelNames[g.level] + " data this group uses.</td>";
+      } else {
+        html += "<td><span class=\"pill ok\">Allowed</span><br>Reaches exactly what the group is cleared for.</td>";
+      }
+    });
+    html += "</tr>";
+  });
+  html += "</table></div>";
+  html += "<div class=\"panel\"><h3>Gaps to close (" + r.gaps.length + ", " + r.effort + " person-days)</h3>";
+  if (r.gaps.length === 0) {
+    html += "<p><b>No gaps to close.</b> Every cell is allowed, every approval matches the risk, and logging, ownership, and review are all in place.</p>";
+  } else {
+    html += "<ol>";
+    r.gaps.forEach(function(g){
+      html += "<li><b>" + esc(g.text) + "</b> (" + g.days + " day" + (g.days === 1 ? "" : "s") + ")</li>";
+    });
+    html += "</ol>";
+  }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Rollout plan (" + r.effort + " person-days, " + (r.effort / 5).toFixed(1) + " weeks for one person, " + (r.effort / 10).toFixed(1) + " for a team of two)</h3><ol>";
+  r.phases.forEach(function(p){
+    html += "<li><b>" + esc(p.name) + ":</b> " + p.days + " days</li>";
+  });
+  html += "</ol></div>";
+  html += "<div class=\"panel\"><h3>Checklist: open access on a plan</h3><ol>";
+  var checks = [
+    "Every blocked cell is closed before the assistant opens to that group.",
+    "Restricted and Regulated groups go through a security review, not self-serve.",
+    "Write access is off until the audit log is on and the owner is named.",
+    "The audit log is read every week, by a named person.",
+    "Access is reviewed every quarter, and leavers lose it the week they leave.",
+    "Each assistant has one owner, and the owner can switch access off.",
+    "Groups know what their assistant can and cannot reach.",
+    "The approval rule is written down where staff can find it.",
+    "A blocked request tells the user why, and who to ask.",
+    "The matrix is re-checked after every new assistant, group, or data source."
+  ];
+  checks.forEach(function(c){ html += "<li>" + esc(c) + "</li>"; });
+  html += "</ol></div>";
+  var results = document.getElementById("results");
+  results.innerHTML = html;
+  results.style.display = "block";
+}
+var presets = {
+  tidy: {
+    assistantOneName: "GIS Helpdesk", assistantOneLevel: "1", assistantOneWrite: false,
+    assistantTwoName: "Document Intake", assistantTwoLevel: "0", assistantTwoWrite: false,
+    groupOneName: "Front desk", groupOneSize: "12", groupOneLevel: "1", groupOneApproval: "self",
+    groupTwoName: "GIS analysts", groupTwoSize: "8", groupTwoLevel: "1", groupTwoApproval: "self",
+    groupThreeName: "Supervisors", groupThreeSize: "4", groupThreeLevel: "2", groupThreeApproval: "security",
+    groupFourName: "Managers", groupFourSize: "3", groupFourLevel: "2", groupFourApproval: "security",
+    auditLog: true, namedOwner: true, quarterlyReview: true
+  },
+  mixed: {
+    assistantOneName: "Permit Questions", assistantOneLevel: "2", assistantOneWrite: true,
+    assistantTwoName: "Document Intake", assistantTwoLevel: "1", assistantTwoWrite: false,
+    groupOneName: "Front desk", groupOneSize: "20", groupOneLevel: "1", groupOneApproval: "self",
+    groupTwoName: "GIS analysts", groupTwoSize: "10", groupTwoLevel: "2", groupTwoApproval: "manager",
+    groupThreeName: "Supervisors", groupThreeSize: "5", groupThreeLevel: "3", groupThreeApproval: "security",
+    groupFourName: "Contractors", groupFourSize: "6", groupFourLevel: "0", groupFourApproval: "self",
+    auditLog: true, namedOwner: true, quarterlyReview: false
+  },
+  wide: {
+    assistantOneName: "Public Answers", assistantOneLevel: "3", assistantOneWrite: true,
+    assistantTwoName: "Staff Helper", assistantTwoLevel: "2", assistantTwoWrite: true,
+    groupOneName: "Public visitors", groupOneSize: "500", groupOneLevel: "0", groupOneApproval: "self",
+    groupTwoName: "Front desk", groupTwoSize: "15", groupTwoLevel: "1", groupTwoApproval: "self",
+    groupThreeName: "GIS analysts", groupThreeSize: "9", groupThreeLevel: "2", groupThreeApproval: "self",
+    groupFourName: "Managers", groupFourSize: "4", groupFourLevel: "3", groupFourApproval: "manager",
+    auditLog: false, namedOwner: false, quarterlyReview: false
+  }
+};
+function applyPreset(key){
+  var p = presets[key];
+  if (!p) { return; }
+  Object.keys(p).forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    if (el.type === "checkbox") { el.checked = p[id]; }
+    else { el.value = p[id]; }
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    if (b.dataset && b.dataset.preset) { b.classList.toggle("active", b.dataset.preset === key); }
+  });
+  render();
+}
+function clearAll(){
+  ["assistantOneName", "assistantTwoName", "groupOneName", "groupTwoName", "groupThreeName", "groupFourName"].forEach(function(id){
+    document.getElementById(id).value = "";
+  });
+  ["groupOneSize", "groupTwoSize", "groupThreeSize", "groupFourSize"].forEach(function(id){
+    document.getElementById(id).value = "";
+  });
+  ["assistantOneLevel", "assistantTwoLevel", "groupOneLevel", "groupTwoLevel", "groupThreeLevel", "groupFourLevel"].forEach(function(id){
+    document.getElementById(id).value = "0";
+  });
+  ["groupOneApproval", "groupTwoApproval", "groupThreeApproval", "groupFourApproval"].forEach(function(id){
+    document.getElementById(id).value = "self";
+  });
+  ["assistantOneWrite", "assistantTwoWrite", "auditLog", "namedOwner", "quarterlyReview"].forEach(function(id){
+    document.getElementById(id).checked = false;
+  });
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  render();
+}
+document.querySelectorAll(".preset").forEach(function(b){
+  if (b.dataset && b.dataset.preset) {
+    b.addEventListener("click", function(){ applyPreset(b.dataset.preset); });
+  }
+});
+var clearBtn = document.getElementById("clearAll");
+if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+var planBtn = document.getElementById("planBtn");
+if (planBtn) { planBtn.addEventListener("click", render); }
+var printBtn = document.getElementById("printBtn");
+if (printBtn) { printBtn.addEventListener("click", function(){ window.print(); }); }
+applyPreset("tidy");
+</script>
+</body>
+</html>
