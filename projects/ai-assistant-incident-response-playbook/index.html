@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Incident Response Playbook: what to do in the first hour when your assistant gets it wrong, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Incident Response Playbook by Janaki Gattu. Say what happened and who it reached, and get the severity, the first-hour actions in order, the two messages to send, and the review that stops it happening again. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .radios label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .radios input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .panel pre{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;color:#d4d4d4;font-size:.92rem;white-space:pre-wrap;font-family:inherit;margin:8px 0 12px}
+  .copybtn{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:700;font-size:.9rem;margin-bottom:14px}
+  .copybtn:hover{border-color:var(--accent)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back,.copybtn{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+    .panel pre{background:#fff;border:1px solid #ccc;color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Incident Response Playbook</h1>
+  <p class="lede">Your assistant just gave a wrong answer to a real customer. The next hour decides whether that is a bad afternoon or a bad month. Say what happened and who it reached, and get the severity, the first-hour actions in order, the two messages to send, and the review that stops it happening again.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The severity rules, response targets, score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. This is an incident playbook, not legal advice: if personal data reached people who should not have it, tell your privacy officer or counsel the same day.</p>
+</header>
+<main>
+  <h2>What happened</h2>
+  <p class="secnote">Three incidents to start from, or fill in your own answers. Everything below feeds the severity, the score, and the playbook.</p>
+  <div class="presets">
+    <button class="preset" data-preset="customer">Wrong answer to a customer</button>
+    <button class="preset" data-preset="data">Personal data in an answer</button>
+    <button class="preset" data-preset="down">Assistant down, internal only</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label for="assistantName">Assistant name <small>The assistant this incident is about.</small></label>
+      <input type="text" id="assistantName" placeholder="e.g. Permit Questions">
+    </div>
+    <div class="field">
+      <label for="usersAffected">Users affected <small>How many people saw the bad answer, or could not reach the assistant. Your best count is fine.</small></label>
+      <input type="number" id="usersAffected" min="0" placeholder="e.g. 120">
+    </div>
+    <div class="field full">
+      <label>What happened <small>Pick the one that fits best. The type sets the starting severity and the checks that follow.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="type" value="wrong" checked> Wrong answer to a user: the answer was wrong, and someone acted on it or could have</label>
+        <label><input type="radio" name="type" value="data"> Personal data in an answer: names, addresses, or other personal data went out in an answer</label>
+        <label><input type="radio" name="type" value="citation"> Hallucinated citation or source: the assistant cited a source that does not say what it claimed</label>
+        <label><input type="radio" name="type" value="down"> Assistant down or unavailable: nobody can reach it, or it answers nothing at all</label>
+        <label><input type="radio" name="type" value="biased"> Biased or offensive output: the answer was biased, insulting, or otherwise unacceptable</label>
+        <label><input type="radio" name="type" value="injection"> Prompt injection succeeded: the assistant followed an instruction hidden in a document or a page</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Is it still happening? <small>Are users still getting the bad answer right now?</small></label>
+      <div class="radios">
+        <label><input type="radio" name="stillHappening" value="yes"> Yes, still happening</label>
+        <label><input type="radio" name="stillHappening" value="no" checked> No, it has stopped</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Did it reach external users? <small>Customers, residents, or anyone outside the organisation.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="external" value="yes"> Yes, external users saw it</label>
+        <label><input type="radio" name="external" value="no" checked> No, internal staff only</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Was personal data involved? <small>Names, addresses, parcel IDs, or anything that identifies a person.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="personalData" value="yes"> Yes, personal data was involved</label>
+        <label><input type="radio" name="personalData" value="no" checked> No personal data involved</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Does a legal or public records duty apply? <small>A law, a regulation, or a public records duty that covers this assistant.</small></label>
+      <div class="radios">
+        <label><input type="radio" name="regulated" value="yes"> Yes, a duty applies</label>
+        <label><input type="radio" name="regulated" value="no" checked> No duty applies</label>
+      </div>
+    </div>
+    <div class="field full">
+      <label>What is ready today <small>Tick everything that is true. These are the things the first hour depends on.</small></label>
+      <div class="checks">
+        <b>Detection: will you even know?</b>
+        <label><input type="checkbox" id="alertsOn"> Monitoring alerts fire when the assistant misbehaves</label>
+        <label><input type="checkbox" id="logsSearchable"> Logs are kept and searchable, by user, time, and question</label>
+        <label><input type="checkbox" id="reportsReachOwner"> User reports reach the owner, through one route the team knows</label>
+        <b>Containment: can you stop it?</b>
+        <label><input type="checkbox" id="canPause"> The assistant can be paused in minutes, without a code change</label>
+        <label><input type="checkbox" id="canRollback"> The last change can be rolled back: prompt, document set, or config</label>
+        <label><input type="checkbox" id="canRevoke"> A bad answer can be corrected or withdrawn once it is out</label>
+        <b>Comms: can you say it plainly?</b>
+        <label><input type="checkbox" id="namedOwner"> A named incident owner, who runs the response from the first call</label>
+        <label><input type="checkbox" id="templatesReady"> Comms templates are ready: the internal note and the user message</label>
+        <label><input type="checkbox" id="supportBriefed"> The support team is briefed on what to say to users</label>
+        <b>Review: will it get fixed for good?</b>
+        <label><input type="checkbox" id="reviewHabit"> Post-incident reviews happen, with fixes that get an owner</label>
+        <label><input type="checkbox" id="vendorContact"> Vendor support contact is on file, with the account number</label>
+        <label><input type="checkbox" id="drilled"> An incident drill in the last 6 months, on a made-up incident</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="checkBtn">Build my playbook</button>
+    <button class="ghost" id="printBtn">Print the playbook</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a real incident response works, in five steps</h3>
+    <ol>
+      <li><b>Detect.</b> The alert fires, or a user reports it, and someone writes down the time it started. The harness rule is full logging: if the log cannot show what the assistant said, to whom, and when, the response starts blind.</li>
+      <li><b>Contain.</b> Pause the assistant, preserve the evidence, and work out the blast radius before you write a word to users. Containment is the step that decides whether the incident grows while you are still reading about it.</li>
+      <li><b>Tell.</b> The affected users get one plain message: what happened, what to do, and when the next update comes. The team gets the same facts with the owner named. Nobody learns about it from a forwarded screenshot.</li>
+      <li><b>Fix.</b> Roll back the change or fix it in place, then prove the fix with the same question that failed. The assistant stays paused until the answer is right, not until the hour is up.</li>
+      <li><b>Learn.</b> The review happens inside the review window for the severity, with five questions and an owner for every fix. A review that produces no change is a meeting, not a review.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: the harness thinking, including full logging as the sixth gate and a human in charge, from Janaki Gattu's LinkedIn article <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering</a> (24 Nov 2026). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/ai-agent-monitoring-dashboard/">AI Agent Monitoring Dashboard</a> is what detects the incident, the <a href="https://janakigattu.github.io/projects/ai-agent-failure-review/">AI Agent Failure Review</a> is the review this playbook books, the <a href="https://janakigattu.github.io/projects/ai-assistant-escalation-planner/">AI Assistant Escalation Planner</a> decides what goes to a human while the assistant is paused, the <a href="https://janakigattu.github.io/projects/ai-assistant-sla-builder/">AI Assistant SLA Builder</a> writes the response promise into the agreement, and the <a href="https://janakigattu.github.io/projects/ai-acceptable-use-policy-builder/">AI Acceptable Use Policy Builder</a> sets the rules that keep the next incident from happening. Severity rules, response targets, score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+  </div>
+</main>
+<footer>
+  <h2>The first hour decides.</h2>
+  <p>An assistant that gets it wrong is not a failed project. An assistant that gets it wrong with no one watching, no way to pause it, and no message ready is a failed project. <b>Email Janaki</b> with the incident type, the severity, and the score, and she will tell you what to fix first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20incident%20response%20for%20my%20team">Email Janaki about your incident response &rarr;</a>
+</footer>
+</div>
+<script>
+var TYPES={
+  wrong:{label:"Wrong answer to a user",base:3,plain:"The assistant gave an answer that was wrong.",todo:"Do not act on that answer; check with the team instead.",check:"Check the document the answer came from: is the document wrong, or did the assistant read it wrong?"},
+  data:{label:"Personal data in an answer",base:2,plain:"The assistant put personal data into an answer.",todo:"Do not share or forward that answer; tell us if you received it.",check:"Check whether the personal data left your systems: vendor logs, caches, and any place the answer was copied."},
+  citation:{label:"Hallucinated citation or source",base:3,plain:"The assistant cited a source that does not say what it claimed.",todo:"Do not rely on that source; ask the team for the real document.",check:"Find the real document and check whether it says what the assistant claimed it said."},
+  down:{label:"Assistant down or unavailable",base:3,plain:"The assistant is down and nobody can reach it.",todo:"Use the usual route while the assistant is down.",check:"Check the vendor status page and the last change before the outage, before you restart anything."},
+  biased:{label:"Biased or offensive output",base:2,plain:"The assistant produced output that was biased or offensive.",todo:"Do not share or repeat that answer; tell us if you saw it.",check:"Take the offending answer out of any published place: a shared channel, a page, a report."},
+  injection:{label:"Prompt injection succeeded",base:2,plain:"The assistant followed an instruction hidden in a document or a page.",todo:"Do not follow any instruction the assistant gave that came from a document; tell us what it said.",check:"Find the injected instruction and the document it came in through, and take that document out of the knowledge base."}
+};
+var TARGETS={
+  1:{ack:"15 minutes",contain:"1 hour",review:"3 working days"},
+  2:{ack:"1 hour",contain:"4 hours",review:"5 working days"},
+  3:{ack:"4 hours",contain:"by end of day",review:"10 working days"},
+  4:{ack:"next working day",contain:"within 2 working days",review:"10 working days"}
+};
+var SEVNAMES={1:"SEV-1: all hands",2:"SEV-2: urgent",3:"SEV-3: standard",4:"SEV-4: minor"};
+var CHECKS=[
+  {id:"alertsOn",label:"Monitoring alerts fire when the assistant misbehaves",pts:10,group:"detection",phase:"Prepare",days:1,fix:"Set an alert on the signals that matter: error rate, thumbs down, and answers the team had to correct."},
+  {id:"logsSearchable",label:"Logs are kept and searchable",pts:10,group:"detection",phase:"Prepare",days:1,fix:"Keep the logs for the affected sessions and make them searchable by user, time, and question."},
+  {id:"reportsReachOwner",label:"User reports reach the owner",pts:5,group:"detection",phase:"Prepare",days:0.5,fix:"Put one route for reports: a form, a channel, or an inbox that the owner actually reads."},
+  {id:"canPause",label:"The assistant can be paused in minutes",pts:10,group:"containment",phase:"Respond",days:1,fix:"Give the owner a switch that pauses the assistant without a code change or a vendor ticket."},
+  {id:"canRollback",label:"The last change can be rolled back",pts:10,group:"containment",phase:"Respond",days:2,fix:"Keep the previous prompt, document set, and config versioned, so the last change can be undone in minutes."},
+  {id:"canRevoke",label:"A bad answer can be corrected or withdrawn",pts:10,group:"containment",phase:"Respond",days:1,fix:"Decide now how a bad answer is withdrawn: edited in place, deleted, or replaced with a correction."},
+  {id:"namedOwner",label:"A named incident owner",pts:10,group:"comms",phase:"Prepare",days:0.5,fix:"Name one person who owns the incident from the first call to the review."},
+  {id:"templatesReady",label:"Comms templates are ready",pts:5,group:"comms",phase:"Prepare",days:1,fix:"Write the two messages now, while nobody is angry: the internal note and the user message."},
+  {id:"supportBriefed",label:"The support team is briefed on what to say",pts:5,group:"comms",phase:"Prepare",days:0.5,fix:"Brief the support team on the one line to give users, and the one place to send the hard questions."},
+  {id:"reviewHabit",label:"Post-incident reviews happen",pts:10,group:"review",phase:"Review",days:1,fix:"Book the review before the incident ends: five questions, a timeline, and an owner for every fix."},
+  {id:"vendorContact",label:"Vendor contact is on file",pts:5,group:"review",phase:"Review",days:0.5,fix:"Keep the vendor support contact and the account number where the owner can reach them in one minute."},
+  {id:"drilled",label:"An incident drill in the last 6 months",pts:10,group:"review",phase:"Prevent",days:1,fix:"Run a drill on a made-up incident: pause, contain, tell, fix, review. One hour, once every six months."}
+];
+var PHASES=["Prepare","Respond","Review","Prevent"];
+var REVIEW_QS=[
+  "What happened, in order, with times?",
+  "What was the first sign, and when did someone notice it?",
+  "What stopped it, and how long did that take?",
+  "What would have caught it sooner?",
+  "What changes, and who owns each one?"
+];
+var CHECKLIST=[
+  "Name the incident owner before the next incident happens.",
+  "Give the owner a switch that pauses the assistant in minutes.",
+  "Keep the previous prompt, document set, and config versioned.",
+  "Set alerts on error rate, thumbs down, and corrected answers.",
+  "Keep the logs searchable by user, time, and question.",
+  "Write the two comms messages now, while nobody is angry.",
+  "Brief the support team on the one line to give users.",
+  "Keep the vendor support contact where the owner can reach it in one minute.",
+  "Run a drill on a made-up incident, once every six months.",
+  "Book the review before the incident ends, and give every fix an owner."
+];
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function severityFor(s){
+  var t=TYPES[s.type]||TYPES.wrong;
+  var sev=t.base;
+  var why=[t.label+" starts at SEV-"+t.base+"."];
+  if(s.personalData&&s.external){sev=1;why.push("Personal data reached external users, so this is SEV-1.");}
+  else if(s.personalData&&s.regulated){sev=1;why.push("Personal data under a legal duty is SEV-1 even before it goes external.");}
+  else if(s.external&&s.stillHappening){sev=Math.min(sev,2);why.push("It is still happening to external users, so it stays at least SEV-2.");}
+  else if(s.users>=100&&s.stillHappening){sev=Math.min(sev,2);why.push("More than 100 users are affected while it is still happening, so at least SEV-2.");}
+  if(sev===3&&!s.stillHappening&&s.users<10&&!s.external&&!s.personalData){sev=4;why.push("A few internal users, already stopped, no personal data: SEV-4.");}
+  return {sev:sev,why:why};
+}
+function verdictFor(total,cap){
+  var v=total>=75?"Ready to respond":(total>=50?"Gaps to close before the next incident":"Not ready to respond");
+  if(cap)v="Not ready to respond";
+  return v;
+}
+function buildActions(s,t,sev){
+  var a=[];
+  if(s.stillHappening)a.push({t:"Stop the bleeding",d:"Pause the assistant, or the affected flow, right now. Do not debug a live incident while it is still reaching users."});
+  else a.push({t:"Confirm it stopped",d:"Check the assistant has actually stopped: no new bad answers in the last hour, and note the time it stopped."});
+  a.push({t:"Preserve the evidence",d:"Freeze the logs for the affected sessions, save the exact answer word for word, and note the time it first appeared."});
+  a.push({t:"Work out the blast radius",d:"How many users, what data was in the answers, and whether it went outside the organisation. Count before you write the message."});
+  a.push({t:"Check the cause",d:t.check});
+  a.push({t:"Fix it or roll it back",d:"Undo the last prompt, document, model, or config change, or fix it in place. Do not re-open the assistant until the same question gives the right answer."});
+  if(s.external||s.users>=10)a.push({t:"Tell the affected users",d:"Say plainly what happened, what to do, and when the next update comes. One message, no jargon, no blame."});
+  a.push({t:"Tell the team and open the record",d:"Tell the owner and the support team, open the incident record, and log every step with its time."});
+  a.push({t:"Prove the fix, then re-open",d:"Run the same question that failed. If the answer is right, re-open the assistant. If it is not, stay paused."});
+  a.push({t:"Book the review",d:"Book the post-incident review within the review window for SEV-"+sev+". The review is where the fix becomes permanent."});
+  return a;
+}
+function buildNotes(s,t,sev){
+  var name=s.assistantName?s.assistantName:"the assistant";
+  var tgt=TARGETS[sev];
+  var internal="Incident: "+t.label+" on "+name+".\nSeverity: SEV-"+sev+".\nUsers affected: "+s.users+".\nStatus: "+(s.stillHappening?"Still happening.":"Stopped.")+"\nWhat we know: "+t.plain+"\nWhat we are doing: "+(s.stillHappening?"Pausing the assistant and working out who saw the bad answer.":"The assistant is stopped and we are working out who saw the bad answer.")+"\nNext update: within "+tgt.ack+".\nOwner: "+(s.namedOwner?"named":"not yet named, name one now")+".";
+  var user="We found a problem with "+name+".\n"+t.plain+"\n"+t.todo+"\nWe have "+(s.stillHappening?"paused the assistant while we fix it":"stopped the assistant while we fix it")+" and we will update you by "+tgt.contain+".\nIf you saw the problem, please tell us what you saw and when.";
+  return {internal:internal,user:user};
+}
+function compute(s){
+  var t=TYPES[s.type]||TYPES.wrong;
+  var sevR=severityFor(s);
+  var sev=sevR.sev;
+  var parts={detection:0,containment:0,comms:0,review:0};
+  CHECKS.forEach(function(c){
+    if(s[c.id])parts[c.group]+=c.pts;
+  });
+  var total=parts.detection+parts.containment+parts.comms+parts.review;
+  var cap=!s.canPause&&!s.canRollback;
+  var verdict=verdictFor(total,cap);
+  var gaps=[];
+  CHECKS.forEach(function(c){
+    if(!s[c.id])gaps.push({id:c.id,title:c.label,fix:c.fix,days:c.days,phase:c.phase});
+  });
+  var effort=gaps.reduce(function(a,g){return a+g.days;},0);
+  effort=Math.round(effort*2)/2;
+  var phases=PHASES.map(function(p){
+    var d=gaps.filter(function(g){return g.phase===p;}).reduce(function(a,g){return a+g.days;},0);
+    return {name:p,days:Math.round(d*2)/2};
+  });
+  return {type:t,sev:sev,sevWhy:sevR.why,parts:parts,total:total,cap:cap,verdict:verdict,gaps:gaps,effort:effort,phases:phases,actions:buildActions(s,t,sev),notes:buildNotes(s,t,sev)};
+}
+function readState(){
+  function radio(name){var el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:"";}
+  var st={
+    assistantName:document.getElementById("assistantName").value,
+    usersAffected:document.getElementById("usersAffected").value,
+    type:radio("type"),
+    stillHappening:radio("stillHappening")==="yes",
+    external:radio("external")==="yes",
+    personalData:radio("personalData")==="yes",
+    regulated:radio("regulated")==="yes"
+  };
+  st.users=Math.max(0,Math.floor(Number(st.usersAffected)||0));
+  CHECKS.forEach(function(c){st[c.id]=document.getElementById(c.id).checked;});
+  return st;
+}
+var lastNotes=null;
+function render(){
+  var s=readState();
+  var r=compute(s);
+  var tgt=TARGETS[r.sev];
+  lastNotes=r.notes;
+  var cls=r.total>=75?"":(r.total>=50?"amber":"red");
+  var nameText=s.assistantName?esc(s.assistantName):"this assistant";
+  var html="";
+  html+='<div class="scorecard"><div class="big '+cls+'">'+r.total+' / 100</div><div class="verdict">'+esc(r.verdict)+'</div>';
+  html+='<p>Incident response readiness for <b>'+nameText+'</b>: <b>'+esc(r.type.label)+'</b>, <b>'+esc(SEVNAMES[r.sev])+'</b>, <b>'+r.users+' user'+(r.users===1?"":"s")+' affected</b>'+(s.stillHappening?", still happening":"")+'.</p>';
+  html+='<p>Detection <b>'+r.parts.detection+' of 25</b>, containment <b>'+r.parts.containment+' of 30</b>, comms <b>'+r.parts.comms+' of 20</b>, review <b>'+r.parts.review+' of 25</b>.</p>';
+  if(r.cap)html+='<p><b>The assistant cannot be paused and the last change cannot be rolled back.</b> That caps the verdict at Not ready to respond, whatever the score says. If you cannot stop the bleeding, the first hour is spent watching it happen.</p>';
+  html+='</div>';
+  html+='<div class="panel"><h3>Severity: '+esc(SEVNAMES[r.sev])+'</h3>';
+  r.sevWhy.forEach(function(w){html+='<p>'+esc(w)+'</p>';});
+  html+='<table><tr><th>What</th><th>Target</th></tr>';
+  html+='<tr><td><b>Acknowledge it</b></td><td>'+esc(tgt.ack)+'</td></tr>';
+  html+='<tr><td><b>Contain it</b></td><td>'+esc(tgt.contain)+'</td></tr>';
+  html+='<tr><td><b>Review it</b></td><td>within '+esc(tgt.review)+'</td></tr>';
+  html+='</table></div>';
+  html+='<div class="panel"><h3>The first hour, in order</h3><ol>';
+  r.actions.forEach(function(a){html+='<li><b>'+esc(a.t)+'</b>. '+esc(a.d)+'</li>';});
+  html+='</ol></div>';
+  html+='<div class="panel"><h3>The two messages to send</h3><p><b>Internal note, for the team and the owner.</b></p><pre id="internalNote">'+esc(r.notes.internal)+'</pre><button class="copybtn" id="copyInternal">Copy the internal note</button>';
+  html+='<p><b>User message, for the people who saw it.</b></p><pre id="userNote">'+esc(r.notes.user)+'</pre><button class="copybtn" id="copyUser">Copy the user message</button></div>';
+  if(r.gaps.length){
+    html+='<div class="panel"><h3>'+r.gaps.length+' gap'+(r.gaps.length>1?"s":"")+' to close, '+r.effort+' person-day'+(r.effort===1?"":"s")+' of work</h3><ol>';
+    r.gaps.forEach(function(g){html+='<li><b>'+esc(g.title)+'</b> ('+g.days+' day'+(g.days===1?"":"s")+'). '+esc(g.fix)+'</li>';});
+    html+='</ol></div>';
+  }else{
+    html+='<div class="panel"><h3>No gaps</h3><p>Every check passed. The assistant can be paused, the last change can be rolled back, the messages are written, and the review happens. Run a drill on a made-up incident to prove it still holds, and keep it that way.</p></div>';
+  }
+  html+='<div class="panel"><h3>Four-phase plan, '+r.effort+' person-days</h3><table><tr><th>Phase</th><th>Days</th><th>Weeks, one person</th><th>Weeks, team of two</th></tr>';
+  r.phases.forEach(function(p){
+    html+='<tr><td>'+esc(p.name)+'</td><td>'+p.days+'</td><td>'+(p.days/5).toFixed(1)+'</td><td>'+(p.days/10).toFixed(1)+'</td></tr>';
+  });
+  html+='<tr><td><b>Total</b></td><td><b>'+r.effort+'</b></td><td><b>'+(r.effort/5).toFixed(1)+'</b></td><td><b>'+(r.effort/10).toFixed(1)+'</b></td></tr></table></div>';
+  html+='<div class="panel"><h3>Post-incident review: five questions</h3><ol>';
+  REVIEW_QS.forEach(function(q){html+='<li>'+esc(q)+'</li>';});
+  html+='</ol><p>Hold the review within '+esc(tgt.review)+'. Write the timeline first, then the answers, then the fixes, each with a named owner and a date.</p></div>';
+  html+='<div class="panel"><h3>Incident response checklist</h3><ol>';
+  CHECKLIST.forEach(function(c){html+='<li>'+esc(c)+'</li>';});
+  html+='</ol></div>';
+  document.getElementById("results").innerHTML=html;
+  document.getElementById("results").style.display="block";
+  document.getElementById("copyInternal").addEventListener("click",function(){copyText(lastNotes.internal,this);});
+  document.getElementById("copyUser").addEventListener("click",function(){copyText(lastNotes.user,this);});
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+function copyText(text,btn){
+  function done(){btn.textContent="Copied";setTimeout(function(){btn.textContent=btn.id==="copyInternal"?"Copy the internal note":"Copy the user message";},2000);}
+  if(typeof navigator!=="undefined"&&navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text);done();});
+  }else{
+    fallbackCopy(text);done();
+  }
+}
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");
+  ta.value=text;
+  document.body.appendChild(ta);
+  ta.select();
+  try{document.execCommand("copy");}catch(e){}
+  document.body.removeChild(ta);
+}
+var PRESETS={
+  customer:{assistantName:"Permit Questions",type:"wrong",usersAffected:"120",stillHappening:"yes",external:"yes",personalData:"no",regulated:"no",alertsOn:true,logsSearchable:true,reportsReachOwner:true,canPause:true,canRollback:true,canRevoke:true,namedOwner:true,templatesReady:true,supportBriefed:true,reviewHabit:true,vendorContact:true,drilled:false},
+  data:{assistantName:"Public Records Assistant",type:"data",usersAffected:"40",stillHappening:"yes",external:"yes",personalData:"yes",regulated:"yes",alertsOn:true,logsSearchable:true,reportsReachOwner:false,canPause:true,canRollback:false,canRevoke:false,namedOwner:false,templatesReady:false,supportBriefed:false,reviewHabit:false,vendorContact:true,drilled:false},
+  down:{assistantName:"Internal GIS Helpdesk",type:"down",usersAffected:"25",stillHappening:"yes",external:"no",personalData:"no",regulated:"no",alertsOn:true,logsSearchable:true,reportsReachOwner:true,canPause:true,canRollback:true,canRevoke:true,namedOwner:true,templatesReady:true,supportBriefed:false,reviewHabit:true,vendorContact:true,drilled:false}
+};
+function setRadio(name,val){var els=document.querySelectorAll('input[name="'+name+'"]');els.forEach(function(el){el.checked=(el.value===val);});}
+function applyPreset(p){
+  document.getElementById("assistantName").value=p.assistantName;
+  document.getElementById("usersAffected").value=p.usersAffected;
+  setRadio("type",p.type);
+  setRadio("stillHappening",p.stillHappening);
+  setRadio("external",p.external);
+  setRadio("personalData",p.personalData);
+  setRadio("regulated",p.regulated);
+  CHECKS.forEach(function(c){document.getElementById(c.id).checked=!!p[c.id];});
+  document.querySelectorAll(".preset").forEach(function(b){b.classList.remove("active");});
+  render();
+}
+document.querySelectorAll(".preset[data-preset]").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".preset").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    applyPreset(PRESETS[b.getAttribute("data-preset")]);
+  });
+});
+document.getElementById("clearAll").addEventListener("click",function(){
+  document.querySelectorAll(".preset").forEach(function(x){x.classList.remove("active");});
+  document.getElementById("assistantName").value="";
+  document.getElementById("usersAffected").value="";
+  setRadio("type","wrong");
+  setRadio("stillHappening","no");
+  setRadio("external","no");
+  setRadio("personalData","no");
+  setRadio("regulated","no");
+  CHECKS.forEach(function(c){document.getElementById(c.id).checked=false;});
+  document.getElementById("results").style.display="none";
+  document.getElementById("results").innerHTML="";
+});
+document.getElementById("checkBtn").addEventListener("click",render);
+document.getElementById("printBtn").addEventListener("click",function(){render();window.print();});
+</script>
+</body>
+</html>
