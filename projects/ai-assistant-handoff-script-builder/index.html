@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Handoff Script Builder: write the handoff before the first user needs one, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Handoff Script Builder by Janaki Gattu. Name the triggers, the team, and what travels with the handoff, and get the exact words the assistant says, the queue note the human sees, and the follow-up message, plus a readiness score out of 100. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .pbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.88rem;font-weight:700;padding:7px 14px}
+  .pbtn:hover{border-color:var(--accent)}
+  .pbtn.active{border-color:var(--accent);background:#052e16}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .field label{color:var(--muted);font-size:.88rem;font-weight:700;display:block;margin-bottom:4px}
+  .field label b{color:#d4d4d4}
+  .field select,.field input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.95rem;padding:10px 12px;margin-top:4px}
+  .fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .checks{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .checks label{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-size:.9rem;font-weight:700;padding:9px 16px}
+  .checks label:has(input:checked){border-color:var(--accent);color:var(--text);background:#052e16}
+  .checks input{accent-color:var(--accent);margin-right:6px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .big{font-size:2.2rem;font-weight:800;line-height:1.1}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  .scoregrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .stat .n{font-size:1.4rem;font-weight:800}
+  .stat .l{color:var(--muted);font-size:.85rem}
+  .capnote{color:var(--amber);font-weight:700;margin-top:10px}
+  table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  .scriptbox{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:14px}
+  .scriptbox h3{font-size:1.05rem;margin-bottom:8px}
+  .scriptbox .scripttext{white-space:pre-wrap;color:#d4d4d4;font-size:.98rem}
+  .copybtn{display:inline-block;margin-top:12px;background:none;border:1px solid var(--line);color:var(--text);font-weight:700;font-family:inherit;font-size:.88rem;border-radius:999px;padding:7px 16px;cursor:pointer}
+  .copybtn:hover{border-color:var(--accent)}
+  .gaps{margin-top:16px}
+  .gaps li{margin:8px 0 8px 20px;color:var(--muted)}
+  .gaps li b{color:#d4d4d4}
+  .checklist{margin-top:16px}
+  .checklist li{margin:8px 0 8px 20px;color:var(--muted)}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:.92rem}
+  .sources li{margin:6px 0 6px 20px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-top:6px}
+  footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--faint);font-size:.88rem}
+  @media(max-width:640px){.scoregrid{grid-template-columns:repeat(2,1fr)}.fieldrow{grid-template-columns:1fr}}
+  @media print{.presets,.runbtn,.printbtn,.copybtn,.back{display:none!important}body{background:#fff;color:#111}.field,.scorecard,.scriptbox,.cta{background:#fff;border-color:#ccc}.lede,.scorecard p,.cta p,.secnote{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Working builder</p>
+  <h1>AI Assistant Handoff Script Builder</h1>
+  <p class="lede">The handoff is the moment your user decides whether the assistant helped or wasted their time. <b>Write the exact words before the first user needs them</b>, so nobody has to invent them mid-conversation.</p>
+  <div class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, nothing you type is sent or stored anywhere. The escalation planner designs the handoff; this builder writes what gets said.</div>
+</header>
+<main>
+  <h2>Your assistant and your team</h2>
+  <p class="secnote">Pick a sample team, or fill in your own. Press Build my handoff scripts when you are done.</p>
+  <div class="presets">
+    <button class="pbtn active" id="btn-small" type="button">Small team</button>
+    <button class="pbtn" id="btn-dept" type="button">Department</button>
+    <button class="pbtn" id="btn-reg" type="button">Regulated team</button>
+    <button class="pbtn" id="btn-clear" type="button">Clear all</button>
+  </div>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="inpAssistant">Assistant name</label>
+      <input id="inpAssistant" type="text" value="GIS Helpdesk">
+    </div>
+    <div class="field">
+      <label for="inpTeam">Receiving team <b>(the humans who take the handoff)</b></label>
+      <input id="inpTeam" type="text" value="GIS Support">
+    </div>
+  </div>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="selCover">Team cover hours</label>
+      <select id="selCover">
+        <option value="">Not set</option>
+        <option value="Weekdays 9 to 5" selected>Weekdays 9 to 5</option>
+        <option value="Weekdays 8 to 6">Weekdays 8 to 6</option>
+        <option value="24 hours, 7 days">24 hours, 7 days</option>
+        <option value="On call rota">On call rota</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="selTone">Tone of the handoff</label>
+      <select id="selTone">
+        <option value="Plain and direct" selected>Plain and direct</option>
+        <option value="Warm and reassuring">Warm and reassuring</option>
+        <option value="Formal and careful">Formal and careful</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>What hands the conversation to a human</h2>
+  <p class="secnote">Tick every trigger your assistant should act on. A trigger the assistant does not know is a handoff that never happens.</p>
+  <div class="checks">
+    <label><input type="checkbox" id="trg-failed" checked> Third failed call</label>
+    <label><input type="checkbox" id="trg-asks" checked> User asks for a person</label>
+    <label><input type="checkbox" id="trg-sensitive"> Sensitive or regulated data</label>
+    <label><input type="checkbox" id="trg-confidence" checked> Low confidence answer</label>
+    <label><input type="checkbox" id="trg-scope"> Out of scope request</label>
+    <label><input type="checkbox" id="trg-frustrated"> Frustrated user</label>
+  </div>
+
+  <h2>What travels with the handoff</h2>
+  <p class="secnote">Tick everything the human should see without asking the user to repeat it. What does not travel gets asked again, and the user notices.</p>
+  <div class="checks">
+    <label><input type="checkbox" id="ctx-question" checked> The user question</label>
+    <label><input type="checkbox" id="ctx-tried" checked> What the assistant already tried</label>
+    <label><input type="checkbox" id="ctx-docs" checked> Documents cited</label>
+    <label><input type="checkbox" id="ctx-contact" checked> User contact details</label>
+    <label><input type="checkbox" id="ctx-priority"> Priority level</label>
+  </div>
+
+  <h2>What the user is promised</h2>
+  <p class="secnote">A handoff without a promised response time is a handoff into silence. Say when a human will reply, and how they will hear back.</p>
+  <div class="fieldrow">
+    <div class="field">
+      <label for="selResponse">Promised response time</label>
+      <select id="selResponse">
+        <option value="">Not set</option>
+        <option value="Within 1 working hour">Within 1 working hour</option>
+        <option value="Within 4 working hours" selected>Within 4 working hours</option>
+        <option value="Within 1 working day">Within 1 working day</option>
+        <option value="Within 2 working days">Within 2 working days</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="selFollow">Follow-up channel</label>
+      <select id="selFollow">
+        <option value="">Not set</option>
+        <option value="Email" selected>Email</option>
+        <option value="Phone call">Phone call</option>
+        <option value="Chat message">Chat message</option>
+        <option value="In person">In person</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="btn-run" type="button">Build my handoff scripts</button>
+  <button class="printbtn" id="btn-print" type="button">Print</button>
+  <p class="msg" id="outMsg"></p>
+
+  <div id="results">
+    <div class="scorecard">
+      <div class="big"><span id="outScore">84</span> / 100</div>
+      <div class="verdict green" id="outVerdict">Ready to hand off</div>
+      <p id="outSummary"></p>
+      <div class="scoregrid">
+        <div class="stat"><div class="n" id="partTriggers">15</div><div class="l">Triggers (of 25)</div></div>
+        <div class="stat"><div class="n" id="partContext">24</div><div class="l">Context (of 30)</div></div>
+        <div class="stat"><div class="n" id="partTeam">20</div><div class="l">Team (of 20)</div></div>
+        <div class="stat"><div class="n" id="partResponse">15</div><div class="l">Response (of 15)</div></div>
+        <div class="stat"><div class="n" id="partFollow">10</div><div class="l">Follow-up (of 10)</div></div>
+      </div>
+      <div id="outCaps"></div>
+    </div>
+
+    <h2>1. What the assistant says to the user</h2>
+    <p class="secnote">Read this out loud. If it sounds like a brush-off, it is one. Fix the words here, not after the first complaint.</p>
+    <div class="scriptbox">
+      <div class="scripttext" id="scriptUser"></div>
+      <button class="copybtn" id="btn-copy-user" type="button">Copy this script</button>
+    </div>
+
+    <h2>2. The queue note the human sees</h2>
+    <p class="secnote">This is what lands in the queue with the handoff. What is missing is named honestly, so the team knows what to ask for first.</p>
+    <div class="scriptbox">
+      <div class="scripttext" id="scriptQueue"></div>
+      <button class="copybtn" id="btn-copy-queue" type="button">Copy this note</button>
+    </div>
+
+    <h2>3. The follow-up message when it is resolved</h2>
+    <p class="secnote">The handoff is not finished when the human replies. It is finished when the user hears back and knows the loop is closed.</p>
+    <div class="scriptbox">
+      <div class="scripttext" id="scriptFollow"></div>
+      <button class="copybtn" id="btn-copy-follow" type="button">Copy this message</button>
+    </div>
+
+    <h2>The gaps to close</h2>
+    <p class="secnote">Each gap names the fix and the effort. Close them in this order.</p>
+    <ul class="gaps" id="outGaps"></ul>
+    <p><b>Effort to close the gaps:</b> <span id="outEffort"></span></p>
+
+    <h2>Before the first real handoff</h2>
+    <ol class="checklist">
+      <li>Read all three scripts out loud to someone who has never seen them.</li>
+      <li>Trigger each handoff once on purpose, with a test question.</li>
+      <li>Check the queue note carries everything the human needs, with no repeat questions.</li>
+      <li>Confirm the receiving team can see the queue during its cover hours.</li>
+      <li>Confirm the promised response time is one the team can actually meet.</li>
+      <li>Send one follow-up message end to end and check it arrives on the right channel.</li>
+      <li>Log every handoff for the first week and read the log together.</li>
+      <li>Fix the trigger that fires most, first.</li>
+      <li>Review the scripts monthly, and after any incident.</li>
+      <li>Retire a trigger only when the log shows it never fires.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Harness Engineering, Janaki Gattu, LinkedIn, 24 Nov 2026. The Harness Readiness Check: the third failed call fallback and the human in charge.</li>
+      <li>AI Assistant Escalation Planner, this portfolio. Designs the triggers, the team, and the context; this builder writes the words.</li>
+      <li>AI Assistant Human-in-the-Loop Checker, this portfolio. Which decisions a human approves before they ship.</li>
+      <li>AI Assistant Feedback Tracker, this portfolio. What users say when the handoff fails.</li>
+    </ul>
+    <p>Scoring weights, verdict bands, and effort figures are planning rules from practice, not vendor numbers.</p>
+  </div>
+
+  <div class="cta">
+    <h2>Want the handoff written for your assistant?</h2>
+    <p>Email Janaki at <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with your assistant name, your score, and your biggest gap, and she will tell you what the fix looks like and what it costs. Or <a href="../../index.html#book">book a session</a>.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. Runs entirely in your browser. Nothing you type is sent or stored.</p>
+</footer>
+</div>
+<script>
+function el(id){return document.getElementById(id)}
+function val(id){return el(id).value.trim()}
+
+var TRIGGERS=[
+  {id:'trg-failed',label:'Third failed call'},
+  {id:'trg-asks',label:'User asks for a person'},
+  {id:'trg-sensitive',label:'Sensitive or regulated data'},
+  {id:'trg-confidence',label:'Low confidence answer'},
+  {id:'trg-scope',label:'Out of scope request'},
+  {id:'trg-frustrated',label:'Frustrated user'}
+];
+var CONTEXTS=[
+  {id:'ctx-question',label:'The user question'},
+  {id:'ctx-tried',label:'What the assistant already tried'},
+  {id:'ctx-docs',label:'Documents cited'},
+  {id:'ctx-contact',label:'User contact details'},
+  {id:'ctx-priority',label:'Priority level'}
+];
+
+function collect(){
+  var s={assistant:val('inpAssistant'),team:val('inpTeam'),cover:val('selCover'),
+    response:val('selResponse'),follow:val('selFollow'),tone:val('selTone'),
+    triggers:[],context:[]};
+  TRIGGERS.forEach(function(t){if(el(t.id).checked)s.triggers.push(t.label)});
+  CONTEXTS.forEach(function(c){if(el(c.id).checked)s.context.push(c.label)});
+  return s;
+}
+
+function compute(s){
+  var trig=Math.min(s.triggers.length*5,25);
+  var ctx=Math.min(s.context.length*6,30);
+  var team=(s.team?10:0)+(s.cover?10:0);
+  var resp=s.response?15:0;
+  var foll=s.follow?10:0;
+  var score=trig+ctx+team+resp+foll;
+  var gaps=[];
+  if(s.triggers.length<5)gaps.push({text:'Add the missing handoff triggers, so the assistant hands off before the user has to ask twice.',effort:0.5});
+  if(s.context.length<5)gaps.push({text:'Decide what travels with the handoff, so the human does not start from zero.',effort:0.5});
+  if(!s.team)gaps.push({text:'Name the receiving team, so the handoff has somewhere to land.',effort:0.5});
+  if(!s.cover)gaps.push({text:'Set the team cover hours, so the assistant knows when nobody is there to take the call.',effort:0.5});
+  if(!s.response)gaps.push({text:'Promise a response time, so the user knows when a human will reply.',effort:0.5});
+  if(!s.follow)gaps.push({text:'Pick the follow-up channel, so the user hears back the way they expect.',effort:0.5});
+  var effort=gaps.length*0.5;
+  var verdict='Ready to hand off';
+  if(score<75)verdict='Usable with gaps';
+  if(score<50)verdict='Not ready yet';
+  var notes=[];
+  var capTeam=!s.team;
+  var capCtx=s.context.length<2&&verdict==='Ready to hand off';
+  if(capTeam)notes.push('Capped: with no team named, the verdict cannot rise above Not ready yet.');
+  if(capCtx)notes.push('Capped: with fewer than two context items travelling, the verdict cannot rise above Usable with gaps.');
+  if(capTeam)verdict='Not ready yet';
+  else if(capCtx)verdict='Usable with gaps';
+  return{score:score,verdict:verdict,notes:notes,gaps:gaps,effort:effort,
+    parts:{triggers:trig,context:ctx,team:team,response:resp,follow:foll}};
+}
+
+function buildScripts(s){
+  var who=s.assistant||'the assistant';
+  var teamName=s.team||'our team';
+  var resp=s.response?s.response.toLowerCase():'as soon as a human picks it up';
+  var followLine=s.follow?(' by '+s.follow.toLowerCase()):'';
+  var opener='';
+  if(s.tone==='Warm and reassuring')opener='Let me bring in a person who can help with this properly.';
+  else if(s.tone==='Formal and careful')opener='I am escalating this to a member of '+teamName+', who will take it from here.';
+  else opener='I am handing this to a person now, so you get a straight answer instead of another guess.';
+  var userMsg=opener+'\n\n'+teamName+' will reply '+resp+followLine+'. You do not need to repeat anything. Everything you already told me goes with the handoff, and the person who picks it up will see what I already tried.';
+  if(s.triggers.length===0)userMsg+='\n\nNote for the team: no handoff trigger is set yet, so this script fires on nothing. Set the triggers first.';
+  var travelling=s.context.length?s.context.join('; '):'nothing yet';
+  var missing=CONTEXTS.filter(function(c){return s.context.indexOf(c.label)===-1}).map(function(c){return c.label});
+  var queueNote='Handoff from '+who+' to '+teamName+'.\n'
+    +'Cover: '+(s.cover||'not set')+'.\n'
+    +'Trigger that fired: [the trigger that fired].\n'
+    +'Context travelling with this handoff: '+travelling+'.\n'
+    +'Not captured: '+(missing.length?missing.join('; '):'nothing, everything travels')+'.\n'
+    +'Promised response: '+(s.response||'not set')+'.\n'
+    +'Follow-up: '+(s.follow||'not set')+'.';
+  var followMsg='Hello, this is '+teamName+'. We picked up your question from '+who+'.'
+    +'\n\n[What was done, in one or two plain sentences.]'
+    +'\n\nIf this does not cover it, reply here and a person will pick it up again. Thank you for flagging it.';
+  return{user:userMsg,queue:queueNote,follow:followMsg};
+}
+
+function render(){
+  var s=collect();
+  var r=compute(s);
+  var sc=buildScripts(s);
+  el('outScore').textContent=String(r.score);
+  var v=el('outVerdict');
+  v.textContent=r.verdict;
+  v.className='verdict '+(r.verdict==='Ready to hand off'?'green':(r.verdict==='Usable with gaps'?'amber':'red'));
+  el('outSummary').textContent='Your handoff is '+(r.gaps.length===0?'complete. Every trigger, context item, and promise is set.':('missing '+r.gaps.length+' '+(r.gaps.length===1?'piece':'pieces')+'. The gaps below are in the order to close them.'));
+  el('partTriggers').textContent=String(r.parts.triggers);
+  el('partContext').textContent=String(r.parts.context);
+  el('partTeam').textContent=String(r.parts.team);
+  el('partResponse').textContent=String(r.parts.response);
+  el('partFollow').textContent=String(r.parts.follow);
+  el('outCaps').innerHTML=r.notes.map(function(n){return '<p class="capnote">'+n+'</p>'}).join('');
+  el('scriptUser').textContent=sc.user;
+  el('scriptQueue').textContent=sc.queue;
+  el('scriptFollow').textContent=sc.follow;
+  el('outGaps').innerHTML=r.gaps.map(function(g){return '<li><b>'+g.effort.toFixed(1)+' day'+(g.effort===1?'':'s')+'.</b> '+g.text+'</li>'}).join('')||'<li><b>Nothing to close.</b> Every piece is set.</li>';
+  el('outEffort').textContent=r.effort.toFixed(1)+' person-days';
+  el('outMsg').textContent='';
+}
+
+var PRESETS={
+  small:{assistant:'GIS Helpdesk',team:'GIS Support',cover:'Weekdays 9 to 5',
+    triggers:['trg-failed','trg-asks','trg-confidence'],
+    context:['ctx-question','ctx-tried','ctx-docs','ctx-contact'],
+    response:'Within 4 working hours',follow:'Email',tone:'Plain and direct'},
+  dept:{assistant:'Permit Questions',team:'Permit Services',cover:'',
+    triggers:['trg-failed','trg-scope'],
+    context:['ctx-question','ctx-tried','ctx-priority'],
+    response:'Within 1 working day',follow:'Chat message',tone:'Warm and reassuring'},
+  reg:{assistant:'Document Intake',team:'',cover:'',
+    triggers:['trg-sensitive'],
+    context:['ctx-question'],
+    response:'',follow:'',tone:'Formal and careful'}
+};
+
+function applyPreset(name){
+  var p=PRESETS[name];
+  el('inpAssistant').value=p.assistant;
+  el('inpTeam').value=p.team;
+  el('selCover').value=p.cover;
+  el('selResponse').value=p.response;
+  el('selFollow').value=p.follow;
+  el('selTone').value=p.tone;
+  TRIGGERS.forEach(function(t){el(t.id).checked=p.triggers.indexOf(t.id)!==-1});
+  CONTEXTS.forEach(function(c){el(c.id).checked=p.context.indexOf(c.id)!==-1});
+  el('btn-small').classList.remove('active');
+  el('btn-dept').classList.remove('active');
+  el('btn-reg').classList.remove('active');
+  el('btn-'+name).classList.add('active');
+  render();
+}
+
+function clearAll(){
+  el('inpAssistant').value='';
+  el('inpTeam').value='';
+  el('selCover').value='';
+  el('selResponse').value='';
+  el('selFollow').value='';
+  el('selTone').value='Plain and direct';
+  TRIGGERS.forEach(function(t){el(t.id).checked=false});
+  CONTEXTS.forEach(function(c){el(c.id).checked=false});
+  el('btn-small').classList.remove('active');
+  el('btn-dept').classList.remove('active');
+  el('btn-reg').classList.remove('active');
+  render();
+}
+
+function copyText(id,btn){
+  var text=el(id).textContent;
+  function done(){btn.textContent='Copied';setTimeout(function(){btn.textContent=btn.id==='btn-copy-user'?'Copy this script':(btn.id==='btn-copy-queue'?'Copy this note':'Copy this message')},1500)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text);done()})}
+  else{fallbackCopy(text);done()}
+}
+function fallbackCopy(text){
+  var ta=document.createElement('textarea');
+  ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy')}catch(e){}
+  document.body.removeChild(ta);
+}
+
+el('btn-small').addEventListener('click',function(){applyPreset('small')});
+el('btn-dept').addEventListener('click',function(){applyPreset('dept')});
+el('btn-reg').addEventListener('click',function(){applyPreset('reg')});
+el('btn-clear').addEventListener('click',clearAll);
+el('btn-run').addEventListener('click',render);
+el('btn-print').addEventListener('click',function(){window.print()});
+el('btn-copy-user').addEventListener('click',function(){copyText('scriptUser',el('btn-copy-user'))});
+el('btn-copy-queue').addEventListener('click',function(){copyText('scriptQueue',el('btn-copy-queue'))});
+el('btn-copy-follow').addEventListener('click',function(){copyText('scriptFollow',el('btn-copy-follow'))});
+applyPreset('small');
+</script>
+</body>
+</html>
