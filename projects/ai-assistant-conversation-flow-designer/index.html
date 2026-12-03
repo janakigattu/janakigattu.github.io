@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Conversation Flow Designer: draw the conversation before you build the assistant, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Conversation Flow Designer by Janaki Gattu. Pick a use case and get a design score, the flow map, the gaps, and the plan to build an assistant users can actually use. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Conversation Flow Designer</h1>
+  <p class="lede">Most assistants are built before anyone draws the conversation. The intents are guessed, the fallback is one dead end, and the handoff makes the user start over. Draw the flow first: the intents, the slots, the fallback, and the handoff, and get a design score and the plan to build an assistant users can actually use.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your assistant, in one use case</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the score, the flow map, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">GIS helpdesk, designed</button>
+    <button class="preset" data-preset="department">Permit status, half built</button>
+    <button class="preset" data-preset="scratch">Open data questions, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The conversation design</h2>
+  <p class="secnote">Ten to twenty varied example phrases per intent is the starting point most guides give, and the fallback should clarify and offer options, never stop at one dead end. The handoff should carry the transcript and everything already collected, so the user never repeats themselves.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="useCase">Use case <small>What the assistant is for. Each use case brings its own intents.</small></label>
+      <select id="useCase">
+        <option value="gis" selected>GIS helpdesk, for staff using ArcGIS</option>
+        <option value="permit">Permit status lookup, for residents and applicants</option>
+        <option value="opendata">Open data questions, for the public</option>
+        <option value="outage">Service outage updates, for users of the map site</option>
+        <option value="ithelp">Internal IT help, for staff</option>
+        <option value="field">Field crew support, for crews working offline</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="intents">Intents in scope <small>How many of the use case intents the first version covers, 1 to 5.</small></label>
+      <input type="number" id="intents" min="1" max="5" value="4">
+    </div>
+    <div class="field">
+      <label for="phrases">Example phrases per intent <small>Varied training phrases, in the words users actually use.</small></label>
+      <select id="phrases">
+        <option value="none" selected>None, the intents are only names</option>
+        <option value="few">1 to 2 per intent</option>
+        <option value="some">3 to 9 per intent</option>
+        <option value="many">10 or more per intent</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="slots">Slots captured <small>The values each intent needs before it can act, like a permit number or a date.</small></label>
+      <select id="slots">
+        <option value="none" selected>None, no slot is named for any intent</option>
+        <option value="some">Some, a few intents name their slots</option>
+        <option value="all">All, every intent names every slot it needs</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fallback">Fallback behaviour <small>What happens when the assistant cannot match what the user said.</small></label>
+      <select id="fallback">
+        <option value="dead" selected>Dead end, it says it does not understand and stops</option>
+        <option value="options">Offers the closest options and asks which one was meant</option>
+        <option value="clarify">Asks one narrow question, offers the closest options, hands off after two misses</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="confirm">Confirmation before writes <small>What the assistant confirms before it changes anything.</small></label>
+      <select id="confirm">
+        <option value="none" selected>None, it acts without asking</option>
+        <option value="destructive">Destructive actions only, like deleting or cancelling</option>
+        <option value="every">Every write, and it says what will change</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="handoff">Handoff to a person <small>What the user gets when the assistant cannot finish the job.</small></label>
+      <select id="handoff">
+        <option value="none" selected>None, the user has to find a person themselves</option>
+        <option value="context">Handoff with the transcript and everything already collected</option>
+        <option value="full">Handoff with context, into a named queue with published hours</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="tone">Tone and language <small>How the assistant sounds, and whether real users have read it.</small></label>
+      <select id="tone">
+        <option value="none" selected>Not defined, each answer sounds different</option>
+        <option value="guide">Defined in a tone guide, not yet tested with users</option>
+        <option value="tested">Defined in a guide and tested with real users</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="samples">Real user questions collected <small>Questions from tickets, calls, and the front desk, before writing phrases.</small></label>
+      <input type="number" id="samples" min="0" max="200" value="0">
+    </div>
+  </div>
+
+  <h2>Readiness checks</h2>
+  <p class="secnote">Ten checks, in four groups. Tick what is already true. Every unticked check becomes a gap with a fix and an effort figure.</p>
+  <div class="grid">
+    <div class="field checks full" id="checksBox">
+      <b>Design</b>
+      <label><input type="checkbox" class="rcheck" id="chkIntents"> Every intent has a named owner who answers for it</label>
+      <label><input type="checkbox" class="rcheck" id="chkScope"> Out-of-scope questions have a written answer, not a guess</label>
+      <label><input type="checkbox" class="rcheck" id="chkHappyPath"> The happy path is written out turn by turn for every intent</label>
+      <b>Data</b>
+      <label><input type="checkbox" class="rcheck" id="chkSource"> Every answer the assistant gives names its source document</label>
+      <label><input type="checkbox" class="rcheck" id="chkSlots"> Every slot has a validation rule and a reprompt when the answer is wrong</label>
+      <b>People</b>
+      <label><input type="checkbox" class="rcheck" id="chkReviewer"> A named reviewer signs off each intent before it ships</label>
+      <label><input type="checkbox" class="rcheck" id="chkHours"> Handoff hours and the queue are published where users can see them</label>
+      <b>Testing</b>
+      <label><input type="checkbox" class="rcheck" id="chkTestSet"> A test set of real user questions exists, separate from the training phrases</label>
+      <label><input type="checkbox" class="rcheck" id="chkFallbackTest"> The fallback path is tested with questions the assistant cannot answer</label>
+      <label><input type="checkbox" class="rcheck" id="chkPilot"> A pilot group of real users is named, with a date to watch the first conversations</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn">Design my conversation flow</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How to design a conversation</h3>
+    <ol>
+      <li><b>Start with the jobs, not the technology.</b> List the jobs users should be able to complete, like checking a permit or resetting a password. Each job becomes one or more intents, and the intents stay narrow enough to name in one line.</li>
+      <li><b>Collect real questions first.</b> Twenty or more real user questions per use case, from tickets, calls, and the front desk, before writing a single phrase. Rasa's production checklist asks for 75 training examples per intent, with 90 percent from real conversations.</li>
+      <li><b>Write 10 to 20 varied examples per intent.</b> Short commands, full sentences, polite phrasing, and the spellings users actually type. Diverse examples beat a long list of near copies.</li>
+      <li><b>Design the failure paths before the happy path.</b> A fallback that clarifies and offers options, not a dead end. After two misses, hand the user to a person with the transcript and everything already collected, so nothing is repeated.</li>
+      <li><b>Confirm before anything that changes data.</b> Say what will change and wait for a yes, then test the whole flow with real users and watch the first conversations before the launch date.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    Sources: Google, Conversation Design, error handling (<a href="https://developers.google.com/assistant/conversation-design/errors">developers.google.com</a>); Google, Implementation tips, Dialogflow (<a href="https://developers.google.com/assistant/df-asdk/dialogflow/tips">developers.google.com</a>); Rasa, Production Checklist (<a href="https://legacy-docs-enterprise.rasa.com/docs/rasa-enterprise/1.2.x/user-guide/production-checklist/">legacy-docs-enterprise.rasa.com</a>). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/ai-assistant-orchestration-planner/">orchestration planner</a> plans how assistants pass work to each other, the <a href="https://janakigattu.github.io/projects/ai-assistant-arcgis-enterprise-integration-planner/">integration planner</a> connects the assistant to ArcGIS Enterprise, the <a href="https://janakigattu.github.io/projects/ai-assistant-handoff-script-builder/">handoff script builder</a> writes what it says when it hands off, the <a href="https://janakigattu.github.io/projects/ai-assistant-conversation-quality-reviewer/">conversation quality reviewer</a> scores the conversation after it happens, the <a href="https://janakigattu.github.io/projects/ai-assistant-plain-language-reviewer/">plain language reviewer</a> measures whether the answer can be read, and the <a href="https://janakigattu.github.io/projects/ai-assistant-prompt-library/">prompt library</a> gives the words to use.
+  </div>
+</main>
+<footer>
+  <h2>Your assistant is one flow away.</h2>
+  <p>Email Janaki with the use case, the number of intents, and the score, and she will tell you what the first flow looks like. Or book a session and draw it together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Conversation%20flow%20design">Email Janaki &rarr;</a>
+  &nbsp;&nbsp;<a href="https://janakigattu.github.io/#book">Book a session &rarr;</a>
+</footer>
+</div>
+<script>
+var USE_CASES = {
+  gis: {name: "GIS helpdesk", intents: [
+    {name: "Reset password", says: "I forgot my ArcGIS Online password", slots: "Username", does: "Sends the password reset link"},
+    {name: "Share a map", says: "Share the zoning map with the planning team", slots: "Map name, team name", does: "Shares the item with the group"},
+    {name: "Fix a broken layer", says: "The parcels layer will not load", slots: "Layer name, service URL", does: "Checks the service status and reports it"},
+    {name: "Request a licence", says: "I need a Creator licence for a new starter", slots: "User name, user type", does: "Raises the licence request with the admin"},
+    {name: "Export data", says: "Export the hydrants to a shapefile", slots: "Layer name, format", does: "Exports the layer and returns the download link"}
+  ]},
+  permit: {name: "Permit status lookup", intents: [
+    {name: "Check permit status", says: "What is the status of permit 2026-0142", slots: "Permit number", does: "Reads the status from the permit system"},
+    {name: "Documents needed", says: "What documents do I need for a fence permit", slots: "Permit type", does: "Lists the required documents"},
+    {name: "Book an inspection", says: "Book an inspection for Thursday morning", slots: "Permit number, date, time", does: "Books the inspection slot"},
+    {name: "Pay a fee", says: "Pay the fee for my permit", slots: "Permit number, payment method", does: "Takes the payment and confirms the receipt"},
+    {name: "Update contact details", says: "My phone number has changed", slots: "Permit number, new phone", does: "Updates the contact on the permit"}
+  ]},
+  opendata: {name: "Open data questions", intents: [
+    {name: "Find parcel data", says: "Where can I download parcel data", slots: "Area, format", does: "Returns the parcel download link"},
+    {name: "Download the zoning layer", says: "Download the zoning layer as GeoJSON", slots: "Format", does: "Returns the zoning download link"},
+    {name: "Data format", says: "What format is the roads data in", slots: "Dataset name", does: "Reads the format from the item details"},
+    {name: "Report a data error", says: "The address on this parcel is wrong", slots: "Parcel ID, correction", does: "Logs the correction for the data team"},
+    {name: "Request a dataset", says: "Can you publish the sidewalk data", slots: "Dataset name, reason", does: "Logs the request with the data team"}
+  ]},
+  outage: {name: "Service outage updates", intents: [
+    {name: "Is the service down", says: "Is the maps site down", slots: "Service name", does: "Checks the service status"},
+    {name: "When will it be back", says: "When will the portal be back", slots: "Service name", does: "Reads the latest status update"},
+    {name: "Report an outage", says: "The print service is failing", slots: "Service name, error", does: "Logs the outage with the on-call team"},
+    {name: "Get updates", says: "Tell me when the service is back", slots: "Service name, email", does: "Subscribes the user to status updates"},
+    {name: "Escalate", says: "I need to speak to someone about this outage", slots: "Service name", does: "Hands off to the on-call engineer with the transcript"}
+  ]},
+  ithelp: {name: "Internal IT help", intents: [
+    {name: "Reset VPN password", says: "I cannot log in to the VPN", slots: "Username", does: "Sends the password reset link"},
+    {name: "Request software", says: "I need ArcGIS Pro installed", slots: "Software name, machine", does: "Raises the install request"},
+    {name: "Report a slow laptop", says: "My laptop takes ten minutes to start", slots: "Asset tag", does: "Logs a ticket with the service desk"},
+    {name: "Book a meeting room", says: "Book room 3 for Friday at 10", slots: "Room, date, time", does: "Books the room"},
+    {name: "Order a headset", says: "Order a replacement headset", slots: "Model, delivery address", does: "Raises the order with procurement"}
+  ]},
+  field: {name: "Field crew support", intents: [
+    {name: "Sync an offline map", says: "My offline map will not sync", slots: "Map name, device", does: "Checks the sync status and reports the error"},
+    {name: "Report a damaged asset", says: "A hydrant is damaged at 5th and Main", slots: "Asset type, location", does: "Logs the damage report"},
+    {name: "Find the nearest depot", says: "Where is the nearest depot", slots: "Current location", does: "Returns the nearest depot and drive time"},
+    {name: "Log completed work", says: "The valve replacement is done", slots: "Work order number", does: "Closes the work order"},
+    {name: "Request a work order", says: "Raise a work order for the leak on Elm Street", slots: "Location, problem", does: "Creates the work order"}
+  ]}
+};
+var PHRASE_POINTS = {none: 0, few: 5, some: 12, many: 20};
+var SLOT_POINTS = {none: 0, some: 7, all: 15};
+var FALLBACK_POINTS = {dead: 0, options: 12, clarify: 20};
+var CONFIRM_POINTS = {none: 0, destructive: 6, every: 10};
+var HANDOFF_POINTS = {none: 0, context: 9, full: 15};
+var TONE_POINTS = {none: 0, guide: 3, tested: 5};
+var CHECKS = [
+  {id: "chkIntents", group: "Design", label: "Every intent has a named owner who answers for it", fix: "Name the owner of every intent, and put the name on the flow map", days: 0.5},
+  {id: "chkScope", group: "Design", label: "Out-of-scope questions have a written answer, not a guess", fix: "Write the out-of-scope answer down, so the assistant never guesses", days: 0.5},
+  {id: "chkHappyPath", group: "Design", label: "The happy path is written out turn by turn for every intent", fix: "Write the happy path turn by turn for every intent, with the slots and the confirmation on the same page", days: 1.0},
+  {id: "chkSource", group: "Data", label: "Every answer the assistant gives names its source document", fix: "Name the source document for every answer the assistant gives", days: 1.0},
+  {id: "chkSlots", group: "Data", label: "Every slot has a validation rule and a reprompt when the answer is wrong", fix: "Give every slot a validation rule and a reprompt for a wrong answer", days: 1.0},
+  {id: "chkReviewer", group: "People", label: "A named reviewer signs off each intent before it ships", fix: "Name the reviewer who signs off each intent before it ships", days: 0.5},
+  {id: "chkHours", group: "People", label: "Handoff hours and the queue are published where users can see them", fix: "Publish the handoff hours and the queue where users can see them", days: 0.5},
+  {id: "chkTestSet", group: "Testing", label: "A test set of real user questions exists, separate from the training phrases", fix: "Build a test set of real user questions, separate from the training phrases", days: 1.0},
+  {id: "chkFallbackTest", group: "Testing", label: "The fallback path is tested with questions the assistant cannot answer", fix: "Test the fallback path with questions the assistant cannot answer", days: 1.0},
+  {id: "chkPilot", group: "Testing", label: "A pilot group of real users is named, with a date to watch the first conversations", fix: "Name the pilot group of real users and the date to watch the first conversations", days: 0.5}
+];
+var DESIGN_GAPS = [
+  {key: "phrases", max: "many", label: "Example phrases for every intent", fix: "Write 10 or more varied example phrases for every intent, in the words users actually use", days: 1.5},
+  {key: "slots", max: "all", label: "Slots for every intent", fix: "Name every slot each intent needs, with a validation rule and a reprompt when the answer is wrong", days: 1.0},
+  {key: "fallback", max: "clarify", label: "A fallback that keeps the conversation going", fix: "Replace the dead end with a clarifying question and the closest options, and a handoff after two misses", days: 1.0},
+  {key: "confirm", max: "every", label: "Confirmation before anything that changes data", fix: "Confirm every write before the assistant does it, and say what will change", days: 0.5},
+  {key: "handoff", max: "full", label: "A handoff that carries the context", fix: "Pass the transcript and everything already collected to the person, with the queue and hours published", days: 1.0},
+  {key: "tone", max: "tested", label: "A tone users have actually read", fix: "Write the tone down in a guide, then test it with real users and rewrite what sounds wrong", days: 0.5},
+  {key: "samples", max: null, label: "Real user questions to design from", fix: "Collect 20 or more real user questions, from tickets, calls, and the front desk, before writing phrases", days: 1.0}
+];
+var PHASES = [
+  {name: "Draw the flow", share: 0.35, text: "Write the happy path turn by turn for every intent, with the slots, the confirmation, and the fallback on the same page."},
+  {name: "Write the words", share: 0.25, text: "Write the example phrases, the prompts, the fallback lines, and the handoff script in the tone guide."},
+  {name: "Wire the data and the handoff", share: 0.25, text: "Connect each intent to its source document, wire the slots to their validation, and set up the handoff with the transcript attached."},
+  {name: "Test with real users", share: 0.15, text: "Run the test set, break the fallback on purpose, and watch the pilot group use it before the launch date."}
+];
+var VERDICTS = [
+  {min: 75, name: "Ready to build", rank: 3},
+  {min: 50, name: "Fill the gaps first", rank: 2},
+  {min: 25, name: "Redesign the flow", rank: 1},
+  {min: 0, name: "Start with the questions", rank: 0}
+];
+function verdictFor(score){
+  var i;
+  for (i = 0; i < VERDICTS.length; i++){ if (score >= VERDICTS[i].min) return VERDICTS[i]; }
+  return VERDICTS[VERDICTS.length - 1];
+}
+function samplePoints(n){
+  if (n >= 20) return 5;
+  if (n >= 1) return 2;
+  return 0;
+}
+function fmtDays(d){ return (Math.round(d * 10) / 10).toFixed(1); }
+function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function computePlan(s){
+  var parts = {
+    phrases: PHRASE_POINTS[s.phrases] || 0,
+    slots: SLOT_POINTS[s.slots] || 0,
+    fallback: FALLBACK_POINTS[s.fallback] || 0,
+    confirm: CONFIRM_POINTS[s.confirm] || 0,
+    handoff: HANDOFF_POINTS[s.handoff] || 0,
+    tone: TONE_POINTS[s.tone] || 0,
+    samples: samplePoints(s.samples || 0),
+    checks: 0
+  };
+  CHECKS.forEach(function(c){ if (s.checks[c.id]) parts.checks += 1; });
+  var score = parts.phrases + parts.slots + parts.fallback + parts.confirm + parts.handoff + parts.tone + parts.samples + parts.checks;
+  var raw = verdictFor(score);
+  var capA = s.fallback === "dead";
+  var capB = s.handoff === "none";
+  var appliedA = capA && raw.rank > 1;
+  var appliedB = capB && raw.rank > 2;
+  var rank = raw.rank;
+  if (appliedA) rank = 1;
+  else if (appliedB) rank = 2;
+  var capNotes = [];
+  if (appliedA && appliedB){
+    capNotes.push("Two caps apply: the dead-end fallback caps this at Redesign the flow, and the missing handoff would cap it at Fill the gaps first. The fallback cap binds.");
+  } else if (appliedA){
+    capNotes.push("Capped by the fallback: a dead end caps the design at Redesign the flow, however high the rest scores.");
+  } else if (appliedB){
+    capNotes.push("Capped by the handoff: no handoff caps the design at Fill the gaps first, however high the rest scores.");
+  }
+  var verdict = VERDICTS.filter(function(v){ return v.rank === rank; })[0];
+  var gaps = [];
+  DESIGN_GAPS.forEach(function(g){
+    if (g.key === "samples"){ if ((s.samples || 0) < 20) gaps.push({label: g.label, fix: g.fix, days: g.days}); }
+    else if (s[g.key] !== g.max) gaps.push({label: g.label, fix: g.fix, days: g.days});
+  });
+  CHECKS.forEach(function(c){ if (!s.checks[c.id]) gaps.push({label: c.label, fix: c.fix, days: c.days}); });
+  gaps.sort(function(a, b){ return b.days - a.days; });
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = Math.round(effort * 10) / 10;
+  var phases = [];
+  var used = 0;
+  PHASES.forEach(function(ph, i){
+    var d;
+    if (i === PHASES.length - 1){ d = Math.round((effort - used) * 10) / 10; }
+    else { d = Math.round(effort * ph.share * 10) / 10; used += d; }
+    phases.push({name: ph.name, text: ph.text, days: d});
+  });
+  var weeksOne = Math.round((effort / 5) * 10) / 10;
+  var weeksTwo = Math.round((effort / 10) * 10) / 10;
+  return {score: score, parts: parts, rawVerdict: raw.name, verdict: verdict.name, capNotes: capNotes,
+    gaps: gaps, effort: effort, phases: phases, weeksOne: weeksOne, weeksTwo: weeksTwo};
+}
+function fallbackText(v){
+  if (v === "dead") return "When the assistant cannot match what the user said, it says it does not understand and stops. The user starts over, and most of them do not come back.";
+  if (v === "options") return "When the assistant cannot match what the user said, it offers the three closest intents and asks which one the user meant.";
+  return "When the assistant cannot match what the user said, it asks one narrow question and offers the closest options. After two misses it hands the user to a person, with the transcript attached.";
+}
+function handoffText(v){
+  if (v === "none") return "There is no handoff. A user who needs a person has to find one themselves.";
+  if (v === "context") return "A user who needs a person is handed over with the transcript and everything already collected, so nothing is repeated.";
+  return "A user who needs a person is handed over with the transcript and everything already collected, into a named queue with published hours.";
+}
+function renderPlan(p, s){
+  var cls = p.score >= 75 ? "" : (p.score >= 50 ? " amber" : " red");
+  var uc = USE_CASES[s.useCase] || USE_CASES.gis;
+  var n = Math.max(1, Math.min(5, s.intents || 4));
+  var h = "";
+  h += '<div class="scorecard"><p>Design score</p><div class="big' + cls + '">' + p.score + '<span style="font-size:1.2rem;color:var(--muted)"> / 100</span></div>';
+  h += '<p class="verdict">' + esc(p.verdict) + '</p>';
+  p.capNotes.forEach(function(note){ h += '<p class="capnote">' + esc(note) + '</p>'; });
+  h += '<p>Example phrases <b>' + p.parts.phrases + ' of 20</b> &middot; Slots <b>' + p.parts.slots + ' of 15</b> &middot; Fallback <b>' + p.parts.fallback + ' of 20</b> &middot; Confirmation <b>' + p.parts.confirm + ' of 10</b> &middot; Handoff <b>' + p.parts.handoff + ' of 15</b> &middot; Tone <b>' + p.parts.tone + ' of 5</b> &middot; Sample questions <b>' + p.parts.samples + ' of 5</b> &middot; Readiness checks <b>' + p.parts.checks + ' of 10</b></p>';
+  h += '<p>Effort to close the gaps: <b>' + fmtDays(p.effort) + ' person-days</b>, about ' + fmtDays(p.weeksOne) + ' weeks for one person or ' + fmtDays(p.weeksTwo) + ' weeks for a team of two.</p></div>';
+  h += '<div class="panel"><h3>Flow map: ' + esc(uc.name) + ', ' + n + (n === 1 ? ' intent' : ' intents') + '</h3>';
+  h += '<table><tr><th>Intent</th><th>User says</th><th>Slots asked</th><th>Assistant does</th></tr>';
+  uc.intents.slice(0, n).forEach(function(it){
+    h += '<tr><td><b>' + esc(it.name) + '</b></td><td>' + esc(it.says) + '</td><td>' + esc(it.slots) + '</td><td>' + esc(it.does) + '</td></tr>';
+  });
+  h += '</table>';
+  h += '<p style="margin-top:12px"><b>When it cannot match:</b> ' + esc(fallbackText(s.fallback)) + '</p>';
+  h += '<p><b>When it needs a person:</b> ' + esc(handoffText(s.handoff)) + '</p></div>';
+  if (p.gaps.length){
+    h += '<div class="panel"><h3>Gaps to close, heaviest first</h3><ol>';
+    p.gaps.forEach(function(g){ h += '<li><b>' + esc(g.label) + '.</b> ' + esc(g.fix) + ' (' + fmtDays(g.days) + ' person-days)</li>'; });
+    h += '</ol></div>';
+  } else {
+    h += '<div class="panel"><h3>Gaps to close</h3><p>None. Every intent has its phrases, its slots, its fallback, and its handoff. Build the flow, test it with real users, and watch the first conversations.</p></div>';
+  }
+  h += '<div class="panel"><h3>The plan, in four phases</h3><ol>';
+  p.phases.forEach(function(ph){ h += '<li><b>' + ph.name + ' (' + fmtDays(ph.days) + ' person-days).</b> ' + ph.text + '</li>'; });
+  h += '</ol></div>';
+  h += '<div class="panel"><h3>Checklist: print this and work down it</h3><ol>';
+  h += '<li>Collect 20 or more real user questions before writing a phrase.</li>';
+  h += '<li>Write 10 or more varied example phrases for every intent.</li>';
+  h += '<li>Name the owner of every intent.</li>';
+  h += '<li>Write the out-of-scope answer down, so the assistant never guesses.</li>';
+  h += '<li>Write the happy path turn by turn for every intent.</li>';
+  h += '<li>Name the source document for every answer the assistant gives.</li>';
+  h += '<li>Give every slot a validation rule and a reprompt.</li>';
+  h += '<li>Name the reviewer who signs off each intent.</li>';
+  h += '<li>Publish the handoff hours and the queue where users can see them.</li>';
+  h += '<li>Test the fallback with questions the assistant cannot answer, and name the pilot group and the date.</li>';
+  h += '</ol></div>';
+  return h;
+}
+function readState(){
+  var s = {useCase: document.getElementById("useCase").value,
+    intents: parseInt(document.getElementById("intents").value, 10) || 4,
+    phrases: document.getElementById("phrases").value,
+    slots: document.getElementById("slots").value,
+    fallback: document.getElementById("fallback").value,
+    confirm: document.getElementById("confirm").value,
+    handoff: document.getElementById("handoff").value,
+    tone: document.getElementById("tone").value,
+    samples: parseInt(document.getElementById("samples").value, 10) || 0,
+    checks: {}};
+  CHECKS.forEach(function(c){ s.checks[c.id] = document.getElementById(c.id).checked; });
+  return s;
+}
+function applyState(s){
+  document.getElementById("useCase").value = s.useCase;
+  document.getElementById("intents").value = s.intents;
+  document.getElementById("phrases").value = s.phrases;
+  document.getElementById("slots").value = s.slots;
+  document.getElementById("fallback").value = s.fallback;
+  document.getElementById("confirm").value = s.confirm;
+  document.getElementById("handoff").value = s.handoff;
+  document.getElementById("tone").value = s.tone;
+  document.getElementById("samples").value = s.samples;
+  CHECKS.forEach(function(c){ document.getElementById(c.id).checked = !!s.checks[c.id]; });
+}
+var PRESETS = {
+  ready: {useCase: "gis", intents: 5, phrases: "many", slots: "all", fallback: "clarify", confirm: "every", handoff: "full", tone: "tested", samples: 40,
+    checks: {chkIntents: true, chkScope: true, chkHappyPath: true, chkSource: true, chkSlots: true, chkReviewer: true, chkHours: true, chkTestSet: true, chkFallbackTest: true, chkPilot: true}},
+  department: {useCase: "permit", intents: 4, phrases: "some", slots: "some", fallback: "options", confirm: "destructive", handoff: "context", tone: "guide", samples: 12,
+    checks: {chkIntents: true, chkScope: true, chkHappyPath: false, chkSource: true, chkSlots: false, chkReviewer: true, chkHours: false, chkTestSet: true, chkFallbackTest: false, chkPilot: false}},
+  scratch: {useCase: "opendata", intents: 3, phrases: "none", slots: "none", fallback: "dead", confirm: "none", handoff: "none", tone: "none", samples: 0,
+    checks: {chkIntents: false, chkScope: true, chkHappyPath: false, chkSource: false, chkSlots: false, chkReviewer: false, chkHours: false, chkTestSet: false, chkFallbackTest: false, chkPilot: false}}
+};
+var CLEAR_STATE = {useCase: "gis", intents: 4, phrases: "none", slots: "none", fallback: "dead", confirm: "none", handoff: "none", tone: "none", samples: 0,
+  checks: {chkIntents: false, chkScope: false, chkHappyPath: false, chkSource: false, chkSlots: false, chkReviewer: false, chkHours: false, chkTestSet: false, chkFallbackTest: false, chkPilot: false}};
+function buildPlan(){
+  var s = readState();
+  var p = computePlan(s);
+  var box = document.getElementById("results");
+  box.innerHTML = renderPlan(p, s);
+  box.style.display = "block";
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+if (typeof document !== "undefined" && document.getElementById){
+  document.getElementById("buildBtn").addEventListener("click", buildPlan);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearAll").addEventListener("click", function(){
+    applyState(CLEAR_STATE);
+    document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").style.display = "none";
+  });
+  document.querySelectorAll(".preset[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(PRESETS[btn.getAttribute("data-preset")]);
+      buildPlan();
+    });
+  });
+}
+if (typeof module !== "undefined" && module.exports){ module.exports = {computePlan: computePlan, renderPlan: renderPlan, verdictFor: verdictFor, readState: readState, applyState: applyState, PRESETS: PRESETS, CLEAR_STATE: CLEAR_STATE, USE_CASES: USE_CASES}; }
+</script>
+</body>
+</html>
