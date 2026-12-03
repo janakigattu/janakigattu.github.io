@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Plain Language and Accessibility Reviewer: paste an assistant answer and get a readability score, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Plain Language and Accessibility Reviewer by Janaki Gattu. Paste one assistant answer and get the Flesch reading score, the jargon, the passive voice, and the words a screen reader cannot use. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field textarea{width:100%;min-height:220px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:12px;font-family:inherit;font-size:.95rem;line-height:1.55;resize:vertical}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Plain Language and Accessibility Reviewer</h1>
+  <p class="lede">Your users do not read the answer twice. They read it once, on a phone, in a hurry, and some of them read it with a screen reader. Paste one assistant answer and get the reading level, the jargon, the passive voice, and the words a screen reader cannot use.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you paste is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The reading score uses the Flesch formulas, computed from the text you paste, and the syllable counts are approximate, so the score is a guide, not a grade. Score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your answer</h2>
+  <p class="secnote">Three sample answers to start from, or paste your own. The question matters: the review checks whether the answer opens with the question the user actually asked. Remove names, phone numbers, and emails before you paste a real answer.</p>
+  <div class="presets">
+    <button class="preset" data-preset="good">GIS helpdesk, plain</button>
+    <button class="preset" data-preset="mixed">Upgrade answer, mixed</button>
+    <button class="preset" data-preset="poor">Public agent, jargon-heavy</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The assistant and the answer</h2>
+  <p class="secnote">The audience changes the bar. A public answer that only makes sense in colour is a different problem from an internal one that does the same to a colleague.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="assistantName">Assistant name <small>What the team calls it. Shown in the review, not sent anywhere.</small></label>
+      <input type="text" id="assistantName" value="GIS helpdesk assistant">
+    </div>
+    <div class="field">
+      <label for="audience">Who uses it <small>Who reaches the assistant.</small></label>
+      <select id="audience">
+        <option value="internal">Internal team only</option>
+        <option value="partners">Named partners as well</option>
+        <option value="public">Public or anonymous users</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="question">The user question <small>What the user actually asked, in their words.</small></label>
+      <input type="text" id="question" value="How do I share a hosted feature layer from ArcGIS Pro?">
+    </div>
+    <div class="field full">
+      <label for="answer">The assistant answer <small>One answer, as the assistant wrote it. The three samples are fictional answers written for this review.</small></label>
+      <textarea id="answer"></textarea>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="reviewBtn">Review this answer</button>
+    <button class="ghost" id="printBtn">Print the review</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a plain language review is run</h3>
+    <ol>
+      <li><b>Paste one real answer, not a summary of one.</b> The review measures what the assistant actually wrote: sentence length, word length, jargon, passive voice, and the words that only make sense in colour or in a picture. A summary hides all five.</li>
+      <li><b>Read the Flesch score first.</b> Plain English starts at 60, and conversational English for the public starts at 80. Below 30, the answer is unreadable for most readers, and no amount of good tone fixes that.</li>
+      <li><b>Read the access barriers next.</b> If the answer means something only in colour, or only in a picture, a screen reader user never gets it. Those two fixes come before the wording fixes, because they decide who can use the answer at all.</li>
+      <li><b>Fix in the order the plan gives.</b> Shorten the sentences and the words first. Then replace the jargon and explain the acronyms. Then fix the access barriers. Then prove it on the next 20 answers.</li>
+      <li><b>Re-run the review on the next 20 answers, not just one.</b> One answer can be a bad day. Twenty answers is a pattern, and the pattern is what the prompts need to fix.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Built from the federal plain language rules: write short sentences, use active voice, use short simple words, avoid jargon, minimise abbreviations, and explain an acronym the first time it appears. The reading score is the Flesch Reading Ease, 206.835 minus 1.015 times the average words per sentence minus 84.6 times the average syllables per word, with the Flesch-Kincaid grade alongside it. The accessibility checks follow the same rule the states publish: plain language is an accessibility requirement, not a style preference, and colour must never be the only way meaning is carried. Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/ai-assistant-conversation-quality-reviewer/">AI Assistant Conversation Quality Reviewer</a> scores a whole conversation, the <a href="https://janakigattu.github.io/projects/ai-answer-groundedness-checker/">AI Answer Groundedness Checker</a> checks one answer against its documents, the <a href="https://janakigattu.github.io/projects/ai-prompt-library-for-arcgis/">AI Prompt Library for ArcGIS</a> gives the words that keep an answer plain, and the <a href="https://janakigattu.github.io/projects/ai-assistant-human-in-the-loop-checker/">AI Assistant Human-in-the-Loop Checker</a> sets the approval rule. The three sample answers are fictional, written for this review. Score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. Nothing you paste is sent or stored.</p>
+  </div>
+</main>
+<footer>
+  <h2>One answer is a review. Twenty is a pattern.</h2>
+  <p>The worst sentence in an answer is the prompt to rewrite first, not the average score. Start with the sentence that hides the answer behind jargon, or the one that only makes sense in colour. <b>Email Janaki</b> with your assistant name, the score, and the worst answer, and she will tell you which prompt to rewrite first.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20plain%20language%20review%20for%20my%20team">Email Janaki about your answer quality &rarr;</a>
+</footer>
+</div>
+<script>
+var audienceNames = {internal: "the internal team", partners: "named partners", public: "public users"};
+var jargonList = [
+  {word: "utilize", plain: "use"},
+  {word: "leverage", plain: "use"},
+  {word: "facilitate", plain: "help"},
+  {word: "implement", plain: "set up"},
+  {word: "functionality", plain: "what it does"},
+  {word: "geodatabase", plain: "your GIS data store"},
+  {word: "federated", plain: "connected to the portal"},
+  {word: "federation", plain: "connection to the portal"},
+  {word: "web adaptor", plain: "the web address in front of the portal"},
+  {word: "hosted feature layer", plain: "a layer stored in the portal"},
+  {word: "tile cache", plain: "pre-drawn map tiles"},
+  {word: "branch versioning", plain: "versioned editing"},
+  {word: "orchestration", plain: "how the assistants hand work to each other"},
+  {word: "vector embeddings", plain: "number lists the assistant searches"},
+  {word: "latency", plain: "delay"},
+  {word: "idempotency", plain: "safe to run twice"},
+  {word: "geospatial", plain: "map-based"},
+  {word: "interoperability", plain: "working together"},
+  {word: "paradigm", plain: "way of working"},
+  {word: "optimize", plain: "make faster"},
+  {word: "optimise", plain: "make faster"},
+  {word: "synergy", plain: "working together"},
+  {word: "seamless", plain: "without extra steps"},
+  {word: "utilization", plain: "use"},
+  {word: "webgisdr", plain: "the backup and restore tool"}
+];
+var fillerPhrases = ["in order to", "it is important to note", "please note", "it should be noted", "as an ai", "basically", "very", "really", "just", "simply", "needless to say", "in fact", "of course"];
+var accessPatterns = [
+  {re: /see the (image|picture|screenshot|chart|map|figure|diagram)/i, label: "points at an image instead of saying what it shows"},
+  {re: /as shown (in|above|below)/i, label: "points at something shown, instead of saying it in words"},
+  {re: /(click|tap|press) the (red|green|blue|orange|yellow)/i, label: "names a control by its colour"},
+  {re: /the (red|green|blue|orange|yellow) (line|button|text|area|marker|icon|dot|bar)/i, label: "carries meaning by colour alone"},
+  {re: /(in|highlighted in) (red|green|blue|yellow|orange)/i, label: "carries meaning by colour alone"},
+  {re: /look at the (image|map|chart|screenshot|picture)/i, label: "assumes the reader can see the picture"},
+  {re: /as you can see/i, label: "assumes the reader can see what is meant"},
+  {re: /the screenshot (below|above|shows)/i, label: "points at a screenshot instead of saying what it shows"}
+];
+var nextStepPhrases = ["anything else", "let me know", "next step", "would you like", "shall i", "anything more", "is there anything", "what else can", "keep me posted", "tell me how", "try it and", "send me the", "share the"];
+var beVerbs = ["am", "is", "are", "was", "were", "be", "been", "being"];
+var irregularParticiples = ["built", "written", "taken", "given", "made", "done", "set", "sent", "shown", "found", "created", "updated", "published", "shared", "stored", "removed", "added", "changed", "moved", "approved", "rejected", "processed", "generated", "required", "allowed", "enabled", "disabled", "chosen", "broken", "spoken", "forgotten", "brought", "bought", "thought", "taught", "caught", "sold", "told", "held", "kept", "left", "lost", "paid", "read", "run", "won"];
+var commonAcronyms = ["GIS", "API", "URL", "PDF", "GPS", "IT", "FAQ", "SMS", "PDFs"];
+var stopwords = ["how", "what", "why", "when", "where", "which", "does", "your", "with", "from", "that", "this", "there", "about", "would", "could", "should", "have", "been", "then", "than", "them", "they", "into", "over", "under", "after", "before", "between", "through", "using", "used", "gets", "getting"];
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function wordList(text){
+  return String(text).split(/\s+/).filter(function(w){ return w.length > 0; });
+}
+function splitSentences(text){
+  var flat = String(text).replace(/\s+/g, " ").trim();
+  if (!flat) { return []; }
+  return flat.split(/(?<=[.!?])\s+(?=[A-Z0-9"])/).filter(function(s){ return s.trim().length > 0; });
+}
+function countSyllablesInWord(word){
+  if (/\d/.test(String(word))) { return 1; }
+  var clean = String(word).toLowerCase().replace(/[^a-z-]/g, "");
+  if (!clean) { return 0; }
+  var total = 0;
+  clean.split("-").forEach(function(part){
+    if (!part) { return; }
+    if (part.length <= 3) { total += 1; return; }
+    var w = part.replace(/e$/, "");
+    w = w.replace(/(es|ed)$/, "");
+    var groups = w.match(/[aeiouy]+/g);
+    var count = groups ? groups.length : 0;
+    if (/[^aeiou]le$/.test(w)) { count += 1; }
+    total += Math.max(count, 1);
+  });
+  return total;
+}
+function countSyllables(text){
+  var total = 0;
+  wordList(text).forEach(function(w){ total += countSyllablesInWord(w); });
+  return total;
+}
+function longWordCount(text){
+  var count = 0;
+  wordList(text).forEach(function(w){
+    if (countSyllablesInWord(w) >= 3) { count += 1; }
+  });
+  return count;
+}
+function isPassive(sentence){
+  var lower = " " + sentence.toLowerCase().replace(/[^a-z0-9 ]/g, " ") + " ";
+  for (var i = 0; i < beVerbs.length; i++) {
+    var re = new RegExp("\\b" + beVerbs[i] + "\\s+([a-z]+ed|" + irregularParticiples.join("|") + ")\\b");
+    if (re.test(lower)) { return true; }
+  }
+  return false;
+}
+function findJargon(text){
+  var lower = " " + text.toLowerCase() + " ";
+  var found = [];
+  jargonList.forEach(function(j){
+    var re = new RegExp("\\b" + j.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "g");
+    var matches = lower.match(re);
+    if (matches) { found.push({word: j.word, plain: j.plain, count: matches.length}); }
+  });
+  return found;
+}
+function findAccessBarriers(text){
+  var found = [];
+  accessPatterns.forEach(function(p){
+    if (p.re.test(text)) { found.push(p.label); }
+  });
+  return found;
+}
+function countFiller(text){
+  var lower = " " + text.toLowerCase() + " ";
+  var count = 0;
+  var found = [];
+  fillerPhrases.forEach(function(f){
+    var re = new RegExp("\\b" + f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "g");
+    var matches = lower.match(re);
+    if (matches) { count += matches.length; found.push(f); }
+  });
+  return {count: count, found: found};
+}
+function findAcronyms(text){
+  var tokens = text.match(/\b[A-Z]{2,}\b/g) || [];
+  var seen = {};
+  var list = [];
+  tokens.forEach(function(t){
+    if (commonAcronyms.indexOf(t) !== -1) { return; }
+    if (seen[t]) { return; }
+    seen[t] = true;
+    var explained = false;
+    var parenAfter = new RegExp("\\b" + t + " \\([^)]+\\)");
+    var parenBefore = new RegExp("\\([A-Za-z ]*" + t + "\\)");
+    if (parenAfter.test(text) || parenBefore.test(text)) { explained = true; }
+    list.push({acronym: t, explained: explained});
+  });
+  return list;
+}
+function hasAny(text, list){
+  var lower = String(text).toLowerCase();
+  for (var i = 0; i < list.length; i++) {
+    if (lower.indexOf(list[i]) !== -1) { return true; }
+  }
+  return false;
+}
+function contentWords(text){
+  var out = {};
+  wordList(text.toLowerCase().replace(/[^a-z0-9 ]/g, " ")).forEach(function(w){
+    if (w.length > 3 && stopwords.indexOf(w) === -1) { out[w] = true; }
+  });
+  return out;
+}
+function directAnswer(question, sentences){
+  var qWords = contentWords(question);
+  var qKeys = Object.keys(qWords);
+  if (qKeys.length === 0) { return false; }
+  var firstTwo = sentences.slice(0, 2).join(" ").toLowerCase();
+  for (var i = 0; i < qKeys.length; i++) {
+    if (firstTwo.indexOf(qKeys[i]) !== -1) { return true; }
+  }
+  return false;
+}
+function verdictFor(score, flesch, barriers){
+  var ranks = {"Rewrite the answer": 0, "Rewrite the worst sentences": 1, "Ready for the public": 2};
+  var verdict = score >= 75 ? "Ready for the public" : (score >= 50 ? "Rewrite the worst sentences" : "Rewrite the answer");
+  var notes = [];
+  if (flesch < 30 && ranks[verdict] > 0) {
+    verdict = "Rewrite the answer";
+    notes.push("The reading ease is below 30, so most readers cannot follow the answer. That caps the verdict at Rewrite the answer, whatever the score says.");
+  }
+  if (barriers >= 2 && ranks[verdict] > 1) {
+    verdict = "Rewrite the worst sentences";
+    notes.push("The answer carries meaning by colour or by picture alone in two or more places. That caps the verdict at Rewrite the worst sentences, because a screen reader user never gets those parts.");
+  }
+  return {verdict: verdict, notes: notes};
+}
+function signalDefs(){
+  return [
+    {key: "reading", name: "Reading ease", max: 20, what: "Flesch Reading Ease of 60 or above: plain English. 80 or above reads like a conversation.", fix: "Shorten the sentences and swap long words for short ones until the Flesch score reaches 60.", days: 2},
+    {key: "sentences", name: "Sentence length", max: 15, what: "Average 20 words or fewer per sentence, and no sentence over 40 words.", fix: "Break every sentence over 40 words in two, and keep the average at 20 words or fewer.", days: 1},
+    {key: "active", name: "Active voice", max: 10, what: "At most one passive sentence in ten. Active voice says who does what.", fix: "Rewrite the passive sentences so the doer is the subject: the portal stores the layer, not the layer is stored.", days: 1},
+    {key: "jargon", name: "Jargon", max: 10, what: "At most two jargon words per 100 words, each replaced or explained in plain words.", fix: "Replace each jargon word with its plain alternative, or explain it the first time it appears.", days: 1},
+    {key: "longwords", name: "Long words", max: 10, what: "At most one word in ten has three syllables or more. Long words slow every reader down.", fix: "Swap the three-syllable words for shorter ones: use, not utilize; help, not facilitate.", days: 1},
+    {key: "direct", name: "Direct answer", max: 10, what: "The first two sentences use a word from the question, so the answer starts with what was asked.", fix: "Open with the answer to the question asked, in the first sentence, before any background.", days: 1},
+    {key: "access", name: "No colour or picture only meaning", max: 10, what: "Nothing in the answer means something only in colour, or only in a picture. A screen reader user gets the same answer.", fix: "Say in words what the colour or picture means: name the button and what it does, and describe what the image shows.", days: 2},
+    {key: "acronyms", name: "Acronyms explained", max: 5, what: "Every acronym beyond the everyday ones is spelled out the first time it appears.", fix: "Spell out each acronym the first time it appears: ArcGIS Online (AGOL), then AGOL after that.", days: 0.5},
+    {key: "filler", name: "No filler", max: 5, what: "At most one filler phrase. Filler words add length and no meaning.", fix: "Cut the filler: in order to becomes to, it is important to note that becomes nothing at all.", days: 0.5},
+    {key: "closing", name: "Next step closing", max: 5, what: "The last sentence names a next step, so the user knows what happens now.", fix: "End with a next step, so the user knows what happens now.", days: 0.5}
+  ];
+}
+function compute(inp){
+  var answer = String(inp.answer || "").trim();
+  var defs = signalDefs();
+  var earned = {};
+  if (!answer) {
+    defs.forEach(function(d){ earned[d.key] = 0; });
+    var gaps0 = defs.map(function(d){ return {days: d.days, text: d.name + ": " + d.fix}; });
+    var effort0 = 1;
+    gaps0.forEach(function(g){ effort0 += g.days; });
+    return emptyResult(earned, gaps0, effort0);
+  }
+  var sentences = splitSentences(answer);
+  var wordsArr = wordList(answer);
+  var wordCount = wordsArr.length;
+  var sentenceCount = sentences.length;
+  var syllableCount = countSyllables(answer);
+  var avgWords = sentenceCount > 0 ? wordCount / sentenceCount : 0;
+  var avgSyllables = wordCount > 0 ? syllableCount / wordCount : 0;
+  var flesch = 206.835 - 1.015 * avgWords - 84.6 * avgSyllables;
+  var grade = 0.39 * avgWords + 11.8 * avgSyllables - 15.59;
+  var maxSentence = 0;
+  sentences.forEach(function(s){ maxSentence = Math.max(maxSentence, wordList(s).length); });
+  var passiveCount = 0;
+  sentences.forEach(function(s){ if (isPassive(s)) { passiveCount += 1; } });
+  var passiveShare = sentenceCount > 0 ? passiveCount / sentenceCount : 0;
+  var jargon = findJargon(answer);
+  var jargonCount = 0;
+  jargon.forEach(function(j){ jargonCount += j.count; });
+  var jargonPer100 = wordCount > 0 ? (jargonCount / wordCount) * 100 : 0;
+  var longCount = longWordCount(answer);
+  var longShare = wordCount > 0 ? longCount / wordCount : 0;
+  var direct = directAnswer(inp.question || "", sentences);
+  var barriers = findAccessBarriers(answer);
+  var acronyms = findAcronyms(answer);
+  var unexplained = acronyms.filter(function(a){ return !a.explained; });
+  var filler = countFiller(answer);
+  var lastSentence = sentences.length > 0 ? sentences[sentences.length - 1] : "";
+  var closing = hasAny(lastSentence, nextStepPhrases);
+  earned.reading = flesch >= 60 ? 20 : (flesch >= 50 ? 12 : (flesch >= 40 ? 6 : 0));
+  earned.sentences = (avgWords <= 20 && maxSentence <= 40) ? 15 : ((avgWords <= 20 && maxSentence > 40) ? 10 : (avgWords <= 25 ? 8 : 0));
+  earned.active = passiveShare <= 0.10 ? 10 : (passiveShare <= 0.25 ? 5 : 0);
+  earned.jargon = jargonPer100 <= 2 ? 10 : (jargonPer100 <= 5 ? 5 : 0);
+  earned.longwords = longShare <= 0.10 ? 10 : (longShare <= 0.15 ? 5 : 0);
+  earned.direct = direct ? 10 : 0;
+  earned.access = barriers.length === 0 ? 10 : (barriers.length === 1 ? 5 : 0);
+  earned.acronyms = unexplained.length === 0 ? 5 : (unexplained.length === 1 ? 2 : 0);
+  earned.filler = filler.count <= 1 ? 5 : (filler.count <= 3 ? 2 : 0);
+  earned.closing = closing ? 5 : 0;
+  var score = 0;
+  defs.forEach(function(d){ score += earned[d.key]; });
+  var v = verdictFor(score, flesch, barriers.length);
+  var gaps = [];
+  defs.forEach(function(d){
+    if (earned[d.key] < d.max) {
+      var days = d.days;
+      gaps.push({days: days, text: d.name + ": " + d.fix});
+    }
+  });
+  var effort = 1;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = Math.round(effort * 2) / 2;
+  var shares = [0.4, 0.25, 0.2, 0.15];
+  var phaseNames = ["Shorten the sentences and the words", "Replace the jargon and explain the acronyms", "Fix the access barriers: colour, images, and structure", "Prove it: re-run the review on the next 20 answers"];
+  var phases = shares.map(function(s, i){
+    return {name: phaseNames[i], days: Math.round(effort * s * 2) / 2};
+  });
+  var phaseSum = 0;
+  phases.forEach(function(p){ phaseSum += p.days; });
+  if (effort > 0 && phaseSum !== effort) {
+    var biggest = 0;
+    phases.forEach(function(p, i){ if (p.days > phases[biggest].days) { biggest = i; } });
+    phases[biggest].days = Math.round((phases[biggest].days + (effort - phaseSum)) * 2) / 2;
+  }
+  return {
+    score: score, verdict: v.verdict, notes: v.notes, earned: earned,
+    wordCount: wordCount, sentenceCount: sentenceCount, syllableCount: syllableCount,
+    avgWords: avgWords, avgSyllables: avgSyllables, flesch: flesch, grade: grade,
+    maxSentence: maxSentence, passiveCount: passiveCount, passiveShare: passiveShare,
+    jargon: jargon, jargonPer100: jargonPer100, longCount: longCount, longShare: longShare,
+    direct: direct, barriers: barriers, acronyms: acronyms, unexplained: unexplained,
+    filler: filler, closing: closing,
+    gaps: gaps, effort: effort, phases: phases, empty: false
+  };
+}
+function emptyResult(earned, gaps, effort){
+  var shares = [0.4, 0.25, 0.2, 0.15];
+  var phaseNames = ["Shorten the sentences and the words", "Replace the jargon and explain the acronyms", "Fix the access barriers: colour, images, and structure", "Prove it: re-run the review on the next 20 answers"];
+  var phases = shares.map(function(s, i){
+    return {name: phaseNames[i], days: Math.round(effort * s * 2) / 2};
+  });
+  var phaseSum = 0;
+  phases.forEach(function(p){ phaseSum += p.days; });
+  if (phaseSum !== effort) {
+    var biggest = 0;
+    phases.forEach(function(p, i){ if (p.days > phases[biggest].days) { biggest = i; } });
+    phases[biggest].days = Math.round((phases[biggest].days + (effort - phaseSum)) * 2) / 2;
+  }
+  return {
+    score: 0, verdict: "Rewrite the answer", notes: [], earned: earned,
+    wordCount: 0, sentenceCount: 0, syllableCount: 0,
+    avgWords: 0, avgSyllables: 0, flesch: 0, grade: 0,
+    maxSentence: 0, passiveCount: 0, passiveShare: 0,
+    jargon: [], jargonPer100: 0, longCount: 0, longShare: 0,
+    direct: false, barriers: [], acronyms: [], unexplained: [],
+    filler: {count: 0, found: []}, closing: false,
+    gaps: gaps, effort: effort, phases: phases, empty: true
+  };
+}
+function render(){
+  var inp = {
+    assistantName: document.getElementById("assistantName").value,
+    audience: document.getElementById("audience").value,
+    question: document.getElementById("question").value,
+    answer: document.getElementById("answer").value
+  };
+  var r = compute(inp);
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? "amber" : "red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.empty) {
+    html += "<p><b>No answer pasted yet.</b> Paste one real answer, or load a sample, and the review measures it against ten signals.</p>";
+  } else {
+    html += "<p><b>" + esc(inp.assistantName || "This assistant") + ", for " + esc(audienceNames[inp.audience]) + ".</b> Flesch Reading Ease " + r.flesch.toFixed(1) + " (plain English starts at 60), Flesch-Kincaid grade " + r.grade.toFixed(1) + ", " + r.wordCount + " words in " + r.sentenceCount + " sentences, " + r.avgWords.toFixed(1) + " words per sentence on average, longest sentence " + r.maxSentence + " words.</p>";
+  }
+  r.notes.forEach(function(n){ html += "<p><b>" + esc(n) + "</b></p>"; });
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>The ten signals, measured</h3>";
+  html += "<table><tr><th>Signal</th><th>What it measures</th><th>Status</th><th>Points</th></tr>";
+  signalDefs().forEach(function(d){
+    var pts = r.earned[d.key];
+    var status = pts === d.max ? "<span class=\"pill ok\">Full marks</span>" : (pts > 0 ? "<span class=\"pill warn\">Partly</span>" : "<span class=\"pill bad\">Missed</span>");
+    html += "<tr><td><b>" + esc(d.name) + "</b></td><td>" + esc(d.what) + "</td><td>" + status + "</td><td>" + pts + " of " + d.max + "</td></tr>";
+  });
+  html += "</table>";
+  html += "<p>The score is what the answer shows, not what the team hopes. An answer that hides behind jargon and long sentences scores low even when the facts in it are right, and the caps say so.</p>";
+  html += "</div>";
+  if (!r.empty && r.jargon.length > 0) {
+    html += "<div class=\"panel\"><h3>Jargon found (" + r.jargon.length + " word" + (r.jargon.length === 1 ? "" : "s") + ", " + r.jargonPer100.toFixed(1) + " per 100 words)</h3><table><tr><th>Word used</th><th>Say this instead</th><th>Times used</th></tr>";
+    r.jargon.forEach(function(j){
+      html += "<tr><td><b>" + esc(j.word) + "</b></td><td>" + esc(j.plain) + "</td><td>" + j.count + "</td></tr>";
+    });
+    html += "</table><p>Each jargon word costs the reader a pause. Replace it, or explain it the first time it appears.</p></div>";
+  }
+  if (!r.empty && (r.barriers.length > 0 || r.unexplained.length > 0)) {
+    html += "<div class=\"panel\"><h3>Access barriers and unexplained acronyms</h3>";
+    if (r.barriers.length > 0) {
+      html += "<p><b>Access barriers (" + r.barriers.length + "):</b></p><ol>";
+      r.barriers.forEach(function(b){ html += "<li>" + esc(b) + "</li>"; });
+      html += "</ol>";
+    }
+    if (r.unexplained.length > 0) {
+      html += "<p><b>Unexplained acronyms (" + r.unexplained.length + "):</b> ";
+      html += r.unexplained.map(function(a){ return esc(a.acronym); }).join(", ");
+      html += "</p>";
+    }
+    html += "<p>A barrier is not a style point. A reader who cannot see the colour or the picture never gets that part of the answer.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>Gaps to close (" + r.gaps.length + ", " + r.effort + " person-days)</h3>";
+  if (r.gaps.length === 0) {
+    html += "<p><b>No gaps to close.</b> All ten signals earned full marks. Keep the prompts as they are, and re-run the review on the next 20 answers to prove it holds.</p>";
+  } else {
+    html += "<ol>";
+    r.gaps.forEach(function(g){
+      html += "<li><b>" + esc(g.text) + "</b> (" + g.days + " day" + (g.days === 1 ? "" : "s") + ")</li>";
+    });
+    html += "</ol>";
+  }
+  html += "</div>";
+  html += "<div class=\"panel\"><h3>Fix plan (" + r.effort + " person-days, " + (r.effort / 5).toFixed(1) + " weeks for one person, " + (r.effort / 10).toFixed(1) + " for a team of two)</h3><ol>";
+  r.phases.forEach(function(p){
+    html += "<li><b>" + esc(p.name) + ":</b> " + p.days + " days</li>";
+  });
+  html += "</ol></div>";
+  html += "<div class=\"panel\"><h3>Checklist: review an answer</h3><ol>";
+  var checks = [
+    "Flesch Reading Ease 60 or above, and 80 or above for the public.",
+    "Average 20 words or fewer per sentence, and no sentence over 40 words.",
+    "Active voice: the doer is the subject, in nine sentences out of ten.",
+    "At most two jargon words per 100 words, each replaced or explained.",
+    "At most one word in ten has three syllables or more.",
+    "The first sentence answers the question the user actually asked.",
+    "Nothing means something only in colour, or only in a picture.",
+    "Every acronym is spelled out the first time it appears.",
+    "No filler: in order to becomes to, it is important to note that becomes nothing.",
+    "The last sentence names a next step."
+  ];
+  checks.forEach(function(c){ html += "<li>" + esc(c) + "</li>"; });
+  html += "</ol></div>";
+  var results = document.getElementById("results");
+  results.innerHTML = html;
+  results.style.display = "block";
+}
+var presets = {
+  good: {
+    assistantName: "GIS helpdesk assistant", audience: "internal",
+    question: "How do I share a hosted feature layer from ArcGIS Pro?",
+    answer: "Open the map in ArcGIS Pro. Right-click the layer in the Contents pane. Choose Sharing, then Share As Web Layer. Give the layer a name and a short summary. Tick Feature, then click Publish. The portal stores the layer and shows it in your content. It takes a few minutes. Check the item page when the publish ends. It shows the date, the owner, and the sharing group. Let me know if the publish fails, and I will walk you through the fix."
+  },
+  mixed: {
+    assistantName: "Department assistant", audience: "internal",
+    question: "Why did my ArcGIS Enterprise upgrade to 11.5 fail?",
+    answer: "The upgrade to 11.5 failed during the Portal for ArcGIS step, and the most common cause is that the Web Adaptor was not updated first, so the Portal could not start after the upgrade because the adaptor still pointed at the old version. You should check the Portal logs for the error, and if the log names the data store, the upgrade can be restarted after the store is repaired, but you must restore the webgisdr backup before you try again, because an upgrade cannot be rolled back once it has started. The process is documented in the upgrade guide, and it is recommended that you run the upgrade in a staging environment first, so that the same failure does not occur in production, where it would affect all users. Let me know what the log says and I will help you read it."
+  },
+  poor: {
+    assistantName: "Public agent", audience: "public",
+    question: "Can our team use the AI assistants in ArcGIS Enterprise 11.5?",
+    answer: "It is important to note that the utilization of AI assistants within the ArcGIS Enterprise 11.5 deployment is facilitated by the orchestration of the underlying LLM infrastructure, and the functionality is implemented through the federation of the portal with the hosting server, which leverages the vector embeddings stored in the geodatabase to enable the interoperability of the assistants across the organization. The assistants were designed to be utilized by authorized users, and access is managed through the IdP integration, which must be configured by the administrator before the SSO authentication can be enabled for the AGOL content, as the SAML assertions are validated by the IdP. Please note that the green button in the screenshot below shows where the assistants are enabled, and the red text indicates the features that are not available in your deployment, so you should simply click the green button and the assistants will be activated for all users. The latency of the responses is optimized by the tile cache, and the branch versioning workflow is utilized to ensure that the data is synchronized across the federated servers in a seamless manner."
+  }
+};
+function applyPreset(key){
+  var p = presets[key];
+  if (!p) { return; }
+  Object.keys(p).forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    if (el.type === "checkbox") { el.checked = p[id]; }
+    else { el.value = p[id]; }
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    if (b.dataset && b.dataset.preset) { b.classList.toggle("active", b.dataset.preset === key); }
+  });
+  render();
+}
+function clearAll(){
+  document.getElementById("assistantName").value = "";
+  document.getElementById("audience").value = "internal";
+  document.getElementById("question").value = "";
+  document.getElementById("answer").value = "";
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+  render();
+}
+document.querySelectorAll(".preset").forEach(function(b){
+  if (b.dataset && b.dataset.preset) {
+    b.addEventListener("click", function(){ applyPreset(b.dataset.preset); });
+  }
+});
+var clearBtn = document.getElementById("clearAll");
+if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+var reviewBtn = document.getElementById("reviewBtn");
+if (reviewBtn) { reviewBtn.addEventListener("click", render); }
+var printBtn = document.getElementById("printBtn");
+if (printBtn) { printBtn.addEventListener("click", function(){ window.print(); }); }
+applyPreset("good");
+</script>
+</body>
+</html>
