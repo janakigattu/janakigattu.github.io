@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Multilingual Readiness Checker: check the language plan before you ship it, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Multilingual Readiness Checker by Janaki Gattu. Pick a use case and get a readiness score, the language coverage, the gaps, and the plan to serve every language your community actually uses. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Multilingual Readiness Checker</h1>
+  <p class="lede">Half the people your assistant serves do not read English first. Most assistants are built in English and the translation is an afterthought, so the residents who need the service most get the worst answers. Check the language plan before you ship it: the detection, the knowledge base, the fallback, the place names, and the testing, and get a readiness score and the plan to serve every language your community actually uses.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your assistant, in one use case</h2>
+  <p class="secnote">Three assistants to start from, or fill in your own answers. Everything below feeds the score, the language coverage, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">Public GIS helpdesk, ready</button>
+    <button class="preset" data-preset="department">Permit status lookup, half built</button>
+    <button class="preset" data-preset="scratch">Open data questions, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The language plan</h2>
+  <p class="secnote">A language is not a checkbox. Detection, content, fallback, place names, and testing are each a decision, and each one has to be made per language. Machine-translating the training phrases alone does not work, because people phrase the same request differently in different languages.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="useCase">Use case <small>What the assistant answers. Each use case brings its own questions.</small></label>
+      <select id="useCase">
+        <option value="helpdesk" selected>Public GIS helpdesk, for residents</option>
+        <option value="permit">Permit status lookup, for applicants</option>
+        <option value="opendata">Open data questions, for the public</option>
+        <option value="outage">Service outage updates, for residents</option>
+        <option value="fieldcrew">Field crew support, for crews in the field</option>
+        <option value="internal">Internal IT help, for staff</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="languages">Languages needed, besides English <small>Comma separated, in order of need. One language first, the rest after it is proven.</small></label>
+      <input type="text" id="languages" value="Spanish, Vietnamese">
+    </div>
+    <div class="field">
+      <label for="detection">Language detection <small>How the assistant knows which language the user is speaking.</small></label>
+      <select id="detection">
+        <option value="none" selected>None, the assistant only works in English</option>
+        <option value="manual">Manual, the user picks a language before asking</option>
+        <option value="auto">Automatic, detected when the conversation starts</option>
+        <option value="autoSwitch">Automatic per message, with a manual switch at any time</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="kb">Knowledge base in each language <small>What the assistant actually knows in a language other than English.</small></label>
+      <select id="kb">
+        <option value="english" selected>English only, no content in the other languages</option>
+        <option value="machine">Machine-translated, never reviewed by a person</option>
+        <option value="reviewed">Machine-translated, reviewed by a native speaker</option>
+        <option value="native">Written natively in each language, by a speaker of it</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fallback">Fallback in the user's language <small>What happens when the assistant cannot answer in the language asked.</small></label>
+      <select id="fallback">
+        <option value="english" selected>Answers in English anyway</option>
+        <option value="apology">A translated apology, then the answer in English</option>
+        <option value="handoff">A translated message, then a handoff to a person who speaks the language</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="entities">Place names and addresses <small>How the assistant handles the names and addresses that do not translate.</small></label>
+      <select id="entities">
+        <option value="none" selected>Not handled, place names and addresses break in translation</option>
+        <option value="transliterated">Transliterated, spelled out in the other script but not checked</option>
+        <option value="native">Native, official spelling kept, addresses parsed in each language's format</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="testing">Testing with native speakers <small>Who has actually tried the assistant in each language.</small></label>
+      <select id="testing">
+        <option value="none" selected>Not tested, it goes straight to the public</option>
+        <option value="one">One speaker tried it once, in one language</option>
+        <option value="native">Native speakers tested every language, on real questions</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="tone">Tone and formality <small>Formal and informal address differ by language, and so does what sounds polite.</small></label>
+      <select id="tone">
+        <option value="none" selected>Not considered, one tone for every language</option>
+        <option value="guide">A tone and formality guide per language, written by a speaker of it</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="glossary">Approved terms per language <small>The words that must always be translated the same way, like zone, permit, and outage.</small></label>
+      <select id="glossary">
+        <option value="none" selected>No list, every translator guesses the terms</option>
+        <option value="draft">A draft list, written once and never reviewed</option>
+        <option value="approved">An approved glossary per language, reviewed and kept current</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>Readiness checks</h2>
+  <p class="secnote">Ten checks, in four groups. Tick what is already true. Every unticked check becomes a gap with a fix and an effort figure.</p>
+  <div class="grid">
+    <div class="field checks full" id="checksBox">
+      <b>Detection</b>
+      <label><input type="checkbox" class="rcheck" id="chkPerMessage"> The language is detected per message, not once per session</label>
+      <label><input type="checkbox" class="rcheck" id="chkSwitch"> The user can switch language in the middle of a conversation</label>
+      <b>Content</b>
+      <label><input type="checkbox" class="rcheck" id="chkReviewed"> Every translation is reviewed by a native speaker before it ships</label>
+      <label><input type="checkbox" class="rcheck" id="chkLocale"> Dates, numbers, and units follow the user's locale, not the server's</label>
+      <label><input type="checkbox" class="rcheck" id="chkChoice"> Choice lists and buttons are translated, not just the questions</label>
+      <b>Data</b>
+      <label><input type="checkbox" class="rcheck" id="chkNames"> Place names keep their official spelling in every language</label>
+      <label><input type="checkbox" class="rcheck" id="chkAddress"> Addresses parse in each language's format, including the ones that put the street after the number</label>
+      <b>People</b>
+      <label><input type="checkbox" class="rcheck" id="chkReviewer"> A person who speaks the language reviews the fallback, not just the happy path</label>
+      <label><input type="checkbox" class="rcheck" id="chkHandoffLang"> A handoff carries the language with it, so the user never has to start over in English</label>
+      <label><input type="checkbox" class="rcheck" id="chkOneFirst"> The rollout starts with one language, not all of them at once</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn">Check my assistant's languages</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How to make an assistant multilingual</h3>
+    <ol>
+      <li><b>Start with the speakers, not the languages.</b> Ask the community and the crew which languages the service must work in, in order, and start with one. A language without a named native speaker to review it is a language you are guessing in.</li>
+      <li><b>Finish the assistant in its first language before adding the second.</b> Dialogflow's own guidance says to complete the agent in its default language first. Adding a language does not make the content accurate in that language.</li>
+      <li><b>Translate the whole conversation, not the welcome message.</b> Training phrases, entity values, fallback, and handoff are all language-specific data. Machine-translating the training phrases alone does not work, because people phrase the same request differently in different languages.</li>
+      <li><b>Keep the data language-proof.</b> Parcel numbers and APNs do not translate, place names keep their official spelling, and addresses parse differently by language. Dates, numbers, and units follow the user's locale, not the server's.</li>
+      <li><b>Test every language with native speakers.</b> Detection does not distinguish some variants, such as Portuguese and Brazilian Portuguese, or Traditional and Simplified Chinese in Dialogflow CX, and a fallback that answers in English is a dead end for the person who asked in Spanish.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    Sources: Esri, Manage multiple languages, ArcGIS Survey123 documentation (<a href="https://doc.arcgis.com/en/survey123/create/web-designer/xlsformmultiplelanguagesupport.htm">doc.arcgis.com</a>); No Jitter, Decoding Dialogflow: Creating Multilingual Bots (<a href="https://www.nojitter.com/customer-experience/decoding-dialogflow-creating-multilingual-bots">nojitter.com</a>); Rotten WiFi, How to Set Up Multilingual Support in an AI Agent (<a href="https://blog.rottenwifi.com/how-to-set-up-multilingual-support-with-an-ai-agent/">blog.rottenwifi.com</a>). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/ai-assistant-conversation-flow-designer/">conversation flow designer</a> designs the conversation itself before it is built, the <a href="https://janakigattu.github.io/projects/ai-assistant-plain-language-reviewer/">plain language reviewer</a> scores whether the answer can be read, and the <a href="https://janakigattu.github.io/projects/ai-prompt-library-for-arcgis/">prompt library</a> holds the prompts the assistant runs on.
+  </div>
+</main>
+<footer>
+  <h2>Your residents are one language away.</h2>
+  <p>Email Janaki with the use case, the languages, and the score, and she will tell you what the first language looks like. Or book a session and plan it together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Multilingual%20assistant%20readiness">Email Janaki &rarr;</a>
+  &nbsp;&nbsp;<a href="https://janakigattu.github.io/#book">Book a session &rarr;</a>
+</footer>
+</div>
+<script>
+var USE_CASES = {
+  helpdesk: {name: "Public GIS helpdesk", questions: [
+    {name: "Where is my parcel?", risk: "Parcel numbers and APNs do not translate. The words around them do, and the answer must still name the right parcel."},
+    {name: "What zone is my property in?", risk: "Zoning terms have no plain equivalent in some languages. The term needs an approved translation, not a guess."},
+    {name: "How do I pay my permit fee?", risk: "Payment steps must read the same in every language, or the resident pays twice or not at all."},
+    {name: "Is my street in the flood zone?", risk: "A yes or no answer must never flip in translation. This is the question to test first."},
+    {name: "Who do I call about a fallen tree?", risk: "The phone number is the same in every language. The routing words that get the caller to the right team are not."}
+  ]},
+  permit: {name: "Permit status lookup", questions: [
+    {name: "What is the status of my permit?", risk: "Status words like approved, pending, and denied need one approved translation each."},
+    {name: "What is my permit number?", risk: "The number does not translate. The label that says what the number is does."},
+    {name: "What do I still need to submit?", risk: "A list of missing documents must be complete in every language, or the applicant submits the wrong thing."},
+    {name: "When will my permit be ready?", risk: "Dates must follow the user's locale. A date read the wrong way round is a missed inspection."},
+    {name: "Can I talk to a person?", risk: "The handoff must carry the language with it, so the applicant never has to start over in English."}
+  ]},
+  opendata: {name: "Open data questions", questions: [
+    {name: "Where can I download the parcels layer?", risk: "Layer names and field names stay in English. The description of what the layer holds must not."},
+    {name: "What does this field mean?", risk: "Field definitions are the content most often left untranslated, and the content most often misunderstood."},
+    {name: "Is this data current?", risk: "A date must mean the same date in every language, or the download is trusted wrongly."},
+    {name: "Can I use this data commercially?", risk: "Licence terms need a reviewed translation. A machine guess here is a legal risk."},
+    {name: "Who do I ask about an error in the data?", risk: "The contact route must work in the user's language, not just in English."}
+  ]},
+  outage: {name: "Service outage updates", questions: [
+    {name: "Is my street without power?", risk: "An outage answer is time-critical. It must be right in the language the resident asked in."},
+    {name: "When will service be back?", risk: "A restoration time is a promise. The time and the time zone must read the same in every language."},
+    {name: "Where is the nearest shelter?", risk: "An address must parse in the language it is given in, including formats that put the street after the number."},
+    {name: "Is the water safe to drink?", risk: "A safety answer must never be softened by translation. This is the answer a native speaker reviews first."},
+    {name: "How do I report a new outage?", risk: "The report path must accept the address in the resident's language, or the outage never gets reported."}
+  ]},
+  fieldcrew: {name: "Field crew support", questions: [
+    {name: "Which asset am I standing at?", risk: "Asset IDs do not translate, but the crew's question about them does."},
+    {name: "What is the next inspection step?", risk: "Work steps must be identical in every language, or two crews do the job two ways."},
+    {name: "How do I log a defect in Spanish?", risk: "The crew switches language mid-shift. Detection must work per message, not once per session."},
+    {name: "Who do I call if the app fails?", risk: "The escalation path must work in the crew's language, at the moment the app fails."},
+    {name: "What changed in the form this week?", risk: "A change note in English only means half the crew works from the old form."}
+  ]},
+  internal: {name: "Internal IT help", questions: [
+    {name: "How do I reset my password?", risk: "The most asked question is the first one to translate properly, not the last."},
+    {name: "Why is my map not loading?", risk: "Troubleshooting steps must be identical in every language, or the fix works for one team and not the other."},
+    {name: "Who approves my access request?", risk: "A name and a role must survive translation unchanged."},
+    {name: "Is the system down for everyone?", risk: "A status answer must be the same in every language, or staff open duplicate tickets."},
+    {name: "Can I get this in my language?", risk: "If the user has to ask for their language, the language plan has already failed."}
+  ]}
+};
+var DETECTION_POINTS = {none: 0, manual: 5, auto: 10, autoSwitch: 15};
+var KB_POINTS = {english: 0, machine: 8, reviewed: 15, native: 20};
+var FALLBACK_POINTS = {english: 0, apology: 5, handoff: 15};
+var ENTITY_POINTS = {none: 0, transliterated: 7, native: 15};
+var TEST_POINTS = {none: 0, one: 4, native: 10};
+var TONE_POINTS = {none: 0, guide: 5};
+var GLOSSARY_POINTS = {none: 0, draft: 5, approved: 10};
+var KB_STATUS = {
+  english: "English only, no content in this language",
+  machine: "Machine-translated, unreviewed",
+  reviewed: "Translated, human-reviewed",
+  native: "Written natively in this language"
+};
+var CHECKS = [
+  {id: "chkPerMessage", group: "Detection", label: "The language is detected per message, not once per session", fix: "Detect the language per message, not once per session", days: 0.5},
+  {id: "chkSwitch", group: "Detection", label: "The user can switch language in the middle of a conversation", fix: "Let the user switch language in the middle of a conversation, without losing what was already said", days: 0.5},
+  {id: "chkReviewed", group: "Content", label: "Every translation is reviewed by a native speaker before it ships", fix: "Have a native speaker review every translation before it ships", days: 1.0},
+  {id: "chkLocale", group: "Content", label: "Dates, numbers, and units follow the user's locale, not the server's", fix: "Format dates, numbers, and units for the user's locale, not the server's", days: 0.5},
+  {id: "chkChoice", group: "Content", label: "Choice lists and buttons are translated, not just the questions", fix: "Translate the choice lists and buttons, not just the questions", days: 0.5},
+  {id: "chkNames", group: "Data", label: "Place names keep their official spelling in every language", fix: "Keep place names in their official spelling in every language", days: 0.5},
+  {id: "chkAddress", group: "Data", label: "Addresses parse in each language's format, including the ones that put the street after the number", fix: "Make addresses parse in each language's format, including the ones that put the street after the number", days: 1.0},
+  {id: "chkReviewer", group: "People", label: "A person who speaks the language reviews the fallback, not just the happy path", fix: "Have a person who speaks the language review the fallback, not just the happy path", days: 1.0},
+  {id: "chkHandoffLang", group: "People", label: "A handoff carries the language with it, so the user never has to start over in English", fix: "Carry the language into every handoff, so the user never has to start over in English", days: 0.5},
+  {id: "chkOneFirst", group: "People", label: "The rollout starts with one language, not all of them at once", fix: "Roll out one language first, prove it with native speakers, then add the next", days: 0.5}
+];
+var DESIGN_GAPS = [
+  {key: "detection", max: "autoSwitch", label: "Detection that works per message, with a manual switch", fix: "Detect the language per message, and let the user switch language at any time", days: 1.0},
+  {key: "kb", max: "native", label: "A knowledge base written in each language", fix: "Write the knowledge base natively per language, or machine-translate it and have a native speaker review every word", days: 1.5},
+  {key: "fallback", max: "handoff", label: "A fallback that hands off in the user's language", fix: "Answer the fallback in the user's language, then hand off to a person who speaks it", days: 1.0},
+  {key: "entities", max: "native", label: "Place names and addresses that survive translation", fix: "Keep place names in their official spelling, and parse addresses in each language's format", days: 1.0},
+  {key: "testing", max: "native", label: "Testing with native speakers in every language", fix: "Test every language with native speakers, on real questions, before it goes to the public", days: 1.0},
+  {key: "tone", max: "guide", label: "A tone and formality guide per language", fix: "Write a tone and formality guide per language, with a speaker of that language", days: 0.5},
+  {key: "glossary", max: "approved", label: "An approved glossary of terms per language", fix: "Approve the terms per language, and keep one glossary the whole team uses", days: 1.0}
+];
+var PHASES = [
+  {name: "Name the languages and the speakers", share: 0.35, text: "List the languages the service must work in, in order, with a native speaker named for each. Start with one language, not all of them at once."},
+  {name: "Localise the content", share: 0.25, text: "Write the intents, the training phrases, the entity values, and the answers natively per language, or machine-translate and have a native speaker review every word."},
+  {name: "Wire the detection, the fallback, and the handoff", share: 0.25, text: "Detect the language per message, let the user switch mid-conversation, translate the fallback, and carry the language into every handoff."},
+  {name: "Test with native speakers", share: 0.15, text: "Test every language with native speakers on real questions, including the safety answers and the fallback, before the next language is added."}
+];
+var VERDICTS = [
+  {min: 75, name: "Ready to serve", rank: 3},
+  {min: 50, name: "Fix the gaps first", rank: 2},
+  {min: 25, name: "Redesign the language plan", rank: 1},
+  {min: 0, name: "Start with the speakers", rank: 0}
+];
+function verdictFor(score){
+  var i;
+  for (i = 0; i < VERDICTS.length; i++){ if (score >= VERDICTS[i].min) return VERDICTS[i]; }
+  return VERDICTS[VERDICTS.length - 1];
+}
+function parseLanguages(text){
+  var out = [];
+  String(text || "").split(",").forEach(function(p){
+    var t = p.replace(/^\s+|\s+$/g, "");
+    if (t && out.indexOf(t) === -1) out.push(t);
+  });
+  if (!out.length) out = ["English"];
+  return out.slice(0, 10);
+}
+function fmtDays(d){ return (Math.round(d * 10) / 10).toFixed(1); }
+function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function computePlan(s){
+  var langs = parseLanguages(s.languages);
+  var parts = {
+    detection: DETECTION_POINTS[s.detection] || 0,
+    kb: KB_POINTS[s.kb] || 0,
+    fallback: FALLBACK_POINTS[s.fallback] || 0,
+    entities: ENTITY_POINTS[s.entities] || 0,
+    testing: TEST_POINTS[s.testing] || 0,
+    tone: TONE_POINTS[s.tone] || 0,
+    glossary: GLOSSARY_POINTS[s.glossary] || 0,
+    checks: 0
+  };
+  CHECKS.forEach(function(c){ if (s.checks[c.id]) parts.checks += 1; });
+  var score = parts.detection + parts.kb + parts.fallback + parts.entities + parts.testing + parts.tone + parts.glossary + parts.checks;
+  var raw = verdictFor(score);
+  var capA = s.kb === "english" && langs.length > 1;
+  var capB = s.fallback === "english";
+  var appliedA = capA && raw.rank > 1;
+  var appliedB = capB && raw.rank > 2;
+  var rank = raw.rank;
+  if (appliedA) rank = 1;
+  else if (appliedB) rank = 2;
+  var capNotes = [];
+  if (appliedA && appliedB){
+    capNotes.push("Two caps apply: the English-only knowledge base caps this at Redesign the language plan, and the English fallback would cap it at Fix the gaps first. The knowledge base cap binds.");
+  } else if (appliedA){
+    capNotes.push("Capped by the knowledge base: an English-only knowledge base with more than one language needed caps the readiness at Redesign the language plan, however high the rest scores.");
+  } else if (appliedB){
+    capNotes.push("Capped by the fallback: answering in English anyway caps the readiness at Fix the gaps first, however high the rest scores.");
+  }
+  var verdict = VERDICTS.filter(function(v){ return v.rank === rank; })[0];
+  var gaps = [];
+  DESIGN_GAPS.forEach(function(g){
+    if (s[g.key] !== g.max) gaps.push({label: g.label, fix: g.fix, days: g.days});
+  });
+  CHECKS.forEach(function(c){ if (!s.checks[c.id]) gaps.push({label: c.label, fix: c.fix, days: c.days}); });
+  gaps.sort(function(a, b){ return b.days - a.days; });
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = Math.round(effort * 10) / 10;
+  var phases = [];
+  var used = 0;
+  PHASES.forEach(function(ph, i){
+    var d;
+    if (i === PHASES.length - 1){ d = Math.round((effort - used) * 10) / 10; }
+    else { d = Math.round(effort * ph.share * 10) / 10; used += d; }
+    phases.push({name: ph.name, text: ph.text, days: d});
+  });
+  var weeksOne = Math.round((effort / 5) * 10) / 10;
+  var weeksTwo = Math.round((effort / 10) * 10) / 10;
+  return {score: score, parts: parts, langs: langs, rawVerdict: raw.name, verdict: verdict.name, capNotes: capNotes,
+    gaps: gaps, effort: effort, phases: phases, weeksOne: weeksOne, weeksTwo: weeksTwo};
+}
+function renderPlan(p, s){
+  var cls = p.score >= 75 ? "" : (p.score >= 50 ? " amber" : " red");
+  var uc = USE_CASES[s.useCase] || USE_CASES.helpdesk;
+  var h = "";
+  h += '<div class="scorecard"><p>Readiness score</p><div class="big' + cls + '">' + p.score + '<span style="font-size:1.2rem;color:var(--muted)"> / 100</span></div>';
+  h += '<p class="verdict">' + esc(p.verdict) + '</p>';
+  p.capNotes.forEach(function(note){ h += '<p class="capnote">' + esc(note) + '</p>'; });
+  h += '<p>Detection <b>' + p.parts.detection + ' of 15</b> &middot; Knowledge base <b>' + p.parts.kb + ' of 20</b> &middot; Fallback <b>' + p.parts.fallback + ' of 15</b> &middot; Place names and addresses <b>' + p.parts.entities + ' of 15</b> &middot; Testing <b>' + p.parts.testing + ' of 10</b> &middot; Tone <b>' + p.parts.tone + ' of 5</b> &middot; Glossary <b>' + p.parts.glossary + ' of 10</b> &middot; Readiness checks <b>' + p.parts.checks + ' of 10</b></p>';
+  h += '<p>Effort to close the gaps: <b>' + fmtDays(p.effort) + ' person-days</b>, about ' + fmtDays(p.weeksOne) + ' weeks for one person or ' + fmtDays(p.weeksTwo) + ' weeks for a team of two.</p></div>';
+  h += '<div class="panel"><h3>Language coverage: ' + esc(uc.name) + '</h3>';
+  h += '<table><tr><th>Language</th><th>Coverage</th></tr>';
+  h += '<tr><td><b>English</b></td><td>Written natively, the baseline the other languages are measured against</td></tr>';
+  p.langs.forEach(function(l){
+    h += '<tr><td><b>' + esc(l) + '</b></td><td>' + esc(KB_STATUS[s.kb] || KB_STATUS.english) + '</td></tr>';
+  });
+  h += '</table>';
+  if (p.langs.length >= 4){
+    h += '<p style="margin-top:12px"><b>' + (p.langs.length + 1) + ' languages is a programme, not a project.</b> Roll out ' + esc(p.langs[0]) + ' first, prove it with native speakers, then add the next language.</p>';
+  } else if (p.langs.length > 1){
+    h += '<p style="margin-top:12px"><b>Roll out ' + esc(p.langs[0]) + ' first.</b> Prove it with native speakers on real questions, then add the next language.</p>';
+  } else {
+    h += '<p style="margin-top:12px"><b>One language besides English is the right place to start.</b> Prove it with native speakers, then add the next language the community asks for.</p>';
+  }
+  h += '</div>';
+  h += '<div class="panel"><h3>Five questions, and what breaks in translation</h3>';
+  h += '<table><tr><th>Question</th><th>What breaks in translation</th></tr>';
+  uc.questions.forEach(function(q){
+    h += '<tr><td><b>' + esc(q.name) + '</b></td><td>' + esc(q.risk) + '</td></tr>';
+  });
+  h += '</table></div>';
+  if (p.gaps.length){
+    h += '<div class="panel"><h3>Gaps to close, heaviest first</h3><ol>';
+    p.gaps.forEach(function(g){ h += '<li><b>' + esc(g.label) + '.</b> ' + esc(g.fix) + ' (' + fmtDays(g.days) + ' person-days)</li>'; });
+    h += '</ol></div>';
+  } else {
+    h += '<div class="panel"><h3>Gaps to close</h3><p>None. Every language has its detection, its content, its fallback, and its testing. Ship the first language, watch real questions come in, and add the next one.</p></div>';
+  }
+  h += '<div class="panel"><h3>The plan, in four phases</h3><ol>';
+  p.phases.forEach(function(ph){ h += '<li><b>' + ph.name + ' (' + fmtDays(ph.days) + ' person-days).</b> ' + ph.text + '</li>'; });
+  h += '</ol></div>';
+  h += '<div class="panel"><h3>Checklist: print this and work down it</h3><ol>';
+  h += '<li>Name the languages the community actually uses, in order, and start with one.</li>';
+  h += '<li>Detect the language per message, and let the user switch mid-conversation.</li>';
+  h += '<li>Write the content natively per language, or machine-translate and have a native speaker review it.</li>';
+  h += '<li>Keep place names in their official spelling, and parse addresses in each language\'s format.</li>';
+  h += '<li>Translate the fallback and the handoff, not just the happy path.</li>';
+  h += '<li>Format dates, numbers, and units for the user\'s locale.</li>';
+  h += '<li>Translate the choice lists and buttons, not just the questions.</li>';
+  h += '<li>Approve the terms per language, and keep one glossary the whole team uses.</li>';
+  h += '<li>Hand the language to the person on handoff, so the user never starts over in English.</li>';
+  h += '<li>Test with native speakers in every language, on real questions, before launch.</li>';
+  h += '</ol></div>';
+  return h;
+}
+function readState(){
+  var s = {useCase: document.getElementById("useCase").value,
+    languages: document.getElementById("languages").value,
+    detection: document.getElementById("detection").value,
+    kb: document.getElementById("kb").value,
+    fallback: document.getElementById("fallback").value,
+    entities: document.getElementById("entities").value,
+    testing: document.getElementById("testing").value,
+    tone: document.getElementById("tone").value,
+    glossary: document.getElementById("glossary").value,
+    checks: {}};
+  CHECKS.forEach(function(c){ s.checks[c.id] = document.getElementById(c.id).checked; });
+  return s;
+}
+function applyState(s){
+  document.getElementById("useCase").value = s.useCase;
+  document.getElementById("languages").value = s.languages;
+  document.getElementById("detection").value = s.detection;
+  document.getElementById("kb").value = s.kb;
+  document.getElementById("fallback").value = s.fallback;
+  document.getElementById("entities").value = s.entities;
+  document.getElementById("testing").value = s.testing;
+  document.getElementById("tone").value = s.tone;
+  document.getElementById("glossary").value = s.glossary;
+  CHECKS.forEach(function(c){ document.getElementById(c.id).checked = !!s.checks[c.id]; });
+}
+var PRESETS = {
+  ready: {useCase: "helpdesk", languages: "Spanish, Vietnamese", detection: "autoSwitch", kb: "native", fallback: "handoff", entities: "native", testing: "native", tone: "guide", glossary: "approved",
+    checks: {chkPerMessage: true, chkSwitch: true, chkReviewed: true, chkLocale: true, chkChoice: true, chkNames: true, chkAddress: true, chkReviewer: true, chkHandoffLang: true, chkOneFirst: true}},
+  department: {useCase: "permit", languages: "Spanish, Mandarin", detection: "auto", kb: "reviewed", fallback: "handoff", entities: "transliterated", testing: "one", tone: "guide", glossary: "draft",
+    checks: {chkPerMessage: true, chkSwitch: true, chkReviewed: false, chkLocale: true, chkChoice: true, chkNames: true, chkAddress: false, chkReviewer: false, chkHandoffLang: false, chkOneFirst: true}},
+  scratch: {useCase: "opendata", languages: "Spanish, Vietnamese, Tagalog", detection: "none", kb: "english", fallback: "english", entities: "none", testing: "none", tone: "none", glossary: "none",
+    checks: {chkPerMessage: false, chkSwitch: false, chkReviewed: false, chkLocale: false, chkChoice: false, chkNames: true, chkAddress: false, chkReviewer: false, chkHandoffLang: false, chkOneFirst: false}}
+};
+var CLEAR_STATE = {useCase: "helpdesk", languages: "Spanish, Vietnamese", detection: "none", kb: "english", fallback: "english", entities: "none", testing: "none", tone: "none", glossary: "none",
+  checks: {chkPerMessage: false, chkSwitch: false, chkReviewed: false, chkLocale: false, chkChoice: false, chkNames: false, chkAddress: false, chkReviewer: false, chkHandoffLang: false, chkOneFirst: false}};
+function buildPlan(){
+  var s = readState();
+  var p = computePlan(s);
+  var box = document.getElementById("results");
+  box.innerHTML = renderPlan(p, s);
+  box.style.display = "block";
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+if (typeof document !== "undefined" && document.getElementById){
+  document.getElementById("buildBtn").addEventListener("click", buildPlan);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearAll").addEventListener("click", function(){
+    applyState(CLEAR_STATE);
+    document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").style.display = "none";
+  });
+  document.querySelectorAll(".preset[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(PRESETS[btn.getAttribute("data-preset")]);
+      buildPlan();
+    });
+  });
+}
+if (typeof module !== "undefined" && module.exports){ module.exports = {computePlan: computePlan, renderPlan: renderPlan, verdictFor: verdictFor, parseLanguages: parseLanguages, readState: readState, applyState: applyState, PRESETS: PRESETS, CLEAR_STATE: CLEAR_STATE, USE_CASES: USE_CASES}; }
+</script>
+</body>
+</html>
