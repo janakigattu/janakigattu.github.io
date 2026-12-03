@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Knowledge Base Gap Finder: find the questions no document answers, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Knowledge Base Gap Finder by Janaki Gattu. Enter the questions your users actually ask and the documents your assistant answers from, and get a coverage score, the uncovered questions ranked by volume, and the write list that closes them. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field textarea{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field textarea{resize:vertical;min-height:56px}
+  .qrow{display:flex;gap:10px}
+  .qrow input[type=text]{flex:1}
+  .qrow input[type=number]{width:120px;flex:none}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Live &middot; Try It Now</p>
+  <h1>AI Assistant Knowledge Base Gap Finder</h1>
+  <p class="lede">An assistant can only answer from the documents it is given, and the questions your users actually ask are the ones that show what is missing. Most teams write the documents they think users need and never check them against the questions that arrive every week. List the real questions, list the real documents, and get the coverage, the uncovered questions ranked by how often they are asked, and the write list that closes them.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers. The matching is keyword matching on the words you type: it finds the document that shares the most words with the question, it does not understand meaning, and a covered question still needs a human to read the document before the assistant ships.</p>
+</header>
+<main>
+  <h2>Your assistant, in one name</h2>
+  <p class="secnote">Three sample sets to start from, or fill in your own questions and documents.</p>
+  <div class="presets">
+    <button class="preset" data-preset="wellCovered">GIS helpdesk, well covered</button>
+    <button class="preset" data-preset="permitDesk">Permit desk, half covered</button>
+    <button class="preset" data-preset="scratch">New assistant, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+  <div class="grid">
+    <div class="field">
+      <label for="assistant">Assistant name <small>What the assistant is called by the people who use it.</small></label>
+      <input type="text" id="assistant" value="GIS Helpdesk">
+    </div>
+  </div>
+
+  <h2>The questions users actually ask</h2>
+  <p class="secnote">Write the questions in the users own words, and how many times each one comes up in a week. The volume decides what gets written first.</p>
+  <div class="grid">
+    <div class="field"><label>Question 1 <small>Times asked per week, on the right.</small></label><div class="qrow"><input type="text" id="q1" value="Can we publish parcel data on the open data portal?"><input type="number" id="n1" value="40" min="0"></div></div>
+    <div class="field"><label>Question 2 <small>Times asked per week, on the right.</small></label><div class="qrow"><input type="text" id="q2" value="How do we upgrade ArcGIS Enterprise to 11.5?"><input type="number" id="n2" value="25" min="0"></div></div>
+    <div class="field"><label>Question 3 <small>Times asked per week, on the right.</small></label><div class="qrow"><input type="text" id="q3" value="What is the response time in the support contract?"><input type="number" id="n3" value="15" min="0"></div></div>
+    <div class="field"><label>Question 4 <small>Times asked per week, on the right.</small></label><div class="qrow"><input type="text" id="q4" value="Does the policy allow sharing address data?"><input type="number" id="n4" value="10" min="0"></div></div>
+    <div class="field"><label>Question 5 <small>Times asked per week, on the right.</small></label><div class="qrow"><input type="text" id="q5" value="How do we restore from a WebGISDR backup?"><input type="number" id="n5" value="8" min="0"></div></div>
+    <div class="field"><label>Question 6 <small>Times asked per week, on the right.</small></label><div class="qrow"><input type="text" id="q6" value="What does the monthly support report include?"><input type="number" id="n6" value="5" min="0"></div></div>
+  </div>
+
+  <h2>The documents the assistant answers from</h2>
+  <p class="secnote">One document per box: its title, and the key words it covers, separated by commas. The sample documents are the same three the document-grounded assistant demo answers from, so the two tools agree.</p>
+  <div class="grid">
+    <div class="field"><label for="d1t">Document 1 <small>Title, then the key words it covers.</small></label><input type="text" id="d1t" value="City of Riverton GIS Data Sharing Policy"><textarea id="d1k">parcel, data, sharing, publish, open, portal, license, attribution, privacy, personal, restricted, address, download, api, metadata, policy</textarea></div>
+    <div class="field"><label for="d2t">Document 2 <small>Title, then the key words it covers.</small></label><input type="text" id="d2t" value="ArcGIS Enterprise 11.5 Upgrade Checklist"><textarea id="d2k">upgrade, arcgis, enterprise, 11.5, portal, server, data, store, webgisdr, backup, restore, version, 12.0, scene, layer, cache, web, appbuilder, migration, direct</textarea></div>
+    <div class="field"><label for="d3t">Document 3 <small>Title, then the key words it covers.</small></label><input type="text" id="d3t" value="Enterprise GIS Support Services Sample RFP Scope"><textarea id="d3k">support, services, scope, contract, response, time, sla, hours, maintenance, helpdesk, ticket, vendor, deliverable, monthly, report</textarea></div>
+  </div>
+
+  <h2>Three habits that keep the knowledge base honest</h2>
+  <p class="secnote">The score is worth 30 points here, and the habits are what keep a covered knowledge base covered.</p>
+  <div class="grid">
+    <div class="field checks">
+      <label><input type="checkbox" id="chkReal" checked> The questions come from real user logs, not from what we think users ask</label>
+      <label><input type="checkbox" id="chkOwner" checked> Every document has a named owner who keeps it true</label>
+      <label><input type="checkbox" id="chkReviewed" checked> Every document was reviewed in the last six months</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn">Find the gaps</button>
+    <button class="ghost" id="printBtn">Print</button>
+  </div>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How it works</h3>
+    <ol>
+      <li><b>List the real questions.</b> Take them from the helpdesk log, the inbox, or the calls, in the users own words, with how often each one comes up.</li>
+      <li><b>List the real documents.</b> Title and key words for each document the assistant is allowed to answer from. A document with no key words matches nothing.</li>
+      <li><b>Read the coverage.</b> Each question is matched to the document that shares the most words with it. Half the words or more is Covered, a quarter or more is Partial, less is Uncovered.</li>
+      <li><b>Write in volume order.</b> The write list groups uncovered questions that share a word into one document, and ranks the list by how many times a week the questions come up.</li>
+    </ol>
+  </div>
+  <div class="sources">
+    <p>Sources: Janaki Gattu, Harness Engineering, LinkedIn, 24 Nov 2026, an assistant must answer from the documents it is given and say so when they do not cover the question. The sample documents are the three the <a href="../document-grounded-ai-assistant-demo/index.html">Document-Grounded AI Assistant Demo</a> answers from. Prior and next steps on this site: the <a href="../document-readiness-checker-for-ai-assistants/index.html">Document Readiness Checker</a> asks whether the documents are fit, the <a href="../ai-assistant-knowledge-base-freshness-checker/index.html">Knowledge Base Freshness Checker</a> says whether they are still true, and the <a href="../ai-answer-groundedness-checker/index.html">Groundedness Checker</a> tests one answer line by line.</p>
+  </div>
+</main>
+<footer>
+  <h2>Start with the questions your users already ask</h2>
+  <p>Email Janaki with the assistant name, the coverage score, and the uncovered question asked most often, and she will help you close the gaps in the order that matters.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Knowledge%20base%20gap%20finder">Email Janaki with my gaps &rarr;</a>
+  <p style="margin-top:14px">Or <a href="https://janakigattu.github.io/#book">book a session</a> and bring the question list.</p>
+</footer>
+</div>
+<script>
+var STOPWORDS = {a:1,an:1,the:1,is:1,are:1,was:1,were:1,what:1,how:1,do:1,does:1,did:1,can:1,could:1,should:1,would:1,will:1,i:1,my:1,we:1,you:1,your:1,to:1,of:1,in:1,on:1,for:1,and:1,or:1,with:1,it:1,this:1,that:1,where:1,when:1,who:1,please:1,me:1,our:1,us:1,by:1,at:1,from:1,be:1,have:1,has:1,had:1,if:1,as:1,per:1,each:1,any:1,all:1,no:1,not:1,get:1,about:1,into:1,over:1,under:1,after:1,before:1,between:1,through:1,during:1,more:1,most:1,other:1,some:1,such:1,than:1,then:1,too:1,very:1,just:1,also:1,only:1,own:1,same:1,so:1,up:1,out:1,down:1,off:1,again:1,further:1,once:1,here:1,there:1,why:1,am:1,s:1,t:1,d:1,ll:1,m:1,o:1,re:1,ve:1,y:1,ain:1,aren:1,couldn:1,didn:1,doesn:1,hadn:1,hasn:1,haven:1,isn:1,ma:1,mightn:1,mustn:1,needn:1,shan:1,shouldn:1,wasn:1,weren:1,won:1,wouldn:1};
+var DOC1K = "parcel, data, sharing, publish, open, portal, license, attribution, privacy, personal, restricted, address, download, api, metadata, policy";
+var DOC2K = "upgrade, arcgis, enterprise, 11.5, portal, server, data, store, webgisdr, backup, restore, version, 12.0, scene, layer, cache, web, appbuilder, migration, direct";
+var DOC3K = "support, services, scope, contract, response, time, sla, hours, maintenance, helpdesk, ticket, vendor, deliverable, monthly, report";
+var PRESETS = {
+  wellCovered: {assistant: "GIS Helpdesk",
+    q1: "Can we publish parcel data on the open data portal?", n1: 40,
+    q2: "How do we upgrade ArcGIS Enterprise to 11.5?", n2: 25,
+    q3: "What is the response time in the support contract?", n3: 15,
+    q4: "Does the policy allow sharing address data?", n4: 10,
+    q5: "How do we restore from a WebGISDR backup?", n5: 8,
+    q6: "What does the monthly support report include?", n6: 5,
+    d1t: "City of Riverton GIS Data Sharing Policy", d1k: DOC1K,
+    d2t: "ArcGIS Enterprise 11.5 Upgrade Checklist", d2k: DOC2K,
+    d3t: "Enterprise GIS Support Services Sample RFP Scope", d3k: DOC3K,
+    checks: {chkReal: true, chkOwner: true, chkReviewed: true}},
+  permitDesk: {assistant: "Permit Desk Assistant",
+    q1: "How much is a permit application fee?", n1: 30,
+    q2: "Can we publish parcel data on the open data portal?", n2: 20,
+    q3: "What is the status of my permit application?", n3: 25,
+    q4: "How do we upgrade ArcGIS Enterprise to 11.5?", n4: 15,
+    q5: "How long does a permit take to approve?", n5: 10,
+    q6: "What is the response time in the support contract?", n6: 8,
+    d1t: "City of Riverton GIS Data Sharing Policy", d1k: DOC1K,
+    d2t: "ArcGIS Enterprise 11.5 Upgrade Checklist", d2k: DOC2K,
+    d3t: "Enterprise GIS Support Services Sample RFP Scope", d3k: DOC3K,
+    checks: {chkReal: true, chkOwner: true, chkReviewed: false}},
+  scratch: {assistant: "New Assistant",
+    q1: "How do I reset my Portal password?", n1: 20,
+    q2: "Why is my map slow to load?", n2: 15,
+    q3: "Can I download the zoning layer?", n3: 12,
+    q4: "How do I share a web map with the public?", n4: 10,
+    q5: "", n5: 0, q6: "", n6: 0,
+    d1t: "", d1k: "", d2t: "", d2k: "", d3t: "", d3k: "",
+    checks: {chkReal: false, chkOwner: false, chkReviewed: false}}
+};
+var CLEARSTATE = {assistant: "GIS Helpdesk",
+  q1: "", n1: 0, q2: "", n2: 0, q3: "", n3: 0, q4: "", n4: 0, q5: "", n5: 0, q6: "", n6: 0,
+  d1t: "", d1k: "", d2t: "", d2k: "", d3t: "", d3k: "",
+  checks: {chkReal: false, chkOwner: false, chkReviewed: false}};
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function round1(x){ return Math.round(x * 10) / 10; }
+function tokenize(text){
+  return String(text == null ? "" : text).toLowerCase().replace(/[^a-z0-9.\s]/g, " ").split(/\s+/).map(function(t){ return t.replace(/^\.+|\.+$/g, ""); }).filter(function(t){ return t.length > 0; });
+}
+function contentWords(text){
+  var seen = {};
+  var out = [];
+  tokenize(text).forEach(function(t){
+    if(!STOPWORDS[t] && !seen[t]){ seen[t] = 1; out.push(t); }
+  });
+  return out;
+}
+function matchWord(q, d){
+  if(q === d) return true;
+  if(q.length >= 4 && d.length >= 4 && (q.indexOf(d) === 0 || d.indexOf(q) === 0)) return true;
+  return false;
+}
+function matchQuestion(words, docs){
+  var best = {ratio: 0, level: "Uncovered", doc: null, matched: []};
+  if(words.length === 0) return best;
+  docs.forEach(function(doc){
+    var matched = words.filter(function(w){ return doc.words.some(function(dw){ return matchWord(w, dw); }); });
+    var ratio = matched.length / words.length;
+    if(ratio > best.ratio){ best = {ratio: ratio, level: levelFor(ratio), doc: doc, matched: matched}; }
+  });
+  return best;
+}
+function levelFor(ratio){
+  if(ratio >= 0.5) return "Covered";
+  if(ratio >= 0.25) return "Partial";
+  return "Uncovered";
+}
+function verdictFor(score){
+  if(score >= 75) return {band: 0, name: "Covered, keep it fresh", blurb: "The questions your users ask most often have a document behind them. Keep the review habit, and re-run this check every time a new document lands."};
+  if(score >= 50) return {band: 1, name: "Write the missing documents first", blurb: "Half the questions have an answer and half do not. Write the missing documents in volume order before you ship anything new."};
+  if(score >= 25) return {band: 2, name: "Most questions have no answer", blurb: "The assistant will be guessing at most of what users ask. Do not ship it until the top questions have a document behind them."};
+  return {band: 3, name: "Start with the questions", blurb: "There is nothing here for the assistant to answer from. Start by listing the questions, then write the documents, then switch the assistant on."};
+}
+function computePlan(s){
+  var questions = [];
+  ["q1", "q2", "q3", "q4", "q5", "q6"].forEach(function(k, i){
+    var text = (s[k] || "").trim();
+    if(text){
+      var times = parseInt(s["n" + (i + 1)], 10);
+      if(isNaN(times) || times < 0) times = 0;
+      questions.push({q: text, times: times, words: contentWords(text)});
+    }
+  });
+  var docs = [];
+  [["d1t", "d1k"], ["d2t", "d2k"], ["d3t", "d3k"]].forEach(function(pair){
+    var title = (s[pair[0]] || "").trim();
+    var keys = (s[pair[1]] || "").trim();
+    if(title && keys){ docs.push({title: title, words: contentWords(keys)}); }
+  });
+  var perQuestion = questions.map(function(item){
+    var m = matchQuestion(item.words, docs);
+    return {q: item.q, times: item.times, words: item.words, level: m.level, ratio: m.ratio, doc: m.doc ? m.doc.title : null, matched: m.matched};
+  });
+  var totalTimes = perQuestion.reduce(function(a, x){ return a + x.times; }, 0);
+  var earned = 0, weight = 0;
+  perQuestion.forEach(function(x){
+    var w = totalTimes > 0 ? x.times : 1;
+    var pts = x.level === "Covered" ? 1 : (x.level === "Partial" ? 0.5 : 0);
+    earned += w * pts;
+    weight += w;
+  });
+  var coverageScore = weight > 0 ? Math.round(70 * earned / weight) : 0;
+  var checkScore = (s.checks.chkReal ? 10 : 0) + (s.checks.chkOwner ? 10 : 0) + (s.checks.chkReviewed ? 10 : 0);
+  var score = coverageScore + checkScore;
+  var verdict = verdictFor(score);
+  var capNotes = [];
+  var band = verdict.band;
+  var topQ = null;
+  perQuestion.forEach(function(x){ if(!topQ || x.times > topQ.times) topQ = x; });
+  if(topQ && topQ.level === "Uncovered" && band < 1){
+    band = 1;
+    capNotes.push("The question asked most often has no document behind it, so the verdict cannot rise above Write the missing documents first.");
+  }
+  if(docs.length === 0 && band < 3){
+    band = 3;
+    capNotes.push("No document is listed for the assistant to answer from, so the verdict cannot rise above Start with the questions.");
+  }
+  if(band !== verdict.band){
+    verdict = {band: band, name: verdictFor([75, 50, 25, 0][band]).name, blurb: verdictFor([75, 50, 25, 0][band]).blurb};
+  }
+  var coveredCount = perQuestion.filter(function(x){ return x.level === "Covered"; }).length;
+  var partialCount = perQuestion.filter(function(x){ return x.level === "Partial"; }).length;
+  var uncoveredCount = perQuestion.filter(function(x){ return x.level === "Uncovered"; }).length;
+  var gaps = [];
+  perQuestion.forEach(function(x){
+    if(x.level === "Uncovered"){
+      gaps.push({title: "Write a document that answers: \"" + x.q + "\"", fix: "Write one short document that answers this question in plain words, with the source named, and add it to the knowledge base.", days: 1.5, vol: x.times});
+    } else if(x.level === "Partial"){
+      gaps.push({title: "Expand " + x.doc + " to cover: \"" + x.q + "\"", fix: "Add the missing facts to " + x.doc + " so the assistant can answer this question from it.", days: 0.5, vol: x.times});
+    }
+  });
+  if(!s.checks.chkReal) gaps.push({title: "Collect the real questions", fix: "Take the next fifty questions from the helpdesk log, the inbox, or the calls, in the users own words, and replace the guessed ones.", days: 0.5, vol: 0});
+  if(!s.checks.chkOwner) gaps.push({title: "Name an owner for every document", fix: "One named person per document, who keeps it true and answers when it goes stale.", days: 0.5, vol: 0});
+  if(!s.checks.chkReviewed) gaps.push({title: "Review every document in the last six months", fix: "Read each document against the service as it runs today, and rewrite what no longer matches.", days: 0.5, vol: 0});
+  gaps.sort(function(a, b){ return (b.days - a.days) || (b.vol - a.vol); });
+  var totalDays = round1(gaps.reduce(function(a, g){ return a + g.days; }, 0));
+  var writeList = buildWriteList(perQuestion);
+  var phases = phaseSplit(totalDays);
+  return {score: score, coverageScore: coverageScore, checkScore: checkScore, verdict: verdict, capNotes: capNotes,
+    coveredCount: coveredCount, partialCount: partialCount, uncoveredCount: uncoveredCount, questionCount: perQuestion.length,
+    totalTimes: totalTimes, perQuestion: perQuestion, gaps: gaps, totalDays: totalDays, writeList: writeList, phases: phases};
+}
+function buildWriteList(perQuestion){
+  var unc = perQuestion.filter(function(x){ return x.level === "Uncovered"; });
+  if(unc.length === 0) return [];
+  var counts = {};
+  unc.forEach(function(x){ x.words.forEach(function(w){ counts[w] = (counts[w] || 0) + 1; }); });
+  var bestWord = null, bestCount = 0;
+  unc.forEach(function(x){ x.words.forEach(function(w){ if(counts[w] > bestCount){ bestCount = counts[w]; bestWord = w; } }); });
+  var list = [];
+  var rest = unc;
+  if(bestCount >= 2){
+    var group = unc.filter(function(x){ return x.words.indexOf(bestWord) !== -1; });
+    var vol = group.reduce(function(a, x){ return a + x.times; }, 0);
+    list.push({title: "A document on " + pluralWord(bestWord), questions: group, vol: vol, days: round1(1.5 * group.length)});
+    rest = unc.filter(function(x){ return x.words.indexOf(bestWord) === -1; });
+  }
+  rest.forEach(function(x){
+    list.push({title: "A document that answers: \"" + x.q + "\"", questions: [x], vol: x.times, days: 1.5});
+  });
+  return list;
+}
+function pluralWord(w){
+  if(w.slice(-1) === "s") return w;
+  if(w.slice(-1) === "y") return w.slice(0, -1) + "ies";
+  return w + "s";
+}
+function phaseSplit(total){
+  var shares = [0.35, 0.25, 0.25, 0.15];
+  var names = ["List the questions and match them", "Write the missing documents", "Expand the partial documents", "Set the review habit"];
+  var days = shares.map(function(sh){ return round1(total * sh); });
+  var sum = round1(days.reduce(function(a, d){ return a + d; }, 0));
+  if(sum !== total && days.length){
+    var idx = 0;
+    days.forEach(function(d, i){ if(d > days[idx]) idx = i; });
+    days[idx] = round1(days[idx] + (total - sum));
+  }
+  return names.map(function(n, i){ return {name: n, days: days[i]}; });
+}
+function levelPill(level){
+  if(level === "Covered") return "<span class=\"pill ok\">Covered</span>";
+  if(level === "Partial") return "<span class=\"pill warn\">Partial</span>";
+  return "<span class=\"pill bad\">Uncovered</span>";
+}
+function renderPlan(p, s){
+  var scoreClass = p.score >= 75 ? "" : (p.score >= 50 ? "amber" : "red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + scoreClass + "\">" + p.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(p.verdict.name) + "</div>";
+  html += "<p>" + esc(p.verdict.blurb) + "</p>";
+  html += "<p>Coverage is worth <b>" + p.coverageScore + " of 70</b> and the three habits are worth <b>" + p.checkScore + " of 30</b>. ";
+  html += "Of " + p.questionCount + " question" + (p.questionCount === 1 ? "" : "s") + ", <b>" + p.coveredCount + " covered</b>, <b>" + p.partialCount + " partial</b>, and <b>" + p.uncoveredCount + " uncovered</b>, ";
+  html += "asked <b>" + p.totalTimes + " times a week</b> in total.</p>";
+  p.capNotes.forEach(function(n){ html += "<p class=\"capnote\">" + esc(n) + "</p>"; });
+  html += "</div>";
+  if(p.perQuestion.length){
+    html += "<div class=\"panel\"><h3>Every question, matched to its document</h3><table><tr><th>Question</th><th>Times a week</th><th>Coverage</th><th>Best document</th><th>Words matched</th></tr>";
+    p.perQuestion.forEach(function(x){
+      html += "<tr><td>" + esc(x.q) + "</td><td>" + x.times + "</td><td>" + levelPill(x.level) + "</td><td>" + (x.doc ? esc(x.doc) : "No document") + "</td><td>" + (x.matched.length ? esc(x.matched.join(", ")) : "None") + "</td></tr>";
+    });
+    html += "</table><p>Matching is keyword matching on the words you typed. A covered question still needs a human to read the document before the assistant ships.</p></div>";
+  }
+  if(p.writeList.length){
+    html += "<div class=\"panel\"><h3>The write list, in volume order</h3><ol>";
+    p.writeList.forEach(function(w){
+      html += "<li><b>" + esc(w.title) + "</b> (" + w.vol + " times a week, " + w.days + " person-days): covers " + w.questions.map(function(x){ return "\"" + esc(x.q) + "\""; }).join("; ") + ".</li>";
+    });
+    html += "</ol><p>Questions that share a word go into one document. The rest get their own.</p></div>";
+  }
+  if(p.gaps.length){
+    html += "<div class=\"panel\"><h3>The gaps to close, heaviest first</h3><ol>";
+    p.gaps.forEach(function(g){
+      html += "<li><b>" + esc(g.title) + "</b> (" + g.days + " person-days): " + esc(g.fix) + "</li>";
+    });
+    html += "</ol><p>Total effort: <b>" + p.totalDays + " person-days</b>.</p></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>The gaps to close</h3><p>No gaps. Every question has a document behind it and the three habits are in place. Re-run this check when a new question starts coming up.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan, in four phases</h3><ol>";
+  p.phases.forEach(function(ph){ html += "<li><b>" + esc(ph.name) + "</b>: " + ph.days + " person-days.</li>"; });
+  html += "</ol><p>Weeks for one person: <b>" + round1(p.totalDays / 5) + "</b>. Weeks for a team of two: <b>" + round1(p.totalDays / 10) + "</b>.</p></div>";
+  html += "<div class=\"panel\"><h3>Checklist: keep the knowledge base covered</h3><ol>";
+  ["List the questions users actually ask, in their words.", "Count how often each question comes up.", "Match every question to the document that should answer it.", "Write a document for the uncovered question asked most often.", "Expand the documents that only partly answer a question.", "Name an owner for every document in the knowledge base.", "Review every document at least once every six months.", "Remove or rewrite documents that no longer match the service.", "Re-run this check after every new document is added.", "Ask the assistant the uncovered questions again and check the answers."].forEach(function(c){ html += "<li>" + esc(c) + "</li>"; });
+  html += "</ol></div>";
+  return html;
+}
+function readState(){
+  function val(id){ var el = document.getElementById(id); return el ? el.value : ""; }
+  function chk(id){ var el = document.getElementById(id); return el ? !!el.checked : false; }
+  return {assistant: val("assistant"),
+    q1: val("q1"), n1: val("n1"), q2: val("q2"), n2: val("n2"), q3: val("q3"), n3: val("n3"),
+    q4: val("q4"), n4: val("n4"), q5: val("q5"), n5: val("n5"), q6: val("q6"), n6: val("n6"),
+    d1t: val("d1t"), d1k: val("d1k"), d2t: val("d2t"), d2k: val("d2k"), d3t: val("d3t"), d3k: val("d3k"),
+    checks: {chkReal: chk("chkReal"), chkOwner: chk("chkOwner"), chkReviewed: chk("chkReviewed")}};
+}
+function applyState(st){
+  function setVal(id, v){ var el = document.getElementById(id); if(el) el.value = v; }
+  function setChk(id, v){ var el = document.getElementById(id); if(el) el.checked = !!v; }
+  setVal("assistant", st.assistant);
+  ["q1", "q2", "q3", "q4", "q5", "q6"].forEach(function(k, i){ setVal(k, st[k]); setVal("n" + (i + 1), st["n" + (i + 1)]); });
+  setVal("d1t", st.d1t); setVal("d1k", st.d1k); setVal("d2t", st.d2t); setVal("d2k", st.d2k); setVal("d3t", st.d3t); setVal("d3k", st.d3k);
+  setChk("chkReal", st.checks.chkReal); setChk("chkOwner", st.checks.chkOwner); setChk("chkReviewed", st.checks.chkReviewed);
+}
+function buildPlan(){
+  var s = readState();
+  var p = computePlan(s);
+  var box = document.getElementById("results");
+  box.innerHTML = renderPlan(p, s);
+  box.style.display = "block";
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+if (typeof document !== "undefined" && document.getElementById){
+  document.getElementById("buildBtn").addEventListener("click", buildPlan);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearAll").addEventListener("click", function(){
+    applyState(CLEARSTATE);
+    document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").style.display = "none";
+  });
+  document.querySelectorAll(".preset[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(PRESETS[btn.getAttribute("data-preset")]);
+      buildPlan();
+    });
+  });
+}
+if (typeof module !== "undefined" && module.exports){ module.exports = {computePlan: computePlan, renderPlan: renderPlan, verdictFor: verdictFor, contentWords: contentWords, matchQuestion: matchQuestion, readState: readState, applyState: applyState, PRESETS: PRESETS, CLEARSTATE: CLEARSTATE}; }
+</script>
+</body>
+</html>
