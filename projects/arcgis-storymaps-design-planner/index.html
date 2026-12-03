@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS StoryMaps Design Planner: design the story around the question, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS StoryMaps Design Planner by Janaki Gattu. Pick a story purpose and get a design score, the chapter outline, the gaps, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">ArcGIS StoryMaps &middot; Design Planner</p>
+  <h1>ArcGIS StoryMaps Design Planner</h1>
+  <p class="lede"><b>Nobody finishes a story because it has maps.</b> They finish it because the first paragraph promised them an answer. Pick the story purpose, say how it is designed today, and get the score, the chapter outline, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and day rates are planning rules from practice, not Esri numbers. The block names, map types, and accessibility rules come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a story a team actually needs. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="project">Capital project showcase, designed</button>
+    <button class="preset" type="button" data-preset="engage">Public engagement, half built</button>
+    <button class="preset" type="button" data-preset="emergency">Wildfire recovery story, from scratch</button>
+  </div>
+
+  <h2>1. The story purpose</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="purpose">What is this story for?
+        <small>The purpose decides the chapters. A project showcase and a public engagement story use different blocks, even from the same data.</small>
+      </label>
+      <select id="purpose">
+        <option value="project">Capital project showcase: a finished project, from first survey to opening day</option>
+        <option value="engage">Public engagement: a plan the public is asked to comment on</option>
+        <option value="emergency">Emergency and recovery: a wildfire, and what happens after it</option>
+        <option value="env">Environmental monitoring: what the sensors show, in plain words</option>
+        <option value="heritage">Heritage place tour: a historic site, stop by stop</option>
+        <option value="internal">Internal briefing: the year in numbers for staff and leadership</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. How the story is designed today</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="story">The story question
+        <small>What is the one question the reader gets answered by the end?</small>
+      </label>
+      <select id="story">
+        <option value="named">Written down: one question the story must answer</option>
+        <option value="rough">Rough: a topic, but no single question</option>
+        <option value="none">No question yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="maps">Maps
+        <small>A web map carries the data. An express map, made in the builder, carries a simple locator or sketch.</small>
+      </label>
+      <select id="maps">
+        <option value="ready">Web maps ready, shared to the story audience</option>
+        <option value="express">Express maps only, made in the builder</option>
+        <option value="none">No maps yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="media">Photos and video
+        <small>Every photo needs a source and permission to publish.</small>
+      </label>
+      <select id="media">
+        <option value="ready">Ready, with sources and permission</option>
+        <option value="some">Some ready, some still to find</option>
+        <option value="none">None gathered yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="structure">Structure
+        <small>Sidecar for scrolled maps, map tour for places, timeline for change over time, swipe for before and after.</small>
+      </label>
+      <select id="structure">
+        <option value="planned">Planned: every chapter has its block</option>
+        <option value="some">Some chapters planned</option>
+        <option value="none">No structure yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="audience">Audience
+        <small>Stories are built for one reader first. Who reads this one to the end?</small>
+      </label>
+      <select id="audience">
+        <option value="one">One named audience</option>
+        <option value="several">Several audiences, no primary one</option>
+        <option value="undefined">Not defined yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="accessibility">Accessibility
+        <small>Every image needs alt text, every video a transcript, and text must meet the 4.5 to 1 contrast ratio.</small>
+      </label>
+      <select id="accessibility">
+        <option value="planned">Planned: alt text, transcripts, and contrast checked</option>
+        <option value="partial">Partly planned</option>
+        <option value="none">Not planned yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sharing">Sharing
+        <small>A story is an item in Portal or ArcGIS Online, shared to a group, the organisation, or the public.</small>
+      </label>
+      <select id="sharing">
+        <option value="set">Set: group, title, summary, and thumbnail</option>
+        <option value="partial">Partly set</option>
+        <option value="none">Not set yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="language">Language
+        <small>The story language is set in the builder. If the audience reads another language, plan the translation before building.</small>
+      </label>
+      <select id="language">
+        <option value="set">Set, and translations planned where needed</option>
+        <option value="notneeded">Not needed, the audience reads English</option>
+        <option value="needed">Needed, but not planned yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="field checks">
+    <b>Story</b>
+    <label><input type="checkbox" id="chk-story-question"> One question is written down that the story must answer</label>
+    <label><input type="checkbox" id="chk-story-arc"> The story has a beginning, a middle, and an end, sketched on one page</label>
+    <label><input type="checkbox" id="chk-story-chapter"> Every chapter names the map or media it needs</label>
+    <b>Media</b>
+    <label><input type="checkbox" id="chk-media-permission"> Every photo has a named source and permission to publish</label>
+    <label><input type="checkbox" id="chk-media-alt"> Every image has alt text and every video has a transcript written</label>
+    <b>Maps</b>
+    <label><input type="checkbox" id="chk-maps-shared"> Every web map is shared to the same audience as the story</label>
+    <label><input type="checkbox" id="chk-maps-caption"> Each map has a legend and a short caption</label>
+    <b>Publishing</b>
+    <label><input type="checkbox" id="chk-publish-share"> The story is shared to the right group, not the whole organisation</label>
+    <label><input type="checkbox" id="chk-publish-cover"> The cover has a title, a summary, and a thumbnail</label>
+    <label><input type="checkbox" id="chk-publish-phone"> One real reader opens it on a phone and follows the story to the end</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="runBtn">Design my story</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+
+  <div id="results" aria-live="polite"></div>
+
+  <h2>How a story is built</h2>
+  <ol class="steps">
+    <li><b>Start with the question and the audience, not the blocks.</b> Write the one question down, name the reader, and sketch the arc on one page.</li>
+    <li><b>Gather the maps and media first.</b> A story stalls when the photos or the web maps are not ready, so confirm sources and permissions before building.</li>
+    <li><b>Build the cover, then the chapters in order.</b> Sidecar for scrolled maps, map tour for places, timeline for change over time, swipe for before and after.</li>
+    <li><b>Write the alt text and check the contrast.</b> Every image gets alt text, every video gets a transcript, and text meets the 4.5 to 1 contrast ratio.</li>
+    <li><b>Share with the group that needs it,</b> then watch one real reader follow it to the end on a phone. If they stop halfway, the story is too long, not the reader.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, Get started with ArcGIS StoryMaps, ArcGIS Learn tutorial; Esri, Add and configure images, ArcGIS StoryMaps documentation (alternative text); Esri, StoryMaps on ArcGIS Enterprise 10.9.1 (first release on Enterprise 10.8.1, timeline and collections in 10.9.1); Esri, What is new in ArcGIS StoryMaps on ArcGIS Enterprise (feature availability by version); Commonwealth of Massachusetts, StoryMap Accessibility Checklist (contrast, alt text, no autoplay). The Esri COTS app showcase builds the StoryMap pattern from live data, and the ArcGIS Dashboards design planner covers the dashboard that sits beside a story.</p>
+</main>
+<footer>
+  <p><b>What to do next:</b> email Janaki Gattu at <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the story purpose, the one question it must answer, and the score, or <a href="https://janakigattu.github.io/#book">book a session</a>. She designs and builds ArcGIS StoryMaps, Dashboards, and Experience Builder apps from open data and Living Atlas, and she runs the ArcGIS Enterprise behind them.</p>
+  <p><a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="https://github.com/janakigattu">GitHub</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+var PURPOSES = {
+  project: {label: "Capital project showcase", spec: [
+    {ch: "Cover", block: "Cover", shows: "The project name, one sentence on what changed, and the opening photo", media: "Cover photo of the finished project"},
+    {ch: "The problem", block: "Sidecar", shows: "The place before the work, with the map beside the text", media: "Web map of the project area, before conditions"},
+    {ch: "The build", block: "Map tour", shows: "Five stops along the route, each with what was built there", media: "Web map with the five milestone stops"},
+    {ch: "The numbers", block: "Slideshow", shows: "Cost, timeline, and what was delivered, one figure per slide", media: "Charts and photos from the project file"},
+    {ch: "What changed", block: "Sidecar", shows: "The finished place, with the map beside the text and the next step", media: "Web map of the finished project, after conditions"}
+  ]},
+  engage: {label: "Public engagement", spec: [
+    {ch: "Cover", block: "Cover", shows: "The plan in one sentence, the question for the reader, and the deadline", media: "Cover map of the plan area"},
+    {ch: "What we heard", block: "Text and chart", shows: "What the last round of feedback said, in numbers", media: "Chart of survey results"},
+    {ch: "Three options", block: "Sidecar", shows: "Each option beside its map, so the reader can compare", media: "Three web maps, one per option"},
+    {ch: "Your say", block: "Map tour", shows: "The proposed sites, one stop each, with what changes there", media: "Web map with the proposed sites"},
+    {ch: "How to comment", block: "Timeline and button", shows: "The dates left to comment, and the button that takes the reader there", media: "Timeline of the engagement dates"}
+  ]},
+  emergency: {label: "Emergency and recovery", spec: [
+    {ch: "Cover", block: "Cover", shows: "The fire name, the date, and the area it burned", media: "Cover photo of the burned area"},
+    {ch: "What happened", block: "Sidecar", shows: "The fire path, told beside the perimeter map", media: "Web map of the fire perimeter and evacuation zones"},
+    {ch: "What it changed", block: "Swipe", shows: "The same place before and after the fire", media: "Swipe of before and after imagery"},
+    {ch: "Recovery so far", block: "Map tour", shows: "The recovery sites, one stop each, with what is done there", media: "Web map with the recovery sites"},
+    {ch: "What happens next", block: "Timeline", shows: "The recovery milestones ahead, and where to get help", media: "Timeline of the next steps"}
+  ]},
+  env: {label: "Environmental monitoring", spec: [
+    {ch: "Cover", block: "Cover", shows: "The watershed, the question, and the latest reading", media: "Cover photo of the river"},
+    {ch: "The watershed", block: "Express map", shows: "Where the sensors sit, on a map made in the builder", media: "Express map with sensor locations"},
+    {ch: "What the sensors show", block: "Sidecar", shows: "The readings beside the map, one sensor at a time", media: "Web map of sensors with the latest readings"},
+    {ch: "The trend", block: "Timeline", shows: "How the readings changed over the season", media: "Timeline of monthly readings"},
+    {ch: "What it means", block: "Text and button", shows: "What the numbers mean for the river, and who to contact", media: "Link to the monitoring program page"}
+  ]},
+  heritage: {label: "Heritage place tour", spec: [
+    {ch: "Cover", block: "Cover", shows: "The place name, the period, and the opening photo", media: "Cover photo of the place"},
+    {ch: "The place", block: "Map tour", shows: "Five stops around the site, each with its story", media: "Web map with the five stops"},
+    {ch: "Then and now", block: "Swipe", shows: "The same view in an old photo and today", media: "Swipe of historic and current photos"},
+    {ch: "The people", block: "Slideshow", shows: "The people who lived and worked here, one per slide", media: "Historic photos from the archive"},
+    {ch: "Visit", block: "Express map and button", shows: "How to get there, when it is open, and the link to plan a visit", media: "Express map with the site location"}
+  ]},
+  internal: {label: "Internal briefing", spec: [
+    {ch: "Cover", block: "Cover", shows: "The year, the headline number, and the team photo", media: "Cover photo of the team"},
+    {ch: "The year in numbers", block: "Text and chart", shows: "The five numbers that matter, one per slide", media: "Charts from the annual report"},
+    {ch: "The work", block: "Map tour", shows: "The project sites, one stop each, with what was delivered", media: "Web map with the project sites"},
+    {ch: "What we learned", block: "Sidecar", shows: "The three lessons, each beside the map that shows it", media: "Web maps from the year of work"},
+    {ch: "Next year", block: "Timeline", shows: "The plan for next year, quarter by quarter", media: "Timeline of next year milestones"}
+  ]}
+};
+
+var CHECKS = [
+  {id: "chk-story-question", group: "Story", fix: "Write the one question down before adding any block"},
+  {id: "chk-story-arc", group: "Story", fix: "Sketch the beginning, middle, and end on one page"},
+  {id: "chk-story-chapter", group: "Story", fix: "Name the map or media for every chapter before building"},
+  {id: "chk-media-permission", group: "Media", fix: "Confirm the source and permission for every photo"},
+  {id: "chk-media-alt", group: "Media", fix: "Write alt text for every image and a transcript for every video"},
+  {id: "chk-maps-shared", group: "Maps", fix: "Share every web map to the same audience as the story"},
+  {id: "chk-maps-caption", group: "Maps", fix: "Add a legend and a short caption to each map"},
+  {id: "chk-publish-share", group: "Publishing", fix: "Share with the group that needs it, not everyone"},
+  {id: "chk-publish-cover", group: "Publishing", fix: "Add the title, summary, and thumbnail to the cover"},
+  {id: "chk-publish-phone", group: "Publishing", fix: "Ask one real reader to follow the story to the end on a phone"}
+];
+
+var POINTS = {
+  story: {named: 20, rough: 12, none: 0},
+  maps: {ready: 15, express: 10, none: 0},
+  media: {ready: 15, some: 8, none: 0},
+  structure: {planned: 10, some: 5, none: 0},
+  audience: {one: 10, several: 6, undefined: 0},
+  accessibility: {planned: 10, partial: 5, none: 0},
+  sharing: {set: 5, partial: 3, none: 0},
+  language: {set: 5, notneeded: 5, needed: 0}
+};
+
+var GAPS = {
+  story: {
+    rough: {fix: "Turn the topic into one question the reader gets answered", effort: 0.5},
+    none: {fix: "Write the one question the story must answer before building anything", effort: 1.5}
+  },
+  maps: {
+    express: {fix: "Build the web maps the story needs, or confirm the express maps carry the story", effort: 1.0},
+    none: {fix: "Build the web maps, or make the express maps, before writing the chapters", effort: 2.0}
+  },
+  media: {
+    some: {fix: "Find the missing photos and confirm permission to publish them", effort: 1.0},
+    none: {fix: "Gather the photos and video, with sources and permission, before building", effort: 2.0}
+  },
+  structure: {
+    some: {fix: "Give every chapter its block: sidecar, tour, timeline, or swipe", effort: 0.5},
+    none: {fix: "Sketch the structure: cover, chapters, and the block for each", effort: 1.0}
+  },
+  audience: {
+    several: {fix: "Pick the primary audience and design for them first", effort: 0.5},
+    undefined: {fix: "Name the one person who reads this story to the end", effort: 0.5}
+  },
+  accessibility: {
+    partial: {fix: "Finish the alt text, transcripts, and contrast check", effort: 0.5},
+    none: {fix: "Plan the alt text, transcripts, and contrast check before publishing", effort: 1.0}
+  },
+  sharing: {
+    partial: {fix: "Finish the sharing: group, title, summary, and thumbnail", effort: 0.5},
+    none: {fix: "Set the sharing group, title, summary, and thumbnail", effort: 0.5}
+  },
+  language: {
+    needed: {fix: "Set the story language and plan the translation the audience needs", effort: 1.0}
+  }
+};
+
+var CHECKLIST = [
+  "Write the one question the story must answer.",
+  "Sketch the story arc: beginning, middle, end, on one page.",
+  "List every chapter with its block, map, and media.",
+  "Build the web maps, or confirm the express maps carry the story.",
+  "Gather the photos and confirm permission to publish them.",
+  "Write alt text for every image and a transcript for every video.",
+  "Set the story language, and plan translations if the audience needs them.",
+  "Share the maps to the same audience as the story.",
+  "Add the title, summary, and thumbnail, then share to the right group.",
+  "Ask one real reader to follow the story to the end on a phone."
+];
+
+var PHASES = [
+  {name: "Story and audience", share: 0.35, text: "Name the question, the audience, and the arc."},
+  {name: "Maps and media", share: 0.25, text: "Confirm each map and photo, permissions, and alt text."},
+  {name: "Build", share: 0.25, text: "Cover first, then chapters: sidecar, tour, timeline, and swipe in order."},
+  {name: "Test and share", share: 0.15, text: "Phone check, one real reader, share with the group."}
+];
+
+var PRESETS = {
+  project: {purpose: "project", story: "named", maps: "ready", media: "ready", structure: "planned", audience: "one", accessibility: "planned", sharing: "set", language: "notneeded", checks: ["chk-story-question", "chk-story-arc", "chk-story-chapter", "chk-media-permission", "chk-media-alt", "chk-maps-shared", "chk-maps-caption", "chk-publish-share", "chk-publish-cover", "chk-publish-phone"]},
+  engage: {purpose: "engage", story: "rough", maps: "express", media: "some", structure: "some", audience: "several", accessibility: "partial", sharing: "partial", language: "needed", checks: ["chk-story-question", "chk-story-arc", "chk-story-chapter", "chk-media-permission", "chk-maps-shared", "chk-publish-cover"]},
+  emergency: {purpose: "emergency", story: "none", maps: "none", media: "none", structure: "none", audience: "undefined", accessibility: "none", sharing: "none", language: "notneeded", checks: []}
+};
+
+var ZERO = {purpose: "project", story: "none", maps: "none", media: "none", structure: "none", audience: "undefined", accessibility: "none", sharing: "none", language: "needed", checks: []};
+
+function el(id) { return document.getElementById(id); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    purpose: el("purpose").value,
+    story: el("story").value,
+    maps: el("maps").value,
+    media: el("media").value,
+    structure: el("structure").value,
+    audience: el("audience").value,
+    accessibility: el("accessibility").value,
+    sharing: el("sharing").value,
+    language: el("language").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("purpose").value = s.purpose;
+  el("story").value = s.story;
+  el("maps").value = s.maps;
+  el("media").value = s.media;
+  el("structure").value = s.structure;
+  el("audience").value = s.audience;
+  el("accessibility").value = s.accessibility;
+  el("sharing").value = s.sharing;
+  el("language").value = s.language;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function round1(n) { return Math.round(n * 10) / 10; }
+
+function compute(s) {
+  var parts = {
+    story: POINTS.story[s.story],
+    maps: POINTS.maps[s.maps],
+    media: POINTS.media[s.media],
+    structure: POINTS.structure[s.structure],
+    audience: POINTS.audience[s.audience],
+    accessibility: POINTS.accessibility[s.accessibility],
+    sharing: POINTS.sharing[s.sharing],
+    language: POINTS.language[s.language],
+    checks: s.checks.length
+  };
+  var score = 0;
+  for (var k in parts) { score += parts[k]; }
+  var gaps = [];
+  var fields = ["story", "maps", "media", "structure", "audience", "accessibility", "sharing", "language"];
+  for (var f = 0; f < fields.length; f++) {
+    var field = fields[f];
+    var g = GAPS[field] && GAPS[field][s[field]];
+    if (g) { gaps.push({fix: g.fix, effort: g.effort}); }
+  }
+  for (var c = 0; c < CHECKS.length; c++) {
+    if (s.checks.indexOf(CHECKS[c].id) === -1) {
+      gaps.push({fix: CHECKS[c].fix, effort: 0.5});
+    }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g2 = 0; g2 < gaps.length; g2++) { effort += gaps[g2].effort; }
+  effort = round1(effort);
+  var verdict, heading;
+  if (score >= 75) { verdict = "Ready to build"; heading = "Your story is ready to build"; }
+  else if (score >= 50) { verdict = "Fix the design first"; heading = "Fix the design before you build"; }
+  else if (score >= 25) { verdict = "Redesign the story"; heading = "Redesign the story first"; }
+  else { verdict = "Start with the question"; heading = "Start with the question, not the blocks"; }
+  var capNote = "";
+  if (s.story === "none" && verdict !== "Redesign the story" && verdict !== "Start with the question") {
+    verdict = "Redesign the story";
+    heading = "Redesign the story first";
+    capNote = "Capped at Redesign the story: no question is written down yet.";
+  } else if (s.maps === "none" && verdict === "Ready to build") {
+    verdict = "Fix the design first";
+    heading = "Fix the design before you build";
+    capNote = "Capped at Fix the design first: no map is ready yet, web map or express map.";
+  }
+  var phases = [];
+  for (var p = 0; p < PHASES.length; p++) {
+    phases.push({name: PHASES[p].name, text: PHASES[p].text, days: round1(effort * PHASES[p].share)});
+  }
+  return {
+    score: score, parts: parts, gaps: gaps, effort: effort,
+    verdict: verdict, heading: heading, capNote: capNote,
+    phases: phases,
+    weeksOne: round1(effort / 5), weeksTwo: round1(effort / 10),
+    spec: PURPOSES[s.purpose].spec, purposeLabel: PURPOSES[s.purpose].label
+  };
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? " amber" : " red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big" + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.heading) + "</div>";
+  html += "<p>Verdict: <b>" + esc(r.verdict) + "</b> for the " + esc(r.purposeLabel) + " story.</p>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<ul class=\"breakdown\">";
+  html += "<li>Story question <b>" + r.parts.story + " / 20</b></li>";
+  html += "<li>Maps <b>" + r.parts.maps + " / 15</b></li>";
+  html += "<li>Photos and video <b>" + r.parts.media + " / 15</b></li>";
+  html += "<li>Structure <b>" + r.parts.structure + " / 10</b></li>";
+  html += "<li>Audience <b>" + r.parts.audience + " / 10</b></li>";
+  html += "<li>Accessibility <b>" + r.parts.accessibility + " / 10</b></li>";
+  html += "<li>Sharing <b>" + r.parts.sharing + " / 5</b></li>";
+  html += "<li>Language <b>" + r.parts.language + " / 5</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 10</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The chapter outline: " + esc(r.purposeLabel) + "</h3>";
+  html += "<p>Five chapters, each one with its block and the map or media it needs. The block follows the chapter, not the other way round.</p>";
+  html += "<table><tr><th>Chapter</th><th>Block</th><th>What it shows</th><th>Map or media</th></tr>";
+  for (var i = 0; i < r.spec.length; i++) {
+    var row = r.spec[i];
+    html += "<tr><td><b>" + esc(row.ch) + "</b></td><td>" + esc(row.block) + "</td><td>" + esc(row.shows) + "</td><td>" + esc(row.media) + "</td></tr>";
+  }
+  html += "</table></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>Every chapter has its block, the maps and photos are ready, the audience is named, and all ten checks are ticked. Build it.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
