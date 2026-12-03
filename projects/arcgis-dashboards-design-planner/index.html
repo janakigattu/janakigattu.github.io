@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Dashboards Design Planner: design the dashboard around the question, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Dashboards Design Planner by Janaki Gattu. Pick a dashboard purpose and get a design score, the element spec, the gaps, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">ArcGIS Dashboards &middot; Design Planner</p>
+  <h1>ArcGIS Dashboards Design Planner</h1>
+  <p class="lede"><b>A dashboard nobody opens is a report with a map on it.</b> Design it around the one question the viewer needs answered, and it gets opened every morning. Pick the dashboard purpose, say how it is designed today, and get the score, the element spec, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and day rates are planning rules from practice, not Esri numbers. The element names, data expressions, and refresh rules come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a dashboard a team actually needs. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="ops">Operations status, designed</button>
+    <button class="preset" type="button" data-preset="exec">Executive briefing, half built</button>
+    <button class="preset" type="button" data-preset="public">Public transparency, from scratch</button>
+  </div>
+
+  <h2>1. The dashboard purpose</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="purpose">What is this dashboard for?
+        <small>The purpose decides the elements. An operations dashboard and an executive dashboard show different numbers, even from the same data.</small>
+      </label>
+      <select id="purpose">
+        <option value="ops">Operations status: field crews, work orders, service health</option>
+        <option value="exec">Executive briefing: KPIs for leadership</option>
+        <option value="public">Public transparency: permits, projects, open data</option>
+        <option value="emergency">Emergency and incident command: live incidents</option>
+        <option value="projects">Project tracking: capital projects and milestones</option>
+        <option value="env">Environmental monitoring: sensors and readings</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. How the dashboard is designed today</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="indicators">Indicators
+        <small>An indicator shows one number at a time. Does every indicator name its source and its target?</small>
+      </label>
+      <select id="indicators">
+        <option value="named">Every indicator has a named source and a target</option>
+        <option value="few">A few indicators, some without a source</option>
+        <option value="none">No indicators yet, or none with a source</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="freshness">Data freshness
+        <small>How often does the data behind the dashboard actually change?</small>
+      </label>
+      <select id="freshness">
+        <option value="live">Live or near live, minutes</option>
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="unknown">Nobody knows</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="refresh">Refresh intervals
+        <small>A dashboard does not refresh itself. The interval is set on the layer, the web map, or the data expression.</small>
+      </label>
+      <select id="refresh">
+        <option value="set">Set on every live layer and data expression</option>
+        <option value="notset">Not set anywhere</option>
+        <option value="static">The data does not change, so no refresh is needed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="audience">Audience
+        <small>Dashboards are configured to the audience. Who opens this one first in the morning?</small>
+      </label>
+      <select id="audience">
+        <option value="one">One named audience</option>
+        <option value="several">Several audiences, no primary one</option>
+        <option value="undefined">Not defined yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="layout">Layout
+        <small>Map first, or indicators first? The layout is the answer to the question, in order.</small>
+      </label>
+      <select id="layout">
+        <option value="mapfirst">Map first, then the numbers that explain it</option>
+        <option value="indicatorsfirst">Indicators first, then the map and charts</option>
+        <option value="noplan">No layout plan yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="selectors">Category selectors
+        <small>A selector lets the viewer filter the whole dashboard without a rebuild.</small>
+      </label>
+      <select id="selectors">
+        <option value="yes">Yes, the main filter is a category selector</option>
+        <option value="no">No selectors yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="mobile">Mobile check
+        <small>Half the viewers open it on a phone. Data expression refresh intervals do not run on mobile views.</small>
+      </label>
+      <select id="mobile">
+        <option value="checked">Checked on a phone and a laptop</option>
+        <option value="notchecked">Not checked on a phone</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="expressions">Arcade data expressions
+        <small>A data expression is an Arcade expression that returns a FeatureSet, used when the layer alone cannot answer the question.</small>
+      </label>
+      <select id="expressions">
+        <option value="used">Used where the layer alone cannot answer</option>
+        <option value="notneeded">Not needed, the layers answer directly</option>
+        <option value="needed">Needed, but not written yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="field checks">
+    <b>Design</b>
+    <label><input type="checkbox" id="chk-design-question"> One question is written down that the dashboard must answer</label>
+    <label><input type="checkbox" id="chk-design-five"> No more than five elements on the first screen</label>
+    <label><input type="checkbox" id="chk-design-source"> Every element names its layer or data expression</label>
+    <b>Data</b>
+    <label><input type="checkbox" id="chk-data-fresh"> Each source has a stated update schedule</label>
+    <label><input type="checkbox" id="chk-data-expression"> Every data expression is tested with real data</label>
+    <b>Audience</b>
+    <label><input type="checkbox" id="chk-audience-owner"> One owner is named for the dashboard</label>
+    <label><input type="checkbox" id="chk-audience-share"> Sharing is set to the right group, not the whole organisation</label>
+    <b>Testing</b>
+    <label><input type="checkbox" id="chk-test-phone"> The dashboard is opened on a phone and a laptop</label>
+    <label><input type="checkbox" id="chk-test-refresh"> The refresh is watched for one full update cycle</label>
+    <label><input type="checkbox" id="chk-test-user"> One real viewer tries it and finds the answer in under a minute</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="runBtn">Design my dashboard</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+
+  <div id="results" aria-live="polite"></div>
+
+  <h2>How a dashboard is built</h2>
+  <ol class="steps">
+    <li><b>Start with the question and the audience, not the elements.</b> Write the one question down, name the person who opens it first, and name the owner who answers when it is wrong.</li>
+    <li><b>Build the web map first,</b> with the layers the dashboard will read. The dashboard reads the map, so a weak map makes a weak dashboard.</li>
+    <li><b>Add elements in order:</b> indicators for the headline numbers, then charts and lists, then the map element. Five elements on the first screen is the most a viewer reads.</li>
+    <li><b>Set the refresh interval</b> on every live layer and data expression, matching how often the data actually updates. A daily source does not need a one-minute refresh.</li>
+    <li><b>Share with the group that needs it,</b> then watch one real viewer use it. If they cannot find the answer in under a minute, the design is wrong, not the viewer.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, Create a data expression, ArcGIS Dashboards documentation; Esri, Use advanced formatting, ArcGIS Dashboards documentation; Esri Community, Dashboards That Pop: Refresh Intervals; Esri, ArcGIS Dashboards: Designing Effective Dashboards. The Esri COTS app showcase builds the Dashboard pattern from live data, and the ArcGIS Monitor deployment planner covers the monitoring that feeds an operations dashboard.</p>
+</main>
+<footer>
+  <p><b>What to do next:</b> email Janaki Gattu at <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the dashboard purpose, the one question it must answer, and the score, or <a href="https://janakigattu.github.io/#book">book a session</a>. She designs and builds ArcGIS Dashboards, Experience Builder apps, and StoryMaps from open data and Living Atlas, and she runs the ArcGIS Enterprise behind them.</p>
+  <p><a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="https://github.com/janakigattu">GitHub</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+var PURPOSES = {
+  ops: {label: "Operations status", spec: [
+    {el: "Indicator", shows: "Open work orders", source: "Work orders layer, count where status is Open", refresh: "15 minutes"},
+    {el: "Indicator", shows: "Overdue inspections", source: "Inspections layer, count past the due date", refresh: "Daily"},
+    {el: "Serial chart", shows: "Work orders completed per week, last 12 weeks", source: "Work orders layer, grouped by week", refresh: "Daily"},
+    {el: "List", shows: "Crews with open assignments, top 10", source: "Assignments table, sorted by open count", refresh: "15 minutes"},
+    {el: "Map", shows: "Work order locations by status", source: "Work orders web map", refresh: "15 minutes"}
+  ]},
+  exec: {label: "Executive briefing", spec: [
+    {el: "Indicator", shows: "On-time delivery, percent", source: "Projects layer, on time against total", refresh: "Monthly"},
+    {el: "Indicator", shows: "Budget used, percent", source: "Finance table, spent against approved", refresh: "Monthly"},
+    {el: "Gauge", shows: "Customer satisfaction against target", source: "Survey results table, average score", refresh: "Quarterly"},
+    {el: "Serial chart", shows: "Completed projects by quarter", source: "Projects layer, grouped by quarter", refresh: "Quarterly"},
+    {el: "Pie chart", shows: "Spend by program", source: "Finance table, grouped by program", refresh: "Monthly"}
+  ]},
+  public: {label: "Public transparency", spec: [
+    {el: "Indicator", shows: "Permits issued this year", source: "Permits layer, count this year", refresh: "Daily"},
+    {el: "Serial chart", shows: "Permits issued by month", source: "Permits layer, grouped by month", refresh: "Monthly"},
+    {el: "List", shows: "Recently issued permits, top 10", source: "Permits layer, sorted by issue date", refresh: "Daily"},
+    {el: "Map", shows: "Projects in your neighbourhood", source: "Projects web map with a category selector", refresh: "Daily"},
+    {el: "Indicator", shows: "Average days to issue a permit", source: "Permits layer, average of issue minus apply", refresh: "Weekly"}
+  ]},
+  emergency: {label: "Emergency and incident command", spec: [
+    {el: "Indicator", shows: "Active incidents", source: "Incidents layer, count where status is Active", refresh: "1 minute"},
+    {el: "List", shows: "Incidents by priority, top 10", source: "Incidents layer, sorted by priority", refresh: "1 minute"},
+    {el: "Map", shows: "Incident locations and evacuation zones", source: "Incidents and zones web map", refresh: "1 minute"},
+    {el: "Serial chart", shows: "Incidents opened per hour", source: "Incidents layer, grouped by hour", refresh: "Hourly"},
+    {el: "Indicator", shows: "Shelters open", source: "Shelters layer, count where status is Open", refresh: "15 minutes"}
+  ]},
+  projects: {label: "Project tracking", spec: [
+    {el: "Indicator", shows: "Projects on schedule, percent", source: "Projects layer, on schedule against total", refresh: "Weekly"},
+    {el: "Serial chart", shows: "Milestones met against missed, by month", source: "Milestones table, grouped by month", refresh: "Monthly"},
+    {el: "Gauge", shows: "Budget spent against planned", source: "Finance table, spent against planned", refresh: "Monthly"},
+    {el: "List", shows: "Projects at risk, top 10", source: "Projects layer, filtered to At risk", refresh: "Weekly"},
+    {el: "Map", shows: "Project locations by status", source: "Projects web map", refresh: "Weekly"}
+  ]},
+  env: {label: "Environmental monitoring", spec: [
+    {el: "Indicator", shows: "Sensors reporting", source: "Sensors layer, count reporting in the last hour", refresh: "5 minutes"},
+    {el: "Serial chart", shows: "Readings over the last 24 hours", source: "Readings table, grouped by hour", refresh: "5 minutes"},
+    {el: "List", shows: "Sensors above threshold, top 10", source: "Readings table, filtered above the limit", refresh: "5 minutes"},
+    {el: "Map", shows: "Sensor locations by reading", source: "Sensors web map", refresh: "5 minutes"},
+    {el: "Gauge", shows: "Average reading against the limit", source: "Readings table, average against the limit", refresh: "5 minutes"}
+  ]}
+};
+
+var CHECKS = [
+  {id: "chk-design-question", group: "Design", fix: "Write the one question down before adding any element"},
+  {id: "chk-design-five", group: "Design", fix: "Cut the first screen to five elements or fewer"},
+  {id: "chk-design-source", group: "Design", fix: "Name the source on every element before publishing"},
+  {id: "chk-data-fresh", group: "Data", fix: "Write the update schedule next to each source"},
+  {id: "chk-data-expression", group: "Data", fix: "Test each Arcade expression against real data, not sample rows"},
+  {id: "chk-audience-owner", group: "Audience", fix: "Name the person who answers when the dashboard is wrong"},
+  {id: "chk-audience-share", group: "Audience", fix: "Share with the group that needs it, not everyone"},
+  {id: "chk-test-phone", group: "Testing", fix: "Open it on a phone and a laptop before sharing"},
+  {id: "chk-test-refresh", group: "Testing", fix: "Watch one full refresh cycle and confirm the numbers move"},
+  {id: "chk-test-user", group: "Testing", fix: "Ask one real viewer to find the answer and time them"}
+];
+
+var POINTS = {
+  indicators: {named: 20, few: 12, none: 0},
+  freshness: {live: 15, daily: 12, weekly: 6, unknown: 0},
+  refresh: {set: 15, static: 12, notset: 0},
+  audience: {one: 10, several: 6, undefined: 0},
+  layout: {mapfirst: 10, indicatorsfirst: 10, noplan: 0},
+  selectors: {yes: 10, no: 0},
+  mobile: {checked: 5, notchecked: 0},
+  expressions: {used: 5, notneeded: 5, needed: 0}
+};
+
+var GAPS = {
+  indicators: {
+    few: {fix: "Give every indicator a named source and a target value", effort: 1.0},
+    none: {fix: "Name every indicator and the source it reads before building anything", effort: 2.0}
+  },
+  freshness: {
+    weekly: {fix: "Match the freshness to the decision the dashboard supports, not to the easiest schedule", effort: 0.5},
+    unknown: {fix: "Find out how often each source actually updates", effort: 1.0}
+  },
+  refresh: {
+    notset: {fix: "Set a refresh interval on every live layer and data expression", effort: 1.0}
+  },
+  audience: {
+    several: {fix: "Pick the primary audience and design for them first", effort: 0.5},
+    undefined: {fix: "Name the one person who opens this dashboard first", effort: 0.5}
+  },
+  layout: {
+    noplan: {fix: "Sketch the layout on paper: map, indicators, and the question each answers", effort: 1.0}
+  },
+  selectors: {
+    no: {fix: "Add a category selector so the viewer can filter without a rebuild", effort: 1.0}
+  },
+  mobile: {
+    notchecked: {fix: "Open the dashboard on a phone and fix what breaks", effort: 0.5}
+  },
+  expressions: {
+    needed: {fix: "Write the Arcade data expression, or simplify the element so it does not need one", effort: 1.5}
+  }
+};
+
+var CHECKLIST = [
+  "Write the one question the dashboard must answer.",
+  "Name the audience and the owner.",
+  "List every indicator with its source and target.",
+  "Build the web map with the layers the dashboard reads.",
+  "Set a refresh interval on every live layer and data expression.",
+  "Add a category selector for the main filter.",
+  "Check the layout on a phone and a laptop.",
+  "Test every data expression against real data.",
+  "Ask one real viewer to find the answer in under a minute.",
+  "Share with the right group and set the review date."
+];
+
+var PHASES = [
+  {name: "Question and audience", share: 0.35, text: "Name the question, the audience, and the owner."},
+  {name: "Data and sources", share: 0.25, text: "Confirm each source, its update schedule, and the refresh."},
+  {name: "Build", share: 0.25, text: "Web map first, then indicators, charts, lists, and the map element."},
+  {name: "Test and share", share: 0.15, text: "Phone and laptop check, one real viewer, share with the group."}
+];
+
+var PRESETS = {
+  ops: {purpose: "ops", indicators: "named", freshness: "live", refresh: "set", audience: "one", layout: "mapfirst", selectors: "yes", mobile: "checked", expressions: "used", checks: ["chk-design-question", "chk-design-five", "chk-design-source", "chk-data-fresh", "chk-data-expression", "chk-audience-owner", "chk-audience-share", "chk-test-phone", "chk-test-refresh", "chk-test-user"]},
+  exec: {purpose: "exec", indicators: "few", freshness: "daily", refresh: "notset", audience: "several", layout: "indicatorsfirst", selectors: "no", mobile: "notchecked", expressions: "used", checks: ["chk-design-question", "chk-design-five", "chk-design-source", "chk-data-fresh", "chk-audience-owner", "chk-test-phone"]},
+  public: {purpose: "public", indicators: "none", freshness: "unknown", refresh: "notset", audience: "undefined", layout: "noplan", selectors: "no", mobile: "notchecked", expressions: "notneeded", checks: []}
+};
+
+var ZERO = {purpose: "ops", indicators: "none", freshness: "unknown", refresh: "notset", audience: "undefined", layout: "noplan", selectors: "no", mobile: "notchecked", expressions: "needed", checks: []};
+
+function el(id) { return document.getElementById(id); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    purpose: el("purpose").value,
+    indicators: el("indicators").value,
+    freshness: el("freshness").value,
+    refresh: el("refresh").value,
+    audience: el("audience").value,
+    layout: el("layout").value,
+    selectors: el("selectors").value,
+    mobile: el("mobile").value,
+    expressions: el("expressions").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("purpose").value = s.purpose;
+  el("indicators").value = s.indicators;
+  el("freshness").value = s.freshness;
+  el("refresh").value = s.refresh;
+  el("audience").value = s.audience;
+  el("layout").value = s.layout;
+  el("selectors").value = s.selectors;
+  el("mobile").value = s.mobile;
+  el("expressions").value = s.expressions;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function round1(n) { return Math.round(n * 10) / 10; }
+
+function compute(s) {
+  var parts = {
+    indicators: POINTS.indicators[s.indicators],
+    freshness: POINTS.freshness[s.freshness],
+    refresh: POINTS.refresh[s.refresh],
+    audience: POINTS.audience[s.audience],
+    layout: POINTS.layout[s.layout],
+    selectors: POINTS.selectors[s.selectors],
+    mobile: POINTS.mobile[s.mobile],
+    expressions: POINTS.expressions[s.expressions],
+    checks: s.checks.length
+  };
+  var score = 0;
+  for (var k in parts) { score += parts[k]; }
+  var gaps = [];
+  var fields = ["indicators", "freshness", "refresh", "audience", "layout", "selectors", "mobile", "expressions"];
+  for (var f = 0; f < fields.length; f++) {
+    var field = fields[f];
+    var g = GAPS[field] && GAPS[field][s[field]];
+    if (g) { gaps.push({fix: g.fix, effort: g.effort}); }
+  }
+  for (var c = 0; c < CHECKS.length; c++) {
+    if (s.checks.indexOf(CHECKS[c].id) === -1) {
+      gaps.push({fix: CHECKS[c].fix, effort: 0.5});
+    }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g2 = 0; g2 < gaps.length; g2++) { effort += gaps[g2].effort; }
+  effort = round1(effort);
+  var verdict, heading;
+  if (score >= 75) { verdict = "Ready to build"; heading = "Your dashboard is ready to build"; }
+  else if (score >= 50) { verdict = "Fix the design first"; heading = "Fix the design before you build"; }
+  else if (score >= 25) { verdict = "Redesign the dashboard"; heading = "Redesign the dashboard first"; }
+  else { verdict = "Start with the question"; heading = "Start with the question, not the elements"; }
+  var capNote = "";
+  if (s.indicators === "none" && verdict !== "Redesign the dashboard" && verdict !== "Start with the question") {
+    verdict = "Redesign the dashboard";
+    heading = "Redesign the dashboard first";
+    capNote = "Capped at Redesign the dashboard: no indicator has a named source yet.";
+  } else if (s.audience === "undefined" && (verdict === "Ready to build")) {
+    verdict = "Fix the design first";
+    heading = "Fix the design before you build";
+    capNote = "Capped at Fix the design first: no audience is named yet.";
+  }
+  var phases = [];
+  for (var p = 0; p < PHASES.length; p++) {
+    phases.push({name: PHASES[p].name, text: PHASES[p].text, days: round1(effort * PHASES[p].share)});
+  }
+  return {
+    score: score, parts: parts, gaps: gaps, effort: effort,
+    verdict: verdict, heading: heading, capNote: capNote,
+    phases: phases,
+    weeksOne: round1(effort / 5), weeksTwo: round1(effort / 10),
+    spec: PURPOSES[s.purpose].spec, purposeLabel: PURPOSES[s.purpose].label
+  };
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? " amber" : " red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big" + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.heading) + "</div>";
+  html += "<p>Verdict: <b>" + esc(r.verdict) + "</b> for the " + esc(r.purposeLabel) + " dashboard.</p>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<ul class=\"breakdown\">";
+  html += "<li>Indicators <b>" + r.parts.indicators + " / 20</b></li>";
+  html += "<li>Data freshness <b>" + r.parts.freshness + " / 15</b></li>";
+  html += "<li>Refresh intervals <b>" + r.parts.refresh + " / 15</b></li>";
+  html += "<li>Audience <b>" + r.parts.audience + " / 10</b></li>";
+  html += "<li>Layout <b>" + r.parts.layout + " / 10</b></li>";
+  html += "<li>Category selectors <b>" + r.parts.selectors + " / 10</b></li>";
+  html += "<li>Mobile check <b>" + r.parts.mobile + " / 5</b></li>";
+  html += "<li>Data expressions <b>" + r.parts.expressions + " / 5</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 10</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The element spec: " + esc(r.purposeLabel) + "</h3>";
+  html += "<p>Five elements on the first screen, each one answering part of the question. The refresh matches how often the source actually updates.</p>";
+  html += "<table><tr><th>Element</th><th>What it shows</th><th>Source</th><th>Refresh</th></tr>";
+  for (var i = 0; i < r.spec.length; i++) {
+    var row = r.spec[i];
+    html += "<tr><td><b>" + esc(row.el) + "</b></td><td>" + esc(row.shows) + "</td><td>" + esc(row.source) + "</td><td>" + esc(row.refresh) + "</td></tr>";
+  }
+  html += "</table></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>Every indicator has a source, the refresh is set, the audience is named, and all ten checks are ticked. Build it.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
