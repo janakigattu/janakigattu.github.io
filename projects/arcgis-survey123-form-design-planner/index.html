@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Survey123 Form Design Planner: design the form before the crew pays for it, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Survey123 Form Design Planner by Janaki Gattu. Pick a form purpose and get a design score, the form outline, the gaps, and the plan to publish a form the crew can actually finish. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Survey123 Form Design Planner</h1>
+  <p class="lede">Every question you add costs the crew time in the field and costs you data quality. Most Survey123 forms are built by adding questions until the form feels done, and the crew pays for every question that should not be there. Design the form first: the question types, the logic, the offline plan, and the publish, and get a design score and the plan to build a form the crew can actually finish.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your form, in one purpose</h2>
+  <p class="secnote">Three forms to start from, or fill in your own answers. Everything below feeds the score, the form outline, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">Asset inspection, designed</button>
+    <button class="preset" data-preset="department">Permit intake, half built</button>
+    <button class="preset" data-preset="scratch">Damage assessment, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>The form design</h2>
+  <p class="secnote">A choice list beats a text box for anything with a fixed set of answers, and a decimal beats text for a reading. In XLSForm the columns that carry the design are type, name, label, relevant, constraint, and calculation, and a question hidden by relevant submits only null values.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="useCase">Form purpose <small>What the form collects. Each purpose brings its own questions.</small></label>
+      <select id="useCase">
+        <option value="inspection" selected>Asset inspection, for field crews</option>
+        <option value="damage">Damage assessment after a storm, for assessors</option>
+        <option value="permit">Permit application intake, for applicants</option>
+        <option value="feedback">Public feedback on a park plan, for residents</option>
+        <option value="sampling">Environmental sampling, for field scientists</option>
+        <option value="closeout">Work order closeout, for crews finishing a job</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="questions">Questions in the form <small>How many questions the first version has, 1 to 80.</small></label>
+      <input type="number" id="questions" min="1" max="80" value="18">
+    </div>
+    <div class="field">
+      <label for="types">Question types <small>Whether each answer gets the type it needs, instead of a text box for everything.</small></label>
+      <select id="types">
+        <option value="none" selected>Not decided, the types are not named yet</option>
+        <option value="some">Mostly text boxes, a few choices and numbers</option>
+        <option value="right">Right type per question, choice, number, date, geopoint, photo, and barcode where each fits</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="logic">Form logic <small>Relevant rules, constraints, calculations, choice filters, repeats, and pulldata.</small></label>
+      <select id="logic">
+        <option value="none" selected>None, every question shows for every record</option>
+        <option value="basic">Basic, relevant rules and required fields only</option>
+        <option value="full">Full, relevant, constraints, calculations, choice filters, repeats, and pulldata where the form needs them</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="required">Required questions <small>Which questions the form refuses to send without an answer.</small></label>
+      <select id="required">
+        <option value="none" selected>None, a record can be sent half empty</option>
+        <option value="some">Some key questions, the rest left optional</option>
+        <option value="every">Every question that must be answered, including the ones inside repeats</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fieldtypes">Calculate and hidden fields typed <small>Calculate and hidden questions default to text. Typed as integer, sum() adds instead of joining text.</small></label>
+      <select id="fieldtypes">
+        <option value="none" selected>Not checked, the field types are whatever they default to</option>
+        <option value="some">Some calculate fields typed with bind::esri:FieldType</option>
+        <option value="every">Every calculate and hidden field typed, with bind::type set as well</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="where">Where the form is filled in <small>Online in the office, in the field with signal, or in the field with no signal at all.</small></label>
+      <select id="where">
+        <option value="office" selected>Office, always online</option>
+        <option value="signal">Field, with signal most of the time</option>
+        <option value="offline">Field, offline for long stretches</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="offlinePlan">Offline plan <small>What the crew does when there is no signal. The outbox holds the record until it can be sent.</small></label>
+      <select id="offlinePlan">
+        <option value="none" selected>No plan, the form assumes a connection</option>
+        <option value="outbox">Outbox as backup, records saved and sent later</option>
+        <option value="areas">Offline map areas plus outbox, downloaded before the crew leaves</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="inbox">Editing existing records <small>The inbox lets the crew open and edit a record already in the feature layer.</small></label>
+      <select id="inbox">
+        <option value="notneeded" selected>Not needed, the form only collects new records</option>
+        <option value="enabled">Enabled, the crew can open and edit existing records</option>
+        <option value="where">Enabled with a where clause, so each crew member sees only their own records</option>
+        <option value="needed">Needed but not enabled, the crew cannot get back to a record they sent</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="versioning">Survey version and updates <small>What happens when the form changes after the crew has it on their devices.</small></label>
+      <select id="versioning">
+        <option value="none" selected>No plan, the crew may be on any version</option>
+        <option value="require">Require update to latest version, before a record can be sent from the old form</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="testing">Testing <small>Who has filled the form in for real, on a device, before it goes to the crew.</small></label>
+      <select id="testing">
+        <option value="none" selected>Not tested, it goes straight to the crew</option>
+        <option value="device">Tested on one device, in the office</option>
+        <option value="pilot">Pilot with the real crew, on their devices, in the field</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>Readiness checks</h2>
+  <p class="secnote">Ten checks, in four groups. Tick what is already true. Every unticked check becomes a gap with a fix and an effort figure.</p>
+  <div class="grid">
+    <div class="field checks full" id="checksBox">
+      <b>Structure</b>
+      <label><input type="checkbox" class="rcheck" id="chkGroups"> Questions are grouped into sections, in the order the crew meets them</label>
+      <label><input type="checkbox" class="rcheck" id="chkNames"> Every question has a short field name the layer can live with</label>
+      <label><input type="checkbox" class="rcheck" id="chkCount"> The form stays under 30 questions, or it is split into two forms</label>
+      <b>Logic</b>
+      <label><input type="checkbox" class="rcheck" id="chkRelevant"> Every relevant rule is tested with the question it hides</label>
+      <label><input type="checkbox" class="rcheck" id="chkConstraint"> Every constraint has a message that says what to fix</label>
+      <b>Field</b>
+      <label><input type="checkbox" class="rcheck" id="chkPhoto"> Photo questions name the size limit, so the outbox does not fill up</label>
+      <label><input type="checkbox" class="rcheck" id="chkGeopoint"> Geopoint questions set the accuracy the work actually needs</label>
+      <b>Publishing</b>
+      <label><input type="checkbox" class="rcheck" id="chkSharing"> Sharing is set before publish, so the crew can download the form on day one</label>
+      <label><input type="checkbox" class="rcheck" id="chkVersion"> A version number and a change note are written on every publish</label>
+      <label><input type="checkbox" class="rcheck" id="chkBackup"> The XLSForm and the published item are backed up before the next change</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn">Design my Survey123 form</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How to design a Survey123 form</h3>
+    <ol>
+      <li><b>Start with the crew, not the spreadsheet.</b> Walk the job with the people who will fill the form in, and list the questions in the order they meet them. Group them into sections that follow the work.</li>
+      <li><b>Give every question the right type.</b> A choice list beats a text box for anything with a fixed set of answers, and a decimal beats text for a reading. Free text is for what you cannot list. The web designer covers simple forms; anything with real logic belongs in Survey123 Connect with XLSForm.</li>
+      <li><b>Write the logic before the questions.</b> Relevant rules, constraints with messages that say what to fix, calculations, and choice filters. Type every calculate and hidden field with bind::esri:FieldType and bind::type, or sum() will join text instead of adding numbers. Remember a question hidden by relevant submits only null values.</li>
+      <li><b>Plan for offline before you publish.</b> If the crew works without signal, the form, the offline map area, and the outbox all have to be ready before they leave. pulldata() from a CSV works offline where search() does not.</li>
+      <li><b>Publish like it cannot be undone, because sometimes it cannot.</b> Once a survey is published, the feature layer exists, and changing the form can be complex or impossible. Version it, write the change note, require the update on the field app, and test with the real crew first.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    Sources: Esri, ArcGIS Survey123 Connect (<a href="https://developers.arcgis.com/documentation/app-builders/low-code/arcgis-survey123/arcgis-survey123-connect/">developers.arcgis.com</a>); Esri, Publish a survey, ArcGIS Survey123 documentation (<a href="https://doc.arcgis.com/en/survey123/create/connect/publishsurvey.htm">doc.arcgis.com</a>); Esri, XLSForm essentials, ArcGIS Survey123 documentation (<a href="https://doc.arcgis.com/en/survey123/desktop/create-surveys/xlsformessentials.htm">doc.arcgis.com</a>). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/field-data-collection-planner/">field data collection planner</a> plans the offline areas, the sync, and the QA before the crew leaves, and the <a href="https://janakigattu.github.io/projects/enterprise-gis-health-check-agent/">Enterprise GIS health check agent</a> checks the platform the form publishes to.
+  </div>
+</main>
+<footer>
+  <h2>Your form is one design away.</h2>
+  <p>Email Janaki with the form purpose, the question count, and the score, and she will tell you what the first version looks like. Or book a session and design it together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Survey123%20form%20design">Email Janaki &rarr;</a>
+  &nbsp;&nbsp;<a href="https://janakigattu.github.io/#book">Book a session &rarr;</a>
+</footer>
+</div>
+<script>
+var USE_CASES = {
+  inspection: {name: "Asset inspection", questions: [
+    {name: "Asset ID", type: "text", why: "The asset the record is about, scanned or typed"},
+    {name: "Asset type", type: "Single choice", why: "One answer only, from the asset list"},
+    {name: "Condition rating", type: "Single choice", why: "A fixed scale, so two inspectors give the same answer"},
+    {name: "Defects found", type: "Multiple choice", why: "More than one defect can be true at once"},
+    {name: "Photo of the asset", type: "Image", why: "Proof of the condition, named with a size limit"},
+    {name: "Location", type: "Geopoint", why: "Where the asset stands, at the accuracy the work needs"}
+  ]},
+  damage: {name: "Damage assessment after a storm", questions: [
+    {name: "Address or location", type: "Geopoint", why: "Where the damage is, at the accuracy the work needs"},
+    {name: "Damage type", type: "Single choice", why: "One answer only, from the damage list"},
+    {name: "Severity", type: "Single choice", why: "A fixed scale, so two assessors give the same answer"},
+    {name: "Estimated cost", type: "Decimal", why: "A number, so the total can be added up, not typed as text"},
+    {name: "Photo of the damage", type: "Image", why: "Proof of the damage, named with a size limit"},
+    {name: "Safe to enter", type: "Single choice", why: "A yes or no the crew must answer before anyone goes in"}
+  ]},
+  permit: {name: "Permit application intake", questions: [
+    {name: "Applicant name", type: "Text", why: "Who the permit belongs to"},
+    {name: "Permit type", type: "Single choice", why: "One answer only, from the permit list"},
+    {name: "Site address", type: "Text", why: "Where the work will happen"},
+    {name: "Documents attached", type: "Image", why: "The drawings and plans, attached to the record"},
+    {name: "Fee paid", type: "Decimal", why: "A number, so the total can be added up, not typed as text"},
+    {name: "Contact email", type: "Text", why: "Where the decision goes when the permit is reviewed"}
+  ]},
+  feedback: {name: "Public feedback on a park plan", questions: [
+    {name: "Visit frequency", type: "Single choice", why: "One answer only, how often the resident uses the park"},
+    {name: "Overall rating", type: "Single choice", why: "A fixed scale, so ratings can be compared"},
+    {name: "What works well", type: "Text", why: "Free text, for what cannot be listed"},
+    {name: "What to change", type: "Text", why: "Free text, for what cannot be listed"},
+    {name: "Photo of the spot", type: "Image", why: "The exact place the comment is about"},
+    {name: "Email for updates", type: "Text", why: "Optional, for residents who want to hear what happens next"}
+  ]},
+  sampling: {name: "Environmental sampling", questions: [
+    {name: "Site ID", type: "Text", why: "The site the sample came from"},
+    {name: "Sample ID", type: "Text", why: "The label on the bottle, so the lab can match it"},
+    {name: "Parameter measured", type: "Single choice", why: "One answer only, from the parameter list"},
+    {name: "Reading", type: "Decimal", why: "A number, so readings can be charted, not typed as text"},
+    {name: "Units", type: "Single choice", why: "One answer only, so a reading is never read in the wrong units"},
+    {name: "GPS location", type: "Geopoint", why: "Where the sample was taken, at the accuracy the work needs"}
+  ]},
+  closeout: {name: "Work order closeout", questions: [
+    {name: "Work order number", type: "Text", why: "The job the record closes"},
+    {name: "Work completed", type: "Multiple choice", why: "More than one task can be done on one visit"},
+    {name: "Materials used", type: "Text, in a repeat", why: "One row per material, so the count is never guessed"},
+    {name: "Hours on site", type: "Decimal", why: "A number, so the hours can be added up, not typed as text"},
+    {name: "Photo of finished work", type: "Image", why: "Proof the work is done, named with a size limit"},
+    {name: "Supervisor sign-off", type: "Text", why: "The name of the person who accepts the work"}
+  ]}
+};
+var TYPE_POINTS = {none: 0, some: 6, right: 15};
+var LOGIC_POINTS = {none: 0, basic: 10, full: 20};
+var REQUIRED_POINTS = {none: 0, some: 5, every: 10};
+var FIELDTYPE_POINTS = {none: 0, some: 5, every: 10};
+var INBOX_POINTS = {notneeded: 10, enabled: 10, where: 10, needed: 0};
+var VERSION_POINTS = {none: 0, require: 5};
+var TEST_POINTS = {none: 0, device: 2, pilot: 5};
+var CHECKS = [
+  {id: "chkGroups", group: "Structure", label: "Questions are grouped into sections, in the order the crew meets them", fix: "Group the questions into sections, in the order the crew meets them", days: 0.5},
+  {id: "chkNames", group: "Structure", label: "Every question has a short field name the layer can live with", fix: "Give every question a short field name the layer can live with", days: 0.5},
+  {id: "chkCount", group: "Structure", label: "The form stays under 30 questions, or it is split into two forms", fix: "Cut the form to under 30 questions, or split it into two forms", days: 0.5},
+  {id: "chkRelevant", group: "Logic", label: "Every relevant rule is tested with the question it hides", fix: "Test every relevant rule with the question it hides, and with the question it shows", days: 1.0},
+  {id: "chkConstraint", group: "Logic", label: "Every constraint has a message that says what to fix", fix: "Write a constraint message for every constraint, saying what to fix", days: 1.0},
+  {id: "chkPhoto", group: "Field", label: "Photo questions name the size limit, so the outbox does not fill up", fix: "Name the size limit on every photo question, so the outbox does not fill up", days: 0.5},
+  {id: "chkGeopoint", group: "Field", label: "Geopoint questions set the accuracy the work actually needs", fix: "Set the accuracy on every geopoint question to what the work actually needs", days: 0.5},
+  {id: "chkSharing", group: "Publishing", label: "Sharing is set before publish, so the crew can download the form on day one", fix: "Set the sharing before publish, so the crew can download the form on day one", days: 0.5},
+  {id: "chkVersion", group: "Publishing", label: "A version number and a change note are written on every publish", fix: "Write a version number and a change note on every publish", days: 0.5},
+  {id: "chkBackup", group: "Publishing", label: "The XLSForm and the published item are backed up before the next change", fix: "Back up the XLSForm and the published item before the next change", days: 1.0}
+];
+var DESIGN_GAPS = [
+  {key: "types", max: "right", label: "The right question type for every answer", fix: "Give every answer the type it needs: choice for a fixed list, number for a reading, date for a date, geopoint for a location, photo for proof", days: 1.0},
+  {key: "logic", max: "full", label: "Logic that hides, checks, and calculates", fix: "Write the relevant rules, the constraints with their messages, the calculations, and the choice filters, and add repeats and pulldata where the form needs them", days: 1.5},
+  {key: "required", max: "every", label: "Required fields on every question that must be answered", fix: "Mark every question that must be answered as required, including the ones inside repeats", days: 0.5},
+  {key: "fieldtypes", max: "every", label: "Calculate and hidden fields typed as numbers", fix: "Set bind::esri:FieldType and bind::type on every calculate and hidden field, or sum() will join text instead of adding numbers", days: 1.0},
+  {key: "offline", max: null, label: "An offline plan that matches where the form is filled in", fix: "Match the offline plan to where the form is filled in: offline map areas downloaded before the crew leaves, and the outbox for sending later", days: 1.0},
+  {key: "inbox", max: null, label: "Editing for existing records, where the work needs it", fix: "Enable the inbox, with a where clause so each crew member sees only their own records", days: 0.5},
+  {key: "versioning", max: "require", label: "A version plan for the form on the crew's devices", fix: "Require the update to the latest version before a record can be sent from the old form", days: 0.5},
+  {key: "testing", max: "pilot", label: "A pilot with the real crew", fix: "Pilot the form with the real crew, on their devices, in the field, and fix what slows them down", days: 1.0}
+];
+var PHASES = [
+  {name: "Shape the form", share: 0.35, text: "Group the questions into sections, in the order the crew meets them, and cut every question that does not earn its place."},
+  {name: "Write the logic", share: 0.25, text: "Write the relevant rules, the constraints with their messages, the calculations, and the choice filters, and type every calculate field."},
+  {name: "Set up the field and the publish", share: 0.25, text: "Set the offline plan, the inbox, the sharing, and the versioning, then publish and check the form on a device."},
+  {name: "Test with the real crew", share: 0.15, text: "Run the pilot with the crew that will use it, watch them fill it in, and fix what slows them down before the launch date."}
+];
+var VERDICTS = [
+  {min: 75, name: "Ready to publish", rank: 3},
+  {min: 50, name: "Fix the form first", rank: 2},
+  {min: 25, name: "Redesign the form", rank: 1},
+  {min: 0, name: "Start with the questions", rank: 0}
+];
+function verdictFor(score){
+  var i;
+  for (i = 0; i < VERDICTS.length; i++){ if (score >= VERDICTS[i].min) return VERDICTS[i]; }
+  return VERDICTS[VERDICTS.length - 1];
+}
+function offlinePoints(where, plan){
+  if (where === "office") return 15;
+  if (where === "signal"){
+    if (plan === "areas") return 15;
+    if (plan === "outbox") return 10;
+    return 5;
+  }
+  if (plan === "areas") return 15;
+  if (plan === "outbox") return 8;
+  return 0;
+}
+function fmtDays(d){ return (Math.round(d * 10) / 10).toFixed(1); }
+function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function computePlan(s){
+  var parts = {
+    types: TYPE_POINTS[s.types] || 0,
+    logic: LOGIC_POINTS[s.logic] || 0,
+    required: REQUIRED_POINTS[s.required] || 0,
+    fieldtypes: FIELDTYPE_POINTS[s.fieldtypes] || 0,
+    offline: offlinePoints(s.where, s.offlinePlan),
+    inbox: INBOX_POINTS[s.inbox] || 0,
+    versioning: VERSION_POINTS[s.versioning] || 0,
+    testing: TEST_POINTS[s.testing] || 0,
+    checks: 0
+  };
+  CHECKS.forEach(function(c){ if (s.checks[c.id]) parts.checks += 1; });
+  var score = parts.types + parts.logic + parts.required + parts.fieldtypes + parts.offline + parts.inbox + parts.versioning + parts.testing + parts.checks;
+  var raw = verdictFor(score);
+  var capA = s.where === "offline" && s.offlinePlan === "none";
+  var capB = s.required === "none";
+  var appliedA = capA && raw.rank > 1;
+  var appliedB = capB && raw.rank > 2;
+  var rank = raw.rank;
+  if (appliedA) rank = 1;
+  else if (appliedB) rank = 2;
+  var capNotes = [];
+  if (appliedA && appliedB){
+    capNotes.push("Two caps apply: the missing offline plan caps this at Redesign the form, and the missing required fields would cap it at Fix the form first. The offline cap binds.");
+  } else if (appliedA){
+    capNotes.push("Capped by the offline plan: a form filled in offline with no offline plan caps the design at Redesign the form, however high the rest scores.");
+  } else if (appliedB){
+    capNotes.push("Capped by the required fields: no required question caps the design at Fix the form first, however high the rest scores.");
+  }
+  var verdict = VERDICTS.filter(function(v){ return v.rank === rank; })[0];
+  var gaps = [];
+  DESIGN_GAPS.forEach(function(g){
+    if (g.key === "offline"){ if (parts.offline < 15) gaps.push({label: g.label, fix: g.fix, days: g.days}); }
+    else if (g.key === "inbox"){ if (parts.inbox < 10) gaps.push({label: g.label, fix: g.fix, days: g.days}); }
+    else if (s[g.key] !== g.max) gaps.push({label: g.label, fix: g.fix, days: g.days});
+  });
+  CHECKS.forEach(function(c){ if (!s.checks[c.id]) gaps.push({label: c.label, fix: c.fix, days: c.days}); });
+  gaps.sort(function(a, b){ return b.days - a.days; });
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = Math.round(effort * 10) / 10;
+  var phases = [];
+  var used = 0;
+  PHASES.forEach(function(ph, i){
+    var d;
+    if (i === PHASES.length - 1){ d = Math.round((effort - used) * 10) / 10; }
+    else { d = Math.round(effort * ph.share * 10) / 10; used += d; }
+    phases.push({name: ph.name, text: ph.text, days: d});
+  });
+  var weeksOne = Math.round((effort / 5) * 10) / 10;
+  var weeksTwo = Math.round((effort / 10) * 10) / 10;
+  return {score: score, parts: parts, rawVerdict: raw.name, verdict: verdict.name, capNotes: capNotes,
+    gaps: gaps, effort: effort, phases: phases, weeksOne: weeksOne, weeksTwo: weeksTwo};
+}
+function renderPlan(p, s){
+  var cls = p.score >= 75 ? "" : (p.score >= 50 ? " amber" : " red");
+  var uc = USE_CASES[s.useCase] || USE_CASES.inspection;
+  var n = Math.max(1, Math.min(80, s.questions || 18));
+  var h = "";
+  h += '<div class="scorecard"><p>Design score</p><div class="big' + cls + '">' + p.score + '<span style="font-size:1.2rem;color:var(--muted)"> / 100</span></div>';
+  h += '<p class="verdict">' + esc(p.verdict) + '</p>';
+  p.capNotes.forEach(function(note){ h += '<p class="capnote">' + esc(note) + '</p>'; });
+  h += '<p>Question types <b>' + p.parts.types + ' of 15</b> &middot; Logic <b>' + p.parts.logic + ' of 20</b> &middot; Required <b>' + p.parts.required + ' of 10</b> &middot; Field types <b>' + p.parts.fieldtypes + ' of 10</b> &middot; Offline <b>' + p.parts.offline + ' of 15</b> &middot; Inbox <b>' + p.parts.inbox + ' of 10</b> &middot; Versioning <b>' + p.parts.versioning + ' of 5</b> &middot; Testing <b>' + p.parts.testing + ' of 5</b> &middot; Readiness checks <b>' + p.parts.checks + ' of 10</b></p>';
+  h += '<p>Effort to close the gaps: <b>' + fmtDays(p.effort) + ' person-days</b>, about ' + fmtDays(p.weeksOne) + ' weeks for one person or ' + fmtDays(p.weeksTwo) + ' weeks for a team of two.</p></div>';
+  h += '<div class="panel"><h3>Form outline: ' + esc(uc.name) + '</h3>';
+  h += '<table><tr><th>Question</th><th>Type</th><th>Why it is there</th></tr>';
+  uc.questions.forEach(function(q){
+    h += '<tr><td><b>' + esc(q.name) + '</b></td><td>' + esc(q.type) + '</td><td>' + esc(q.why) + '</td></tr>';
+  });
+  h += '</table>';
+  if (n > 30){
+    h += '<p style="margin-top:12px"><b>' + n + ' questions in one form is long.</b> Split it into two forms, or the crew will rush the last ten. The six questions above are the shape of the first form.</p>';
+  } else {
+    h += '<p style="margin-top:12px"><b>' + n + ' questions fits one form.</b> The six questions above are the shape of it: one type per answer, grouped in the order the crew meets them.</p>';
+  }
+  h += '</div>';
+  if (p.gaps.length){
+    h += '<div class="panel"><h3>Gaps to close, heaviest first</h3><ol>';
+    p.gaps.forEach(function(g){ h += '<li><b>' + esc(g.label) + '.</b> ' + esc(g.fix) + ' (' + fmtDays(g.days) + ' person-days)</li>'; });
+    h += '</ol></div>';
+  } else {
+    h += '<div class="panel"><h3>Gaps to close</h3><p>None. Every question has its type, its logic, its offline plan, and its publish. Publish the form, test it with the real crew, and watch the first records come in.</p></div>';
+  }
+  h += '<div class="panel"><h3>The plan, in four phases</h3><ol>';
+  p.phases.forEach(function(ph){ h += '<li><b>' + ph.name + ' (' + fmtDays(ph.days) + ' person-days).</b> ' + ph.text + '</li>'; });
+  h += '</ol></div>';
+  h += '<div class="panel"><h3>Checklist: print this and work down it</h3><ol>';
+  h += '<li>Walk the job with the crew and list the questions in the order they meet them.</li>';
+  h += '<li>Give every question the right type, and keep the form under 30 questions.</li>';
+  h += '<li>Write the relevant rules, the constraints with their messages, and the calculations.</li>';
+  h += '<li>Type every calculate and hidden field with bind::esri:FieldType and bind::type.</li>';
+  h += '<li>Mark every question that must be answered as required, including the ones inside repeats.</li>';
+  h += '<li>Set the offline plan, the inbox, and the sharing before you publish.</li>';
+  h += '<li>Name the size limit on every photo question.</li>';
+  h += '<li>Set the accuracy on every geopoint question to what the work actually needs.</li>';
+  h += '<li>Write a version number and a change note on every publish, and back up the XLSForm first.</li>';
+  h += '<li>Pilot the form with the real crew, on their devices, in the field.</li>';
+  h += '</ol></div>';
+  return h;
+}
+function readState(){
+  var s = {useCase: document.getElementById("useCase").value,
+    questions: parseInt(document.getElementById("questions").value, 10) || 18,
+    types: document.getElementById("types").value,
+    logic: document.getElementById("logic").value,
+    required: document.getElementById("required").value,
+    fieldtypes: document.getElementById("fieldtypes").value,
+    where: document.getElementById("where").value,
+    offlinePlan: document.getElementById("offlinePlan").value,
+    inbox: document.getElementById("inbox").value,
+    versioning: document.getElementById("versioning").value,
+    testing: document.getElementById("testing").value,
+    checks: {}};
+  CHECKS.forEach(function(c){ s.checks[c.id] = document.getElementById(c.id).checked; });
+  return s;
+}
+function applyState(s){
+  document.getElementById("useCase").value = s.useCase;
+  document.getElementById("questions").value = s.questions;
+  document.getElementById("types").value = s.types;
+  document.getElementById("logic").value = s.logic;
+  document.getElementById("required").value = s.required;
+  document.getElementById("fieldtypes").value = s.fieldtypes;
+  document.getElementById("where").value = s.where;
+  document.getElementById("offlinePlan").value = s.offlinePlan;
+  document.getElementById("inbox").value = s.inbox;
+  document.getElementById("versioning").value = s.versioning;
+  document.getElementById("testing").value = s.testing;
+  CHECKS.forEach(function(c){ document.getElementById(c.id).checked = !!s.checks[c.id]; });
+}
+var PRESETS = {
+  ready: {useCase: "inspection", questions: 18, types: "right", logic: "full", required: "every", fieldtypes: "every", where: "offline", offlinePlan: "areas", inbox: "enabled", versioning: "require", testing: "pilot",
+    checks: {chkGroups: true, chkNames: true, chkCount: true, chkRelevant: true, chkConstraint: true, chkPhoto: true, chkGeopoint: true, chkSharing: true, chkVersion: true, chkBackup: true}},
+  department: {useCase: "permit", questions: 24, types: "right", logic: "basic", required: "every", fieldtypes: "some", where: "signal", offlinePlan: "areas", inbox: "enabled", versioning: "none", testing: "device",
+    checks: {chkGroups: true, chkNames: true, chkCount: false, chkRelevant: true, chkConstraint: false, chkPhoto: true, chkGeopoint: false, chkSharing: true, chkVersion: true, chkBackup: false}},
+  scratch: {useCase: "damage", questions: 12, types: "none", logic: "none", required: "none", fieldtypes: "none", where: "offline", offlinePlan: "none", inbox: "needed", versioning: "none", testing: "none",
+    checks: {chkGroups: false, chkNames: true, chkCount: false, chkRelevant: false, chkConstraint: false, chkPhoto: false, chkGeopoint: false, chkSharing: false, chkVersion: false, chkBackup: false}}
+};
+var CLEAR_STATE = {useCase: "inspection", questions: 18, types: "none", logic: "none", required: "none", fieldtypes: "none", where: "offline", offlinePlan: "none", inbox: "needed", versioning: "none", testing: "none",
+  checks: {chkGroups: false, chkNames: false, chkCount: false, chkRelevant: false, chkConstraint: false, chkPhoto: false, chkGeopoint: false, chkSharing: false, chkVersion: false, chkBackup: false}};
+function buildPlan(){
+  var s = readState();
+  var p = computePlan(s);
+  var box = document.getElementById("results");
+  box.innerHTML = renderPlan(p, s);
+  box.style.display = "block";
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+if (typeof document !== "undefined" && document.getElementById){
+  document.getElementById("buildBtn").addEventListener("click", buildPlan);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearAll").addEventListener("click", function(){
+    applyState(CLEAR_STATE);
+    document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").style.display = "none";
+  });
+  document.querySelectorAll(".preset[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(PRESETS[btn.getAttribute("data-preset")]);
+      buildPlan();
+    });
+  });
+}
+if (typeof module !== "undefined" && module.exports){ module.exports = {computePlan: computePlan, renderPlan: renderPlan, verdictFor: verdictFor, offlinePoints: offlinePoints, readState: readState, applyState: applyState, PRESETS: PRESETS, CLEAR_STATE: CLEAR_STATE, USE_CASES: USE_CASES}; }
+</script>
+</body>
+</html>
