@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enterprise Geodatabase Replication Planner: sync edits between geodatabases without losing them, by Janaki Gattu</title>
+<meta name="description" content="A working Enterprise Geodatabase Replication Planner by Janaki Gattu. Say what replica type, versioning, and sync you need and get a replication readiness score, the replica topology, the sync schedule, and the plan to create a replica. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>Enterprise Geodatabase Replication Planner</h1>
+  <p class="lede">A replica that cannot sync is a copy with a deadline. Most replication projects fail on the versioning model, not the network. Say what replica type, versioning, and sync you need, and get a replication readiness score, the replica topology, the sync schedule, and the plan to create a replica your offices can trust.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, and effort estimates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your replication need</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the score, the topology, the sync schedule, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">County offices, two-way, ready</button>
+    <button class="preset" data-preset="department">City, one-way to a file geodatabase</button>
+    <button class="preset" data-preset="scratch">Small team, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>Replica type and versioning</h2>
+  <p class="secnote">Replication is built on traditional versioning. Branch versioned data cannot be replicated in any replica type, and data versioned with move edits to base cannot be replicated either. The replica type decides which geodatabase the child can live in.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="type">Replica type <small>Which way the edits travel.</small></label>
+      <select id="type">
+        <option value="twoway" selected>Two-way, edits travel in both directions</option>
+        <option value="oneway">One-way, parent to child, child is read-only</option>
+        <option value="onewayChild">One-way, child to parent, edits collected back</option>
+        <option value="checkout">Checkout, edited once and checked back in</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="versioning">Versioning model of the data <small>How the datasets are registered today.</small></label>
+      <select id="versioning">
+        <option value="traditional" selected>Traditionally versioned</option>
+        <option value="moveToBase">Traditionally versioned, with move edits to base</option>
+        <option value="branch">Branch versioned</option>
+        <option value="nonversioned">Non-versioned</option>
+        <option value="mixed">Mixed, some versioned and some not</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="child">Child geodatabase <small>Where the child replica lives.</small></label>
+      <select id="child">
+        <option value="enterprise" selected>Enterprise geodatabase</option>
+        <option value="file">File geodatabase</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="globalIds">GlobalIDs <small>One-way and two-way replicas need a GlobalID on every dataset.</small></label>
+      <select id="globalIds">
+        <option value="yes">Yes, every dataset has a GlobalID column</option>
+        <option value="no" selected>No, some datasets are missing GlobalIDs</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="archiving">Archiving to track changes <small>For one-way replicas, archiving can track the changes instead of versioning.</small></label>
+      <select id="archiving">
+        <option value="yes">Yes, archiving is enabled on the parent data</option>
+        <option value="no" selected>No, changes are tracked by versioning only</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="complex">Complex types in the data <small>Topologies, network datasets, annotation, and dimension feature classes.</small></label>
+      <select id="complex">
+        <option value="none" selected>None, simple features only</option>
+        <option value="topoFull">Present, full model on the child</option>
+        <option value="topoSimple">Present, simple model on the child</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sites">Child replicas <small>How many child sites the parent will sync with.</small></label>
+      <input type="number" id="sites" min="1" max="5" value="1">
+    </div>
+    <div class="field">
+      <label for="sync">Sync method <small>How the changes travel between the replicas.</small></label>
+      <select id="sync">
+        <option value="connected" selected>Connected, through a geodata service on ArcGIS Server</option>
+        <option value="xml">Disconnected, XML delta files carried between sites</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="freq">Sync frequency <small>How often the replicas sync.</small></label>
+      <select id="freq">
+        <option value="daily" selected>Daily, after the editing day closes</option>
+        <option value="weekly">Weekly, on the agreed day</option>
+        <option value="onDemand">On demand, when the team asks for it</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="conflict">Conflict policy <small>What wins when both sides edit the same feature. Only two-way replicas detect conflicts.</small></label>
+      <select id="conflict">
+        <option value="parentWins" selected>Parent wins</option>
+        <option value="childWins">Child wins</option>
+        <option value="manual">Manual review, no automatic winner</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>Readiness checks</h2>
+  <p class="secnote">Ten checks, in three groups. Tick what is already true. Every unticked check becomes a gap with a fix and an effort figure.</p>
+  <div class="grid">
+    <div class="field checks full" id="checksBox">
+      <b>Data</b>
+      <label><input type="checkbox" class="rcheck" id="chkParent"> Parent geodatabase is an enterprise geodatabase</label>
+      <label><input type="checkbox" class="rcheck" id="chkSameParent"> All datasets in the replica come from the same parent geodatabase</label>
+      <label><input type="checkbox" class="rcheck" id="chkWrite"> The database user has write access to the parent data</label>
+      <b>Versioning</b>
+      <label><input type="checkbox" class="rcheck" id="chkTraditional"> Every dataset is registered as traditionally versioned, without move edits to base</label>
+      <label><input type="checkbox" class="rcheck" id="chkDocumented"> Replica names, versions, and sync owners documented for every site</label>
+      <b>Sync</b>
+      <label><input type="checkbox" class="rcheck" id="chkReplicaVersion"> Replica version named, and the parent on DEFAULT for archiving-based one-way replicas</label>
+      <label><input type="checkbox" class="rcheck" id="chkSyncTested"> Sync path tested on a copy first, geodata service or XML delta files</label>
+      <label><input type="checkbox" class="rcheck" id="chkConflict"> Conflict policy written down and agreed by both sides</label>
+      <b>Operations</b>
+      <label><input type="checkbox" class="rcheck" id="chkBackup"> Compress run and a full backup taken before the first create</label>
+      <label><input type="checkbox" class="rcheck" id="chkTestSync"> A test sync run on a small replica before the full create</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn">Build my replication plan</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a replica gets created</h3>
+    <ol>
+      <li><b>Start with the versioning model.</b> Replication is built on traditional versioning. Branch versioned data and data with move edits to base cannot be replicated in any replica type.</li>
+      <li><b>Check the GlobalIDs.</b> One-way and two-way replicas need a GlobalID on every dataset, so rows stay unique across geodatabases. A checkout replica does not need them.</li>
+      <li><b>Choose the replica type.</b> Two offices editing the same data need two-way. A read-only copy for a field office needs one-way parent to child. Temporary field work needs checkout: edit once, check in once, and the replica is deleted.</li>
+      <li><b>Create it.</b> Use the Create Replica tool in ArcGIS Pro, or Create Replica from Server when the parent is remote and reached through a geodata service. All datasets must come from the same parent geodatabase.</li>
+      <li><b>Sync on a copy first.</b> Test the sync path, watch for conflicts, and only then create the full replica and schedule the regular sync.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    Sources: Esri, Prepare data for replication, ArcGIS Pro (<a href="https://pro.arcgis.com/en/pro-app/3.1/help/data/geodatabases/overview/prepare-data-for-replication.htm">pro.arcgis.com</a>); Esri, Replication and geodatabase compatibility, ArcGIS Pro (<a href="https://pro.arcgis.com/en/pro-app/latest/help/data/geodatabases/overview/replication-and-geodatabase-compatibility.htm">pro.arcgis.com</a>); Esri, Create Replica (Data Management Tools) (<a href="https://doc.esri.com/en/arcgis-pro/latest/tool-reference/data-management/create-replica.html">doc.esri.com</a>); Esri, Ways to distribute data in ArcGIS (<a href="https://www.esri.com/arcgis-blog/products/arcgis-pro/sharing-collaboration/ways-to-distribute-data-in-arcgis">esri.com</a>). Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/enterprise-geodatabase-design-planner/">enterprise geodatabase design planner</a> chooses the versioning model, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-branch-versioning-planner/">branch versioning planner</a> covers the move to branch versioning, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-disconnected-environment-planner/">disconnected environment planner</a> plans the offline deployment, and the <a href="https://janakigattu.github.io/projects/webgisdr-backup-recovery-planner/">WebGISDR backup and recovery planner</a> backs the parent up before the first create.
+  </div>
+</main>
+<footer>
+  <h2>Your replica is one plan away.</h2>
+  <p>Email Janaki with the replica type, the number of sites, and the score, and she will tell you what the first replica looks like. Or book a session and work through the versioning together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Geodatabase%20replication%20plan">Email Janaki &rarr;</a>
+  &nbsp;&nbsp;<a href="https://janakigattu.github.io/#book">Book a session &rarr;</a>
+</footer>
+</div>
+<script>
+var CHECK_POINTS = 3;
+var CHECKS = [
+  {id: "chkParent", group: "Data", label: "Parent geodatabase is an enterprise geodatabase", fix: "Confirm the parent is an enterprise geodatabase, not a file geodatabase", days: 0.5},
+  {id: "chkSameParent", group: "Data", label: "All datasets in the replica come from the same parent geodatabase", fix: "Keep every dataset in the replica from the one parent geodatabase", days: 0.5},
+  {id: "chkWrite", group: "Data", label: "The database user has write access to the parent data", fix: "Give the connecting database user write access to the parent data", days: 0.5},
+  {id: "chkTraditional", group: "Versioning", label: "Every dataset is registered as traditionally versioned, without move edits to base", fix: "Register every dataset as traditionally versioned, without move edits to base", days: 1.0},
+  {id: "chkDocumented", group: "Versioning", label: "Replica names, versions, and sync owners documented for every site", fix: "Document the replica name, version, and sync owner for every site", days: 1.0},
+  {id: "chkReplicaVersion", group: "Sync", label: "Replica version named, and the parent on DEFAULT for archiving-based one-way replicas", fix: "Name the replica version, and connect the parent to DEFAULT when archiving tracks the changes", days: 0.5},
+  {id: "chkSyncTested", group: "Sync", label: "Sync path tested on a copy first, geodata service or XML delta files", fix: "Test the sync path on a copy of the replica before the real sync", days: 1.5},
+  {id: "chkConflict", group: "Sync", label: "Conflict policy written down and agreed by both sides", fix: "Write the conflict policy down and get both sides to agree it", days: 0.5},
+  {id: "chkBackup", group: "Operations", label: "Compress run and a full backup taken before the first create", fix: "Run compress and take a full backup before creating the replica", days: 0.5},
+  {id: "chkTestSync", group: "Operations", label: "A test sync run on a small replica before the full create", fix: "Run a test sync on a small replica before creating the full one", days: 1.0}
+];
+var REPLICA_TYPES = [
+  {name: "Two-way", direction: "Both directions", child: "Enterprise on both ends", versioning: "Traditionally versioned, GlobalIDs on every dataset", best: "Two offices editing the same data"},
+  {name: "One-way, parent to child", direction: "Parent to child only", child: "Enterprise or file geodatabase", versioning: "Traditionally versioned, GlobalIDs on every dataset", best: "A read-only copy for a field office"},
+  {name: "One-way, child to parent", direction: "Child to parent only", child: "Enterprise on both ends", versioning: "Traditionally versioned, GlobalIDs on every dataset", best: "Field edits collected back to the centre"},
+  {name: "Checkout", direction: "Checked out once, checked in once", child: "Enterprise or file geodatabase", versioning: "Versioned or non-versioned, never a mix", best: "Temporary disconnected editing, then the replica is deleted"}
+];
+var VERDICTS = [
+  {min: 75, name: "Ready to create the replica", cls: ""},
+  {min: 50, name: "Create one replica first", cls: "amber"},
+  {min: 25, name: "Close the gaps first", cls: "amber"},
+  {min: 0, name: "Not ready yet", cls: "red"}
+];
+function roundHalf(n){ return Math.round(n * 2) / 2; }
+function fmtDays(n){ return (Math.round(n * 10) / 10).toFixed(1); }
+function verdictFor(score){
+  for (var i = 0; i < VERDICTS.length; i++){ if (score >= VERDICTS[i].min) return VERDICTS[i]; }
+  return VERDICTS[VERDICTS.length - 1];
+}
+function fitScore(type, child){
+  if (type === "twoway" || type === "onewayChild"){ return child === "enterprise" ? 25 : 5; }
+  return 25;
+}
+function versionScore(type, versioning){
+  if (versioning === "traditional") return 25;
+  if (versioning === "moveToBase") return 0;
+  if (versioning === "branch") return 0;
+  if (versioning === "nonversioned"){
+    if (type === "checkout") return 20;
+    if (type === "oneway") return 10;
+    return 0;
+  }
+  if (versioning === "mixed") return 5;
+  return 0;
+}
+function dataPrepScore(s){
+  var g = 0;
+  if (s.globalIds === "yes") g = 10;
+  else if (s.type === "checkout") g = 5;
+  var a = (s.type === "oneway") ? (s.archiving === "yes" ? 5 : 0) : 5;
+  var c = (s.complex === "topoSimple") ? 2 : 5;
+  return {globalIds: g, archiving: a, complex: c, total: g + a + c};
+}
+function computePlan(s){
+  var fit = fitScore(s.type, s.child);
+  var ver = versionScore(s.type, s.versioning);
+  var dp = dataPrepScore(s);
+  var checksTicked = 0;
+  var gaps = [];
+  CHECKS.forEach(function(c){
+    if (s.checks[c.id]) { checksTicked++; }
+    else { gaps.push({label: c.label, fix: c.fix, days: c.days}); }
+  });
+  var checksScore = checksTicked * CHECK_POINTS;
+  var score = fit + ver + dp.total + checksScore;
+  var condGaps = [];
+  if (s.versioning === "branch") condGaps.push({label: "Branch versioned data cannot be replicated", fix: "Replicate a traditionally versioned copy of the data, or unregister branch versioning where the data no longer needs it", days: 5.0});
+  if (s.versioning === "moveToBase") condGaps.push({label: "Data versioned with move edits to base cannot be replicated", fix: "Register the data as traditionally versioned without move edits to base", days: 3.0});
+  if ((s.type === "twoway" || s.type === "onewayChild") && s.child === "file") condGaps.push({label: "Two-way and child-to-parent replicas need an enterprise geodatabase on both ends", fix: "Stand up an enterprise geodatabase for the child replica, or change the replica type to one-way parent-to-child or checkout", days: 2.0});
+  if ((s.type === "twoway" || s.type === "oneway" || s.type === "onewayChild") && s.globalIds === "no") condGaps.push({label: "One-way and two-way replicas need a GlobalID on every dataset", fix: "Add a GlobalID column to every dataset in the replica", days: 2.0});
+  if (s.type === "checkout" && s.versioning === "mixed") condGaps.push({label: "A checkout replica cannot mix versioned and non-versioned data", fix: "Register all the data the same way, versioned or non-versioned, before the checkout", days: 2.0});
+  if ((s.type === "twoway" || s.type === "onewayChild") && s.complex === "topoSimple") condGaps.push({label: "Two-way and child-to-parent replicas use the full model, not the simple model", fix: "Use the full access model for this replica type, or change the replica type to one-way parent-to-child or checkout", days: 1.0});
+  gaps = condGaps.concat(gaps);
+  var caps = [];
+  if (s.versioning === "branch") caps.push({band: 2, note: "Branch versioned data cannot be replicated in any replica type, so the verdict cannot rise above Close the gaps first. Replicate a traditionally versioned copy instead."});
+  if (s.versioning === "moveToBase") caps.push({band: 2, note: "Data versioned with move edits to base cannot be replicated, so the verdict cannot rise above Close the gaps first."});
+  if ((s.type === "twoway" || s.type === "onewayChild") && s.child === "file") caps.push({band: 2, note: "Two-way and child-to-parent replicas need an enterprise geodatabase on both ends, so the verdict cannot rise above Close the gaps first."});
+  if ((s.type === "twoway" || s.type === "oneway" || s.type === "onewayChild") && s.globalIds === "no") caps.push({band: 2, note: "One-way and two-way replicas need a GlobalID on every dataset, so the verdict cannot rise above Close the gaps first."});
+  if (s.type === "checkout" && s.versioning === "mixed") caps.push({band: 2, note: "A checkout replica cannot mix versioned and non-versioned data, so the verdict cannot rise above Close the gaps first."});
+  var uncapped = verdictFor(score);
+  var verdict = uncapped;
+  var capNotes = [];
+  var capBand = 0;
+  caps.forEach(function(c){ if (c.band > capBand) capBand = c.band; });
+  if (caps.length > 0 && uncapped.min > VERDICTS[capBand].min){
+    verdict = VERDICTS[capBand];
+    caps.forEach(function(c){ capNotes.push(c.note); });
+  }
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = roundHalf(effort);
+  var p1 = roundHalf(effort * 0.4), p2 = roundHalf(effort * 0.3), p3 = roundHalf(effort * 0.2);
+  var p4 = roundHalf(effort - p1 - p2 - p3);
+  var phases = [
+    {name: "Phase 1: Versioning and data", days: p1, text: "Fix the versioning model, add the GlobalIDs, and confirm the parent and the datasets."},
+    {name: "Phase 2: Create the replica", days: p2, text: "Name the replica version, choose the replica type, and create it with the Create Replica tool."},
+    {name: "Phase 3: Test the sync", days: p3, text: "Test the sync path on a copy, watch for conflicts, and agree the conflict policy."},
+    {name: "Phase 4: Operate", days: p4, text: "Run the first sync, schedule the regular sync, and name the owner of each replica."}
+  ];
+  var sites = Math.min(5, Math.max(1, parseInt(s.sites, 10) || 1));
+  return {
+    score: score, fit: fit, versioning: ver, dataPrep: dp.total,
+    globalIdsScore: dp.globalIds, archivingScore: dp.archiving, complexScore: dp.complex,
+    checksTicked: checksTicked, checksScore: checksScore, verdict: verdict, uncapped: uncapped,
+    capNotes: capNotes, gaps: gaps, effort: effort, phases: phases, sites: sites
+  };
+}
+function esc(t){ return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function typeName(t){
+  if (t === "twoway") return "Two-way";
+  if (t === "oneway") return "One-way, parent to child";
+  if (t === "onewayChild") return "One-way, child to parent";
+  return "Checkout";
+}
+function childVersioning(s){
+  if (s.type === "twoway" || s.type === "onewayChild") return "Traditionally versioned";
+  if (s.type === "oneway") return "Not versioned, read-only copy";
+  return "Versioned or non-versioned, as checked out";
+}
+function directionText(s, side){
+  if (s.type === "twoway") return "Sends and receives";
+  if (s.type === "oneway") return side === "parent" ? "Sends" : "Receives, read-only";
+  if (s.type === "onewayChild") return side === "parent" ? "Receives" : "Sends";
+  return side === "parent" ? "Receives the check-in" : "Edited once, then checked in and deleted";
+}
+function freqText(f){
+  if (f === "daily") return "Sync every day, after the editing day closes.";
+  if (f === "weekly") return "Sync once a week, on the agreed day.";
+  return "Sync when the team asks for it, not on a schedule. Name who asks.";
+}
+function renderPlan(p, s){
+  var h = "";
+  h += '<div class="scorecard"><div class="big' + (p.verdict.cls ? " " + p.verdict.cls : "") + '">' + p.score + '<span style="font-size:1.2rem"> / 100</span></div>';
+  h += '<p class="verdict">' + p.verdict.name + '</p>';
+  h += '<p>Replica fit <b>' + p.fit + '</b> of 25, versioning <b>' + p.versioning + '</b> of 25, data prep <b>' + p.dataPrep + '</b> of 20 (GlobalIDs ' + p.globalIdsScore + ', archiving ' + p.archivingScore + ', complex types ' + p.complexScore + '), readiness checks <b>' + p.checksTicked + ' of 10</b> for <b>' + p.checksScore + '</b> of 30.</p>';
+  if (p.capNotes.length){
+    p.capNotes.forEach(function(n){ h += '<p class="capnote">Cap: ' + esc(n) + '</p>'; });
+  }
+  h += '<p>Effort to close the gaps: <b>' + fmtDays(p.effort) + ' person-days</b> across ' + p.gaps.length + ' gaps.</p></div>';
+  h += '<div class="panel"><h3>The replica topology</h3><table><tr><th>Replica</th><th>Geodatabase</th><th>Versioning on that side</th><th>Direction</th></tr>';
+  h += '<tr><td><b>Parent (source)</b></td><td>Enterprise geodatabase</td><td>Traditionally versioned</td><td>' + directionText(s, "parent") + '</td></tr>';
+  for (var i = 1; i <= p.sites; i++){
+    h += '<tr><td><b>Child ' + i + '</b></td><td>' + (s.child === "enterprise" ? "Enterprise geodatabase" : "File geodatabase") + '</td><td>' + childVersioning(s) + '</td><td>' + directionText(s, "child") + '</td></tr>';
+  }
+  h += '</table>';
+  h += '<p>' + typeName(s.type) + ' replication, ' + p.sites + (p.sites === 1 ? ' child replica' : ' child replicas') + '. Every dataset in the replica comes from the one parent geodatabase.</p></div>';
+  h += '<div class="panel"><h3>Sync, in plain words</h3>';
+  if (s.type === "checkout"){
+    h += '<p>A checkout replica syncs <b>once</b>: the check-in. After the check-in, the replica is deleted. If more edits are needed, a new checkout must be created.</p>';
+  } else {
+    h += '<p>' + freqText(s.freq) + '</p>';
+  }
+  if (s.sync === "connected"){
+    h += '<p>Connected sync through a <b>geodata service on ArcGIS Server</b>: the changes move when the sync runs, and no files have to be carried between sites.</p>';
+  } else {
+    h += '<p>Disconnected sync with <b>XML delta files</b>: export the changes from one replica, carry the file to the other site, and import it there. Name who carries the file and where it is stored.</p>';
+  }
+  if (s.type !== "checkout"){
+    h += '<p>Each sync sends the <b>adds, updates, and deletes since the last sync</b>. One-way replicas send in one direction only. Two-way replicas send in both directions, and conflicts are detected at sync time.</p>';
+  }
+  if (s.type === "oneway" && s.archiving === "yes"){
+    h += '<p>Archiving tracks the changes on the parent, and the parent replica version is DEFAULT. That is the setup a one-way replica with archiving needs.</p>';
+  }
+  if (s.type === "oneway" && s.archiving === "no"){
+    h += '<p>Changes are tracked by versioning, not archiving. If the team wants archiving to track the changes instead, enable it on the parent data and keep the parent on DEFAULT.</p>';
+  }
+  h += '</div>';
+  if (s.type === "twoway"){
+    h += '<div class="panel"><h3>Conflicts, decided before the first sync</h3>';
+    if (s.conflict === "parentWins") h += '<p>Policy: <b>parent wins</b>. When both sides edit the same feature, the parent version of the edit stands and the child edit is lost. Say so to the child editors before the first sync, not after it.</p>';
+    else if (s.conflict === "childWins") h += '<p>Policy: <b>child wins</b>. When both sides edit the same feature, the child version of the edit stands and the parent edit is lost. Say so to the parent editors before the first sync, not after it.</p>';
+    else h += '<p>Policy: <b>manual review</b>. When both sides edit the same feature, no side wins automatically. Someone reviews each conflict and picks the edit to keep. Name that person before the first sync.</p>';
+    h += '<p>Conflicts are detected during synchronisation and resolved by this policy. A conflict the policy cannot settle goes to manual review either way.</p></div>';
+  }
+  h += '<div class="panel"><h3>Replica types, side by side</h3><table><tr><th>Type</th><th>Direction</th><th>Child geodatabase</th><th>Versioning</th><th>Best for</th></tr>';
+  REPLICA_TYPES.forEach(function(o){
+    h += '<tr><td><b>' + o.name + '</b></td><td>' + o.direction + '</td><td>' + o.child + '</td><td>' + o.versioning + '</td><td>' + o.best + '</td></tr>';
+  });
+  h += '</table></div>';
+  if (p.gaps.length){
+    h += '<div class="panel"><h3>Gaps to close, heaviest first</h3><ol>';
+    p.gaps.forEach(function(g){ h += '<li><b>' + esc(g.label) + '.</b> ' + esc(g.fix) + ' (' + fmtDays(g.days) + ' person-days)</li>'; });
+    h += '</ol></div>';
+  } else {
+    h += '<div class="panel"><h3>Gaps to close</h3><p>None. Every check is ticked and every licence is in place. Create the replica, test the sync on a copy, and hand the schedule over.</p></div>';
+  }
+  h += '<div class="panel"><h3>The plan, in four phases</h3><ol>';
+  p.phases.forEach(function(ph){ h += '<li><b>' + ph.name + ' (' + fmtDays(ph.days) + ' person-days).</b> ' + ph.text + '</li>'; });
+  h += '</ol></div>';
+  h += '<div class="panel"><h3>Checklist: print this and work down it</h3><ol>';
+  h += '<li>Confirm the parent is an enterprise geodatabase and every dataset comes from it.</li>';
+  h += '<li>Register every dataset as traditionally versioned, without move edits to base.</li>';
+  h += '<li>Add a GlobalID column to every dataset in a one-way or two-way replica.</li>';
+  h += '<li>Name the replica version and agree the conflict policy with both sides.</li>';
+  h += '<li>Choose the replica type: two-way, one-way, or checkout.</li>';
+  h += '<li>Create the replica with the Create Replica tool, or Create Replica from Server for a remote geodatabase.</li>';
+  h += '<li>Test the sync path on a copy first, geodata service or XML delta files.</li>';
+  h += '<li>Run a test sync on a small replica before the full create.</li>';
+  h += '<li>Run compress and take a full backup before the first create.</li>';
+  h += '<li>Schedule the first sync and the regular sync, and name the owner of each replica.</li>';
+  h += '</ol></div>';
+  return h;
+}
+function readState(){
+  var s = {type: document.getElementById("type").value, versioning: document.getElementById("versioning").value,
+    child: document.getElementById("child").value, globalIds: document.getElementById("globalIds").value,
+    archiving: document.getElementById("archiving").value, complex: document.getElementById("complex").value,
+    sync: document.getElementById("sync").value, freq: document.getElementById("freq").value,
+    conflict: document.getElementById("conflict").value,
+    sites: parseInt(document.getElementById("sites").value, 10) || 1,
+    checks: {}};
+  CHECKS.forEach(function(c){ s.checks[c.id] = document.getElementById(c.id).checked; });
+  return s;
+}
+function applyState(s){
+  document.getElementById("type").value = s.type;
+  document.getElementById("versioning").value = s.versioning;
+  document.getElementById("child").value = s.child;
+  document.getElementById("globalIds").value = s.globalIds;
+  document.getElementById("archiving").value = s.archiving;
+  document.getElementById("complex").value = s.complex;
+  document.getElementById("sites").value = s.sites;
+  document.getElementById("sync").value = s.sync;
+  document.getElementById("freq").value = s.freq;
+  document.getElementById("conflict").value = s.conflict;
+  CHECKS.forEach(function(c){ document.getElementById(c.id).checked = !!s.checks[c.id]; });
+}
+var PRESETS = {
+  ready: {type: "twoway", versioning: "traditional", child: "enterprise", globalIds: "yes", archiving: "no", complex: "none",
+    sites: 2, sync: "connected", freq: "daily", conflict: "parentWins",
+    checks: {chkParent: true, chkSameParent: true, chkWrite: true, chkTraditional: false, chkDocumented: true, chkReplicaVersion: true, chkSyncTested: false, chkConflict: true, chkBackup: false, chkTestSync: false}},
+  department: {type: "oneway", versioning: "traditional", child: "file", globalIds: "yes", archiving: "no", complex: "topoSimple",
+    sites: 1, sync: "xml", freq: "weekly", conflict: "parentWins",
+    checks: {chkParent: true, chkSameParent: true, chkWrite: true, chkTraditional: false, chkDocumented: false, chkReplicaVersion: false, chkSyncTested: false, chkConflict: false, chkBackup: false, chkTestSync: false}},
+  scratch: {type: "twoway", versioning: "branch", child: "file", globalIds: "no", archiving: "no", complex: "none",
+    sites: 1, sync: "xml", freq: "onDemand", conflict: "manual",
+    checks: {chkParent: false, chkSameParent: false, chkWrite: false, chkTraditional: false, chkDocumented: false, chkReplicaVersion: false, chkSyncTested: false, chkConflict: false, chkBackup: false, chkTestSync: false}}
+};
+var CLEAR_STATE = {type: "twoway", versioning: "traditional", child: "enterprise", globalIds: "no", archiving: "no", complex: "none",
+  sites: 1, sync: "connected", freq: "daily", conflict: "parentWins",
+  checks: {chkParent: false, chkSameParent: false, chkWrite: false, chkTraditional: false, chkDocumented: false, chkReplicaVersion: false, chkSyncTested: false, chkConflict: false, chkBackup: false, chkTestSync: false}};
+function buildPlan(){
+  var s = readState();
+  var p = computePlan(s);
+  var box = document.getElementById("results");
+  box.innerHTML = renderPlan(p, s);
+  box.style.display = "block";
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+if (typeof document !== "undefined" && document.getElementById){
+  document.getElementById("buildBtn").addEventListener("click", buildPlan);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearAll").addEventListener("click", function(){
+    applyState(CLEAR_STATE);
+    document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").style.display = "none";
+  });
+  document.querySelectorAll(".preset[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(PRESETS[btn.getAttribute("data-preset")]);
+      buildPlan();
+    });
+  });
+}
+if (typeof module !== "undefined" && module.exports){ module.exports = {computePlan: computePlan, renderPlan: renderPlan, fitScore: fitScore, versionScore: versionScore, dataPrepScore: dataPrepScore, readState: readState, applyState: applyState, PRESETS: PRESETS, CLEAR_STATE: CLEAR_STATE, verdictFor: verdictFor}; }
+</script>
+</body>
+</html>
