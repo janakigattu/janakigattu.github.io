@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Geocoding Service Planner: publish a geocode service your teams can trust, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Geocoding Service Planner by Janaki Gattu. Say what reference data, locator, and match quality you need and get a geocoding readiness score, the expected match rate, the credit cost, and the plan to publish a geocode service. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:#d4d4d4}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+  .pill.ok{color:var(--accent);border-color:var(--accent)}
+  .pill.warn{color:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--red);border-color:var(--red)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.presets,.btns,.howto,.sources,footer,.back{display:none!important}
+    #results{display:block!important}
+    .scorecard,.panel{background:#fff;border:1px solid #ccc}
+    .scorecard p,.panel p,.panel li{color:#222}
+    .scorecard p b,.panel li b{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS Services &middot; Live &middot; Try It Now</p>
+  <h1>ArcGIS Enterprise Geocoding Service Planner</h1>
+  <p class="lede">An address that does not match is a customer, a parcel, or a work order the map cannot find. Most geocoding projects fail on the reference data and the match settings, not the locator. Say what reference data, locator, and match quality you need, and get a geocoding readiness score, the match rate to expect, the credit cost, and the plan to publish a geocode service your teams can trust.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent anywhere, stored anywhere, or seen by anyone. No backend, no API key, no account. The score weights, verdict bands, effort estimates, and match rates are planning rules from practice, not vendor numbers.</p>
+</header>
+<main>
+  <h2>Your geocoding need</h2>
+  <p class="secnote">Three teams to start from, or fill in your own answers. Everything below feeds the score, the match rate, the credit cost, and the plan.</p>
+  <div class="presets">
+    <button class="preset" data-preset="ready">County with StreetMap Premium, ready</button>
+    <button class="preset" data-preset="department">City, halfway</button>
+    <button class="preset" data-preset="scratch">Small team, starting from scratch</button>
+    <button class="preset" id="clearAll">Clear all</button>
+  </div>
+
+  <h2>Reference data and locator</h2>
+  <p class="secnote">Every geocode service needs a locator, and every locator is built from reference data. The reference data decides what can match at all. A locator built from street centerlines can match a street address. It cannot give you a rooftop point.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="data">Reference data <small>What the locator matches addresses against.</small></label>
+      <select id="data">
+        <option value="ownPoints">Our own address points (parcels, address points)</option>
+        <option value="ownCenterlines">Our own street centerlines, with house number ranges</option>
+        <option value="smp" selected>ArcGIS StreetMap Premium locators</option>
+        <option value="online">ArcGIS World Geocoding Service (ArcGIS Online)</option>
+        <option value="none">No reference data yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="locator">Locator state <small>Where the locator itself stands today.</small></label>
+      <select id="locator">
+        <option value="built" selected>Built in Pro and tested on sample addresses</option>
+        <option value="builtUntested">Built, not yet tested</option>
+        <option value="composite">Composite locator, roles not yet tuned</option>
+        <option value="none">No locator built</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="target">Match quality target <small>How precise the answer has to be.</small></label>
+      <select id="target">
+        <option value="point" selected>Point address (rooftop or parcel centroid)</option>
+        <option value="street">Street address (interpolated on the street)</option>
+        <option value="postal">Postal or place level is good enough</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="reverse">Reverse geocoding <small>Does the team need coordinates turned back into addresses?</small></label>
+      <select id="reverse">
+        <option value="yes" selected>Yes, reverse geocoding is needed</option>
+        <option value="no">No, forward geocoding only</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="batch">Addresses to geocode a month <small>How many addresses the batch will carry in a normal month.</small></label>
+      <input type="number" id="batch" min="0" value="50000">
+    </div>
+    <div class="field">
+      <label for="searches">Interactive searches a day <small>How many single-address searches the team runs in a normal day.</small></label>
+      <input type="number" id="searches" min="0" value="500">
+    </div>
+    <div class="field full">
+      <label for="deployment">Where the geocode service lives <small>The publishing path decides the licence and the utility service setup.</small></label>
+      <select id="deployment">
+        <option value="federated" selected>Federated Server with the portal, set as the geocoding utility service</option>
+        <option value="standalone">Stand-alone ArcGIS Server, published from ArcGIS Pro</option>
+        <option value="onlineOnly">ArcGIS Online only, no Enterprise geocode service</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>Licence and platform</h2>
+  <p class="secnote">A locator shared from ArcGIS Pro to an Enterprise portal also publishes a geocode service to the federated Server site. From Pro 2.4 you can also publish a geocode service directly to a stand-alone Server, with no portal needed. StreetMap Premium locators need the extension authorised on Server and in Pro.</p>
+  <div class="grid">
+    <div class="field checks full">
+      <label><input type="checkbox" id="licFederated" checked> Server site federated to the portal, so Pro and Map Viewer find the service</label>
+      <label><input type="checkbox" id="licUtility" checked> Geocoding utility service set in the portal (Organization, Settings, Utility Services)</label>
+      <label><input type="checkbox" id="licSMP" checked> StreetMap Premium extension authorised on Server and in Pro, if that is the reference data</label>
+    </div>
+  </div>
+
+  <h2>Readiness checks</h2>
+  <p class="secnote">Eight checks, in three groups. Tick what is already true. Every unticked check becomes a gap with a fix and an effort figure.</p>
+  <div class="grid">
+    <div class="field checks full" id="checksBox">
+      <b>Data</b>
+      <label><input type="checkbox" class="rcheck" id="chkCurrent" checked> Reference data is current and covers the whole area</label>
+      <label><input type="checkbox" class="rcheck" id="chkStandardise" checked> Input addresses are standardised before the batch</label>
+      <label><input type="checkbox" class="rcheck" id="chkRanges" checked> House number ranges checked on the centerlines, or address points checked against parcels</label>
+      <b>Locator</b>
+      <label><input type="checkbox" class="rcheck" id="chkMatchScore" checked> Minimum match score set for the use case (60 is the default, 80 or higher for high confidence)</label>
+      <label><input type="checkbox" class="rcheck" id="chkSpelling" checked> Spelling sensitivity reviewed (80 is the default, it allows only minor variations)</label>
+      <label><input type="checkbox" class="rcheck" id="chkRoles" checked> Composite locator roles tuned, or a single locator confirmed sufficient</label>
+      <b>Operations</b>
+      <label><input type="checkbox" class="rcheck" id="chkRematch"> Rematch workflow set for the addresses that do not match</label>
+      <label><input type="checkbox" class="rcheck" id="chkRefresh"> Refresh schedule set for the reference data and the locator</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="buildBtn">Build my geocoding plan</button>
+    <button class="ghost" id="printBtn">Print the plan</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How a geocode service gets published</h3>
+    <ol>
+      <li><b>Start with the reference data.</b> Address points give point matches. Centerlines give street matches. No reference data means no locator, and no locator means no service.</li>
+      <li><b>Build the locator in ArcGIS Pro.</b> Use the Create Locator or Create Feature Locator tool, then test it on sample addresses and read the match scores before you publish anything.</li>
+      <li><b>Set the match score for the use case.</b> The minimum match score is 60 by default, and 80 to 99 is generally a good match. A high-confidence use case wants a higher threshold. The setting applies to batch geocoding.</li>
+      <li><b>Publish it.</b> Share the locator from Pro to the portal, which also publishes the geocode service to the federated Server. Or publish directly to a stand-alone Server from Pro 2.4. Then set it as the portal geocoding utility service so Map Viewer and Pro find it.</li>
+      <li><b>Run the batch, then rematch.</b> Geocode the table, read the match rate, and rematch what did not match. The misses usually share a pattern: a missing subdivision, a new road, or a spelling the locator cannot forgive.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    Sources: Esri, Geocode services and locators, ArcGIS Server 12.0 (<a href="https://enterprise.arcgis.com/en/server/12.0/publish-services/linux/geocode-services.htm">enterprise.arcgis.com</a>); Esri, Geocode with StreetMap Premium locators in ArcGIS Pro (<a href="https://pro.arcgis.com/en/pro-app/latest/help/data/streetmap-premium/geocoding-with-streetmap-premium-locators-in-arcgis-pro.htm">pro.arcgis.com</a>); Esri, Tips for improving geocoding quality, ArcGIS Pro (<a href="https://doc.esri.com/en/arcgis-pro/latest/help/data/geocoding/tips-for-improving-geocoding-quality.html">doc.esri.com</a>); Esri, Share a locator, ArcGIS Business Analyst Enterprise 12.0 (<a href="https://doc.arcgis.com/en/business-analyst/enterprise/12.0/linux/publishing-a-geocode-utility-service.htm">doc.arcgis.com</a>). The credit rate for the ArcGIS Online comparison, 40 credits per 1,000 geocodes, comes from the <a href="https://janakigattu.github.io/projects/arcgis-online-credit-estimator/">ArcGIS Online Credit Estimator</a> on this site. Prior and next steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-disconnected-environment-planner/">disconnected environment planner</a> covers locator packages for offline work, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-routing-service-planner/">routing service planner</a> publishes services from the same streets data, and the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">sizing estimator</a> sizes the machines the services run on.
+  </div>
+</main>
+<footer>
+  <h2>Your geocode service is one plan away.</h2>
+  <p>Email Janaki with the reference data you have, the addresses a month, and the score, and she will tell you what the first locator build looks like. Or book a session and work through the reference data together.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=Geocoding%20service%20plan">Email Janaki &rarr;</a>
+  &nbsp;&nbsp;<a href="https://janakigattu.github.io/#book">Book a session &rarr;</a>
+</footer>
+</div>
+<script>
+var DATA_SCORE = {ownPoints: 25, ownCenterlines: 20, smp: 25, online: 15, none: 0};
+var LOCATOR_SCORE = {built: 20, builtUntested: 10, composite: 14, none: 0};
+var LICENCE_SCORE = {federated: 5, utility: 5, smp: 5};
+var CHECK_POINTS = 5;
+var CHECKS = [
+  {id: "chkCurrent", group: "Data", label: "Reference data is current and covers the whole area", fix: "Refresh the reference data so it covers the whole area and is current", days: 1.0},
+  {id: "chkStandardise", group: "Data", label: "Input addresses are standardised before the batch", fix: "Standardise the input addresses before the batch runs", days: 1.0},
+  {id: "chkRanges", group: "Data", label: "House number ranges checked, or address points checked against parcels", fix: "Check the house number ranges on the centerlines, or the address points against parcels", days: 2.0},
+  {id: "chkMatchScore", group: "Locator", label: "Minimum match score set for the use case", fix: "Set the minimum match score for the use case, 60 by default, 80 or higher for high confidence", days: 0.5},
+  {id: "chkSpelling", group: "Locator", label: "Spelling sensitivity reviewed", fix: "Review the spelling sensitivity on the locator, 80 is the default", days: 0.5},
+  {id: "chkRoles", group: "Locator", label: "Composite locator roles tuned, or a single locator confirmed sufficient", fix: "Tune the composite locator roles, or confirm a single locator is sufficient", days: 1.5},
+  {id: "chkRematch", group: "Operations", label: "Rematch workflow set for the addresses that do not match", fix: "Set a rematch workflow for the addresses that do not match", days: 1.0},
+  {id: "chkRefresh", group: "Operations", label: "Refresh schedule set for the reference data and the locator", fix: "Set a refresh schedule for the reference data and the locator", days: 1.0}
+];
+var DATA_OPTIONS = [
+  {name: "Own address points", types: "PointAddress, StreetAddress, intersection", cost: "Data work only, no licence", offline: "Yes, fully offline"},
+  {name: "Own street centerlines", types: "StreetAddress, intersection, Postal", cost: "Data work only, no licence", offline: "Yes, fully offline"},
+  {name: "ArcGIS StreetMap Premium", types: "PointAddress, StreetAddress, POI, Postal, and more", cost: "StreetMap Premium extension for Server and Pro", offline: "Yes, fully offline"},
+  {name: "ArcGIS World Geocoding Service", types: "PointAddress, StreetAddress, POI, Postal, and more", cost: "40 credits per 1,000 geocodes", offline: "No, needs internet"}
+];
+var VERDICTS = [
+  {min: 75, name: "Ready to publish the geocode service", cls: ""},
+  {min: 50, name: "Publish one locator first", cls: "amber"},
+  {min: 25, name: "Close the gaps first", cls: "amber"},
+  {min: 0, name: "Not ready yet", cls: "red"}
+];
+function roundHalf(n){ return Math.round(n * 2) / 2; }
+function fmtDays(n){ return (Math.round(n * 10) / 10).toFixed(1); }
+function verdictFor(score){
+  for (var i = 0; i < VERDICTS.length; i++){ if (score >= VERDICTS[i].min) return VERDICTS[i]; }
+  return VERDICTS[VERDICTS.length - 1];
+}
+function matchRateFor(s){
+  var base = {ownPoints: 92, ownCenterlines: 85, smp: 90, online: 88, none: 0}[s.data] || 0;
+  if (base === 0) return 0;
+  var rate = base;
+  if (s.locator === "built") rate += 5;
+  else if (s.locator === "composite") rate += 1;
+  if (s.checks.chkMatchScore) rate += 2;
+  if (s.checks.chkStandardise) rate += 3;
+  if (rate > 98) rate = 98;
+  return rate;
+}
+function computePlan(s){
+  var dataScore = DATA_SCORE[s.data] || 0;
+  var locatorScore = LOCATOR_SCORE[s.locator] || 0;
+  var licenceScore = (s.licFederated ? LICENCE_SCORE.federated : 0) + (s.licUtility ? LICENCE_SCORE.utility : 0) + (s.licSMP ? LICENCE_SCORE.smp : 0);
+  var checksTicked = 0;
+  var gaps = [];
+  CHECKS.forEach(function(c){
+    if (s.checks[c.id]) { checksTicked++; }
+    else { gaps.push({label: c.label, fix: c.fix, days: c.days}); }
+  });
+  var checksScore = checksTicked * CHECK_POINTS;
+  var score = dataScore + locatorScore + licenceScore + checksScore;
+  if (s.data === "none") gaps.unshift({label: "No reference data to build a locator from", fix: "Get address points or centerlines for your area, license StreetMap Premium, or use the ArcGIS World Geocoding Service", days: 5.0});
+  if (s.data === "ownCenterlines" && s.target === "point") gaps.unshift({label: "Point matches need address points, not centerlines", fix: "Get address points for the area, or accept street-level matches and change the target", days: 4.0});
+  if (s.locator === "none") gaps.push({label: "No locator built", fix: "Build the locator in ArcGIS Pro with the Create Locator or Create Feature Locator tool", days: 4.0});
+  if (s.reverse === "yes" && s.locator !== "built") gaps.push({label: "Reverse geocoding needs a tested locator", fix: "Build the locator, enable reverse geocoding, and test it with known points", days: 1.0});
+  var caps = [];
+  if (s.data === "none") caps.push({band: 2, note: "No reference data: the verdict cannot rise above Close the gaps first, because there is no locator to publish from. The honest path is StreetMap Premium or the ArcGIS World Geocoding Service."});
+  if (s.data === "ownCenterlines" && s.target === "point") caps.push({band: 1, note: "Point target on centerlines only: the verdict cannot rise above Publish one locator first, because centerlines give street-level matches, not point addresses."});
+  var uncapped = verdictFor(score);
+  var verdict = uncapped;
+  var capNotes = [];
+  var capBand = 0;
+  caps.forEach(function(c){ if (c.band > capBand) capBand = c.band; });
+  if (caps.length > 0 && uncapped.min > VERDICTS[capBand].min){
+    verdict = VERDICTS[capBand];
+    caps.forEach(function(c){ capNotes.push(c.note); });
+  }
+  var effort = 0;
+  gaps.forEach(function(g){ effort += g.days; });
+  effort = roundHalf(effort);
+  var p1 = roundHalf(effort * 0.4), p2 = roundHalf(effort * 0.3), p3 = roundHalf(effort * 0.2);
+  var p4 = roundHalf(effort - p1 - p2 - p3);
+  var phases = [
+    {name: "Phase 1: Reference data", days: p1, text: "Fix the reference data, standardise the addresses, and check the ranges or the points."},
+    {name: "Phase 2: Build the locator", days: p2, text: "Create the locator in Pro, set the match score and spelling sensitivity, and test it on samples."},
+    {name: "Phase 3: Publish", days: p3, text: "Share the locator to the portal as the geocoding utility service, or publish it to the stand-alone Server."},
+    {name: "Phase 4: Operate", days: p4, text: "Run the batch, rematch what did not match, set the refresh schedule, and turn on usage logging."}
+  ];
+  var rate = matchRateFor(s);
+  var batch = Math.max(0, s.batch || 0);
+  var searches = Math.max(0, s.searches || 0);
+  var unmatched = Math.round(batch * (100 - rate) / 100);
+  var usesOnline = (s.data === "online") || (s.deployment === "onlineOnly");
+  var batchCredits = roundHalf(batch * 0.04);
+  var searchCredits = roundHalf(searches * 30 * 0.04);
+  var totalCredits = roundHalf(batchCredits + searchCredits);
+  return {
+    score: score, dataScore: dataScore, locatorScore: locatorScore, licenceScore: licenceScore,
+    checksTicked: checksTicked, checksScore: checksScore, verdict: verdict, uncapped: uncapped,
+    capNotes: capNotes, gaps: gaps, effort: effort, phases: phases,
+    rate: rate, batch: batch, searches: searches, unmatched: unmatched,
+    usesOnline: usesOnline, batchCredits: batchCredits, searchCredits: searchCredits, totalCredits: totalCredits
+  };
+}
+function esc(t){ return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function renderPlan(p, s){
+  var h = "";
+  h += '<div class="scorecard"><div class="big' + (p.verdict.cls ? " " + p.verdict.cls : "") + '">' + p.score + '<span style="font-size:1.2rem"> / 100</span></div>';
+  h += '<p class="verdict">' + p.verdict.name + '</p>';
+  h += '<p>Reference data <b>' + p.dataScore + '</b> of 25, locator <b>' + p.locatorScore + '</b> of 20, licence and platform <b>' + p.licenceScore + '</b> of 15, readiness checks <b>' + p.checksTicked + ' of 8</b> for <b>' + p.checksScore + '</b> of 40.</p>';
+  if (p.capNotes.length){
+    p.capNotes.forEach(function(n){ h += '<p class="capnote">Cap: ' + esc(n) + '</p>'; });
+  }
+  h += '<p>Effort to close the gaps: <b>' + fmtDays(p.effort) + ' person-days</b> across ' + p.gaps.length + ' gaps.</p></div>';
+  h += '<div class="panel"><h3>Match rate, in plain numbers</h3>';
+  if (p.rate === 0){
+    h += '<p>With no reference data, nothing matches yet. The match rate is <b>0 percent</b> until a locator exists. Build the locator first, then measure the rate on a real sample.</p>';
+  } else {
+    h += '<p>Expect about a <b>' + p.rate + ' percent</b> match rate on the first pass. Of <b>' + p.batch.toLocaleString("en-US") + ' addresses a month</b>, about <b>' + p.unmatched.toLocaleString("en-US") + ' will not match</b>. Plan the rematch round for those, and check whether the misses share a pattern: a missing subdivision, a new road, or a spelling the locator cannot forgive.</p>';
+    h += '<p>This is a planning estimate from the reference data and the settings you entered, not a measured rate. The real rate comes from running a sample through the locator and reading the match scores.</p>';
+  }
+  h += '</div>';
+  if (p.usesOnline){
+    h += '<div class="panel"><h3>Credits, in plain numbers</h3>';
+    h += '<p>On the ArcGIS World Geocoding Service, at 40 credits per 1,000 geocodes, the batch of <b>' + p.batch.toLocaleString("en-US") + ' addresses a month</b> costs about <b>' + p.batchCredits.toLocaleString("en-US") + ' credits a month</b>, and <b>' + p.searches.toLocaleString("en-US") + ' interactive searches a day</b> adds about <b>' + p.searchCredits.toLocaleString("en-US") + ' credits a month</b>. Total: about <b>' + p.totalCredits.toLocaleString("en-US") + ' credits a month</b>. Compare that against the cost of building and keeping your own locator before you commit to either path.</p></div>';
+  } else {
+    h += '<div class="panel"><h3>Credits, in plain numbers</h3>';
+    h += '<p>Your own locator costs <b>0 credits</b>. The same volume on the ArcGIS World Geocoding Service, at 40 credits per 1,000 geocodes, would be about <b>' + p.totalCredits.toLocaleString("en-US") + ' credits a month</b> (' + p.batchCredits.toLocaleString("en-US") + ' for the batch, ' + p.searchCredits.toLocaleString("en-US") + ' for the interactive searches). That is the number the own-locator build has to beat.</p></div>';
+  }
+  h += '<div class="panel"><h3>Reference data options, side by side</h3><table><tr><th>Source</th><th>Match types</th><th>Cost</th><th>Works offline</th></tr>';
+  DATA_OPTIONS.forEach(function(o){
+    h += '<tr><td><b>' + o.name + '</b></td><td>' + o.types + '</td><td>' + o.cost + '</td><td>' + o.offline + '</td></tr>';
+  });
+  h += '</table></div>';
+  if (p.gaps.length){
+    h += '<div class="panel"><h3>Gaps to close, heaviest first</h3><ol>';
+    p.gaps.forEach(function(g){ h += '<li><b>' + esc(g.label) + '.</b> ' + esc(g.fix) + ' (' + fmtDays(g.days) + ' person-days)</li>'; });
+    h += '</ol></div>';
+  } else {
+    h += '<div class="panel"><h3>Gaps to close</h3><p>None. Every check is ticked and every licence is in place. Publish, test with known addresses, and hand the service over.</p></div>';
+  }
+  h += '<div class="panel"><h3>The plan, in four phases</h3><ol>';
+  p.phases.forEach(function(ph){ h += '<li><b>' + ph.name + ' (' + fmtDays(ph.days) + ' person-days).</b> ' + ph.text + '</li>'; });
+  h += '</ol></div>';
+  h += '<div class="panel"><h3>Checklist: print this and work down it</h3><ol>';
+  h += '<li>Confirm the reference data covers the whole area and is current.</li>';
+  h += '<li>Standardise the input addresses before the batch.</li>';
+  h += '<li>Build the locator in ArcGIS Pro with the Create Locator or Create Feature Locator tool.</li>';
+  h += '<li>Set the minimum match score for the use case (60 by default, 80 or higher for high confidence).</li>';
+  h += '<li>Test the locator on sample addresses and read the match scores.</li>';
+  h += '<li>Publish the locator to the portal or the stand-alone Server.</li>';
+  h += '<li>Set the portal geocoding utility service so Map Viewer and Pro find it.</li>';
+  h += '<li>Run the batch, rematch what did not match, and record the match rate.</li>';
+  h += '<li>Set the refresh schedule for the reference data and the locator.</li>';
+  h += '<li>Turn on usage logging so the team sees what the service is used for.</li>';
+  h += '</ol></div>';
+  return h;
+}
+function readState(){
+  var s = {data: document.getElementById("data").value, locator: document.getElementById("locator").value,
+    target: document.getElementById("target").value, reverse: document.getElementById("reverse").value,
+    deployment: document.getElementById("deployment").value,
+    batch: parseInt(document.getElementById("batch").value, 10) || 0,
+    searches: parseInt(document.getElementById("searches").value, 10) || 0,
+    checks: {},
+    licFederated: document.getElementById("licFederated").checked,
+    licUtility: document.getElementById("licUtility").checked,
+    licSMP: document.getElementById("licSMP").checked};
+  CHECKS.forEach(function(c){ s.checks[c.id] = document.getElementById(c.id).checked; });
+  return s;
+}
+function applyState(s){
+  document.getElementById("data").value = s.data;
+  document.getElementById("locator").value = s.locator;
+  document.getElementById("target").value = s.target;
+  document.getElementById("reverse").value = s.reverse;
+  document.getElementById("deployment").value = s.deployment;
+  document.getElementById("batch").value = s.batch;
+  document.getElementById("searches").value = s.searches;
+  CHECKS.forEach(function(c){ document.getElementById(c.id).checked = !!s.checks[c.id]; });
+  document.getElementById("licFederated").checked = !!s.licFederated;
+  document.getElementById("licUtility").checked = !!s.licUtility;
+  document.getElementById("licSMP").checked = !!s.licSMP;
+}
+var PRESETS = {
+  ready: {data: "smp", locator: "built", target: "point", reverse: "yes", deployment: "federated",
+    batch: 50000, searches: 500,
+    licFederated: true, licUtility: true, licSMP: true,
+    checks: {chkCurrent: true, chkStandardise: true, chkRanges: true, chkMatchScore: true, chkSpelling: true, chkRoles: true, chkRematch: false, chkRefresh: false}},
+  department: {data: "ownCenterlines", locator: "composite", target: "street", reverse: "no", deployment: "federated",
+    batch: 20000, searches: 200,
+    licFederated: true, licUtility: false, licSMP: false,
+    checks: {chkCurrent: true, chkStandardise: false, chkRanges: false, chkMatchScore: true, chkSpelling: true, chkRoles: false, chkRematch: true, chkRefresh: false}},
+  scratch: {data: "none", locator: "none", target: "point", reverse: "no", deployment: "onlineOnly",
+    batch: 5000, searches: 100,
+    licFederated: false, licUtility: false, licSMP: false,
+    checks: {chkCurrent: false, chkStandardise: false, chkRanges: false, chkMatchScore: false, chkSpelling: false, chkRoles: false, chkRematch: false, chkRefresh: false}}
+};
+var CLEAR_STATE = {data: "none", locator: "none", target: "point", reverse: "no", deployment: "federated",
+  batch: 0, searches: 0,
+  licFederated: false, licUtility: false, licSMP: false,
+  checks: {chkCurrent: false, chkStandardise: false, chkRanges: false, chkMatchScore: false, chkSpelling: false, chkRoles: false, chkRematch: false, chkRefresh: false}};
+function buildPlan(){
+  var s = readState();
+  var p = computePlan(s);
+  var box = document.getElementById("results");
+  box.innerHTML = renderPlan(p, s);
+  box.style.display = "block";
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+if (typeof document !== "undefined" && document.getElementById){
+  document.getElementById("buildBtn").addEventListener("click", buildPlan);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearAll").addEventListener("click", function(){
+    applyState(CLEAR_STATE);
+    document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+    document.getElementById("results").style.display = "none";
+  });
+  document.querySelectorAll(".preset[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".preset.active").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      applyState(PRESETS[btn.getAttribute("data-preset")]);
+      buildPlan();
+    });
+  });
+}
+if (typeof module !== "undefined" && module.exports){ module.exports = {computePlan: computePlan, renderPlan: renderPlan, matchRateFor: matchRateFor, readState: readState, applyState: applyState, PRESETS: PRESETS, CLEAR_STATE: CLEAR_STATE, verdictFor: verdictFor}; }
+</script>
+</body>
+</html>
