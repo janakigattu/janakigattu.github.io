@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Parcel Fabric Planner: the record is the parcel, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Parcel Fabric Planner by Janaki Gattu. Name the job, count the parcels, check the records, and get a score, the fabric design, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Enterprise GIS &middot; Parcel Fabric</p>
+  <h1>ArcGIS Parcel Fabric Planner</h1>
+  <p class="lede"><b>The parcel polygons look fine on the map. The trouble starts when the next subdivision arrives and nobody can say which record created the parcel it splits.</b> A parcel fabric is a records-driven system: every parcel is associated with the record that created it. Name the job, count the parcels, check the records, and get the score, the fabric design, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The parcel fabric facts, the migration paths, and the publish steps come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a parcel fabric a team actually builds. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="county">County tax parcels, ready</button>
+    <button class="preset" type="button" data-preset="subdivision">Subdivision editing, half built</button>
+    <button class="preset" type="button" data-preset="easement">Utility easements, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this parcel fabric do?
+        <small>One job, not five. The job decides which parcel types matter, which records count, and what a bad line costs.</small>
+      </label>
+      <select id="useCase">
+        <option value="county">County tax parcels: which parcels does the county tax, and which record created each one?</option>
+        <option value="subdivision">Subdivision editing: which record creates the new lots, and which parcels does it retire?</option>
+        <option value="easement">Utility easements: which easements cross which parcels, and where is the recorded document?</option>
+        <option value="row">Right-of-way: which parcels does the road take, and what does the record say it takes?</option>
+        <option value="share">Multi-agency parcel sharing: who edits, who reads, and whose record wins when they disagree?</option>
+        <option value="lineage">Historic parcel lineage: which parcels did this one come from, and what retired them?</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. Source data</h2>
+  <p class="secnote">A parcel fabric is built from what exists today: a legacy ArcMap fabric, parcel polygons, shapefiles and CAD, or a mix of all three. Count what the job actually touches, not what the county owns in total.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="source">Source data
+        <small>Where the parcels live today. An ArcMap parcel fabric upgrades with a tool; polygons and CAD need their dimensions rebuilt.</small>
+      </label>
+      <select id="source">
+        <option value="none">No source named yet</option>
+        <option value="arcmap">ArcMap parcel fabric</option>
+        <option value="filegdb">Parcel polygons in a file geodatabase</option>
+        <option value="shapefile">Shapefiles and CAD</option>
+        <option value="mixed">Mixed sources</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="parcels">Parcels to migrate
+        <small>How many parcels move into the fabric. A county is tens of thousands; a single subdivision is a few hundred.</small>
+      </label>
+      <input type="number" id="parcels" min="0" max="1000000" value="0">
+    </div>
+    <div class="field">
+      <label for="records">Records digitised
+        <small>How much of the record set is digitised: the plans, plats, deeds, and records of survey the parcels came from. A fabric with no records is a polygon layer with ambitions.</small>
+      </label>
+      <select id="records">
+        <option value="none">Not digitised yet</option>
+        <option value="main">The main records</option>
+        <option value="every">Every record</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Fabric design</h2>
+  <p class="secnote">The fabric is a controller dataset in a feature dataset: it brings the Records, Points, Connections, topology, and adjustment feature classes with it. One fabric per feature dataset, in the same spatial reference as the source.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="approach">Migration approach
+        <small>How the parcels get in. The upgrade tool transfers parcels by type and leaves the ArcMap fabric unchanged; a polygon load needs the COGO dimensions rebuilt.</small>
+      </label>
+      <select id="approach">
+        <option value="unsure">Not chosen yet</option>
+        <option value="upgrade">Upgrade ArcMap Parcel Fabric tool</option>
+        <option value="load">Load parcel polygons and rebuild COGO</option>
+        <option value="build">New fabric, record-driven entry</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dimensions">COGO dimensions on parcel lines
+        <small>Do the parcel lines carry their dimensions: bearings, distances, curve data? Lines without dimensions cannot be adjusted, only drawn.</small>
+      </label>
+      <select id="dimensions">
+        <option value="none">Not on the lines yet</option>
+        <option value="some">On some of the lines</option>
+        <option value="all">On all of the lines</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="branch">Branch versioning in place?
+        <small>The parcel fabric supports branch versioning only. Without it, the fabric cannot be published for editing.</small>
+      </label>
+      <select id="branch">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, branch versioned</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. Publish and operate</h2>
+  <p class="secnote">In an enterprise environment the parcel fabric is published as a feature service and edited through it, in branch versions. The publish steps are fixed: connection set to Branch, feature dataset registered as branch versioned, parcel topology enabled, geodatabase registered as a data store.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="publish">Publish as a feature service?
+        <small>Whether the fabric is published to ArcGIS Enterprise for editing, or stays in a file geodatabase for now.</small>
+      </label>
+      <select id="publish">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, publish it</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dbms">Enterprise geodatabase
+        <small>The database the fabric lives in. Enterprise parcel fabrics need a supported DBMS: SQL Server, Oracle, or PostgreSQL.</small>
+      </label>
+      <select id="dbms">
+        <option value="other">Not a supported DBMS, or not decided</option>
+        <option value="sqlserver">SQL Server</option>
+        <option value="oracle">Oracle</option>
+        <option value="postgres">PostgreSQL</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="topology">Parcel topology enabled?
+        <small>The fabric cannot be published if parcel topology is not enabled. Topology is what catches the gap and the overlap before the editor does.</small>
+      </label>
+      <select id="topology">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, enabled</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="datastore">Geodatabase registered as a data store?
+        <small>The parcel fabric web layers must reference data from registered data sources. Without the registration, the service has nothing to point at.</small>
+      </label>
+      <select id="datastore">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, registered</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Records</b>
+      <label><input type="checkbox" id="chk-rec-list"> Every record is listed, with its type (plan, deed, record of survey) and its unique name</label>
+      <label><input type="checkbox" id="chk-rec-sample"> A sample of records has been opened, and the parcels each one created are identified</label>
+      <label><input type="checkbox" id="chk-rec-lineage"> Historic and parent parcels are accounted for: every retired parcel names the record that retired it</label>
+      <b>Model</b>
+      <label><input type="checkbox" id="chk-model-types"> The parcel types are named (tax, subdivision, easement, right-of-way) with a schema for each</label>
+      <label><input type="checkbox" id="chk-model-sref"> The spatial reference of the target feature dataset is named, and it matches the source</label>
+      <label><input type="checkbox" id="chk-model-cogo"> The COGO dimensions on parcel lines are checked for blunders, with a consistency check planned before any adjustment</label>
+      <b>Publish</b>
+      <label><input type="checkbox" id="chk-pub-branch"> The feature dataset is registered as branch versioned, and the connection is set to Branch</label>
+      <label><input type="checkbox" id="chk-pub-owners"> The parcel fabric owner and the portal owner accounts are named, with publish privileges</label>
+      <b>Operate</b>
+      <label><input type="checkbox" id="chk-op-adjust"> The least-squares plan is written: consistency check first, weighted adjustment only with control points</label>
+      <label><input type="checkbox" id="chk-op-workflow"> The edit workflow is named: who creates records, who retires parcels, who validates topology</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my parcel fabric</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How a parcel fabric is built</h2>
+  <ol class="steps">
+    <li><b>List every parcel and every record, and name the parcel types.</b> A fabric with no record list is a polygon layer with ambitions. The record is what makes a parcel traceable.</li>
+    <li><b>Create the parcel fabric in a feature dataset, branch versioned, and add the parcel types.</b> One fabric per feature dataset, in the same spatial reference as the source. The fabric is a controller dataset: it brings the Records, Points, Connections, topology, and adjustment feature classes with it.</li>
+    <li><b>Migrate the source: Upgrade ArcMap Parcel Fabric for a legacy fabric, or load parcel polygons and rebuild the COGO dimensions.</b> The upgrade tool transfers parcels by type and leaves the ArcMap fabric unchanged. A polygon load needs the dimensions rebuilt before the lines mean anything.</li>
+    <li><b>Validate topology, run a least-squares consistency check, and fix the blunders before adjusting.</b> The consistency check is a free-network adjustment that finds the mistakes and outliers in the dimensions. A weighted adjustment only follows once there is control to hold it to.</li>
+    <li><b>Publish as a feature service, with parcel topology enabled and the geodatabase registered as a data store, and hand the record workflow to its owner.</b> The connection is set to Branch, the feature dataset is registered as branch versioned, and the portal owner has publish privileges. Editing happens through the service, in branch versions.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, <a href="https://pro.arcgis.com/en/pro-app/3.5/help/data/parcel-editing/aboutparcelfabricschema.htm">Parcel fabric data model</a> (records-driven system, Records feature class with unique record names, parcel types with their own schemas, adjustment feature classes populated by least-squares analysis). Esri, <a href="https://doc.esri.com/en/arcgis-pro/latest/help/data/parcel-editing/createaparcelfabric.html">Create a parcel fabric</a> (branch versioning only, one parcel fabric per feature dataset, Create Parcel Fabric and Add Parcel Type tools). Esri, <a href="https://pro.arcgis.com/en/pro-app/3.4/help/data/parcel-editing/upgradeparcelfabric.htm">Upgrade an ArcMap parcel fabric</a> (Upgrade ArcMap Parcel Fabric tool transfers parcels by type, existing fabric unchanged, enterprise geodatabase must support branch versioning in SQL Server, Oracle, or PostgreSQL, same spatial reference, run on the default version). Esri, <a href="https://pro.arcgis.com/en/pro-app/3.1/help/data/parcel-editing/workflow-publishpf.htm">Workflow: Prepare and publish a parcel fabric</a> (connection set to Branch, feature dataset registered as branch versioned, parcel topology enabled, geodatabase registered as a data store). Esri, <a href="https://doc.esri.com/en/arcgis-pro/latest/tool-reference/parcel/analyze-parcels-by-least-squares-adjustment.html">Analyze Parcels By Least Squares Adjustment</a> (consistency check finds blunders and outliers, weighted adjustment with fixed or weighted control points, results stored in adjustment feature classes before applying). The utility network migration planner sizes the move from a geometric network, the branch versioning planner covers the versioning the fabric requires, and the enterprise geodatabase design planner covers the database it lives in.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your parcel fabric.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the parcel count, and the score, or <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Parcel%20Fabric">book a session</a> to plan it together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Parcel Fabric is an Esri product; this planner is an independent planning tool, not an Esri publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  county: {label: "County tax parcels", question: "Which parcels does the county tax, and which record created each one?", source: "Tax parcels, deeds, plats"},
+  subdivision: {label: "Subdivision editing", question: "Which record creates the new lots, and which parcels does it retire?", source: "Subdivision plats, lot lines"},
+  easement: {label: "Utility easements", question: "Which easements cross which parcels, and where is the recorded document?", source: "Easement documents, parcel polygons"},
+  row: {label: "Right-of-way", question: "Which parcels does the road take, and what does the record say it takes?", source: "Right-of-way plans, parcel polygons"},
+  share: {label: "Multi-agency parcel sharing", question: "Who edits, who reads, and whose record wins when they disagree?", source: "Parcel fabric service, branch versions"},
+  lineage: {label: "Historic parcel lineage", question: "Which parcels did this one come from, and what retired them?", source: "Historic parcels, retired-by records"},
+  none: {label: "No use case named yet", question: "", source: ""}
+};
+
+var SOURCES = {
+  arcmap: "ArcMap parcel fabric",
+  filegdb: "Parcel polygons in a file geodatabase",
+  shapefile: "Shapefiles and CAD",
+  mixed: "Mixed sources",
+  none: "No source named yet"
+};
+
+var APPROACHES = {
+  upgrade: {label: "Upgrade ArcMap Parcel Fabric tool", note: "The tool creates a Pro parcel fabric and transfers the data by parcel type. The ArcMap fabric is not changed."},
+  load: {label: "Load parcel polygons and rebuild COGO", note: "The polygons load, then the dimensions go back on the lines before the fabric means anything."},
+  build: {label: "New fabric, record-driven entry", note: "Parcels are created from their records, one record at a time. Slow to start, clean from the first parcel."},
+  unsure: {label: "No approach chosen yet", note: ""}
+};
+
+var CHECKS = [
+  {id: "chk-rec-list", group: "Records", fix: "List every record, with its type and its unique name"},
+  {id: "chk-rec-sample", group: "Records", fix: "Open a sample of records, and identify the parcels each one created"},
+  {id: "chk-rec-lineage", group: "Records", fix: "Account for historic and parent parcels: every retired parcel names the record that retired it"},
+  {id: "chk-model-types", group: "Model", fix: "Name the parcel types, with a schema for each"},
+  {id: "chk-model-sref", group: "Model", fix: "Name the spatial reference of the target feature dataset, and check it matches the source"},
+  {id: "chk-model-cogo", group: "Model", fix: "Check the COGO dimensions for blunders, with a consistency check planned before any adjustment"},
+  {id: "chk-pub-branch", group: "Publish", fix: "Register the feature dataset as branch versioned, and set the connection to Branch"},
+  {id: "chk-pub-owners", group: "Publish", fix: "Name the parcel fabric owner and the portal owner, with publish privileges"},
+  {id: "chk-op-adjust", group: "Operate", fix: "Write the least-squares plan: consistency check first, weighted adjustment only with control points"},
+  {id: "chk-op-workflow", group: "Operate", fix: "Name the edit workflow: who creates records, who retires parcels, who validates topology"}
+];
+
+var CHECKLIST = [
+  "Name the one job this fabric does.",
+  "List every parcel type, and count the parcels in each.",
+  "Digitise every record, with its type and its unique name.",
+  "Name the spatial reference of the target feature dataset, and check it matches the source.",
+  "Check the COGO dimensions for blunders before any adjustment.",
+  "Register the feature dataset as branch versioned.",
+  "Name the parcel fabric owner and the portal owner.",
+  "Enable parcel topology, and register the geodatabase as a data store.",
+  "Publish the fabric as a feature service, and test editing in a branch version.",
+  "Name who creates records, who retires parcels, and who validates topology."
+];
+
+var PHASES = [
+  {name: "Map it", share: 0.35, text: "List every parcel type and every record, count the parcels, and name the spatial reference."},
+  {name: "Build it", share: 0.25, text: "Create the parcel fabric in a branch-versioned feature dataset, add the parcel types, and migrate the source data."},
+  {name: "Check it", share: 0.25, text: "Validate topology, run the least-squares consistency check, and fix the blunders before adjusting."},
+  {name: "Publish it", share: 0.15, text: "Publish the fabric as a feature service, test editing in a branch version, and hand the record workflow to its owner."}
+];
+
+var VERDICTS = ["Ready to build the fabric", "Close the gaps first", "Model it on paper first", "Start with the record, not the tool"];
+
+var ALLCHECKS = ["chk-rec-list", "chk-rec-sample", "chk-rec-lineage", "chk-model-types", "chk-model-sref", "chk-model-cogo", "chk-pub-branch", "chk-pub-owners", "chk-op-adjust", "chk-op-workflow"];
+
+var PRESETS = {
+  county: {useCase: "county", source: "arcmap", parcels: 85000, records: "every", approach: "upgrade", dimensions: "all", branch: "yes", publish: "yes", dbms: "sqlserver", topology: "yes", datastore: "yes", checks: ALLCHECKS.slice()},
+  subdivision: {useCase: "subdivision", source: "filegdb", parcels: 12000, records: "main", approach: "load", dimensions: "some", branch: "yes", publish: "no", dbms: "postgres", topology: "no", datastore: "no", checks: ["chk-rec-list", "chk-rec-sample", "chk-model-types", "chk-model-sref", "chk-op-adjust"]},
+  easement: {useCase: "easement", source: "none", parcels: 0, records: "none", approach: "unsure", dimensions: "none", branch: "no", publish: "no", dbms: "other", topology: "no", datastore: "no", checks: []}
+};
+
+var ZERO = {useCase: "none", source: "none", parcels: 0, records: "none", approach: "unsure", dimensions: "none", branch: "no", publish: "no", dbms: "other", topology: "no", datastore: "no", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    source: el("source").value,
+    parcels: num(el("parcels").value, 0),
+    records: el("records").value,
+    approach: el("approach").value,
+    dimensions: el("dimensions").value,
+    branch: el("branch").value,
+    publish: el("publish").value,
+    dbms: el("dbms").value,
+    topology: el("topology").value,
+    datastore: el("datastore").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("source").value = s.source;
+  el("parcels").value = s.parcels;
+  el("records").value = s.records;
+  el("approach").value = s.approach;
+  el("dimensions").value = s.dimensions;
+  el("branch").value = s.branch;
+  el("publish").value = s.publish;
+  el("dbms").value = s.dbms;
+  el("topology").value = s.topology;
+  el("datastore").value = s.datastore;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var srcScore = {arcmap: 10, filegdb: 8, shapefile: 5, mixed: 3, none: 0}[s.source] || 0;
+  var parcelsScore = s.parcels > 0 ? 5 : 0;
+  var recordsScore = {every: 10, main: 6, none: 0}[s.records] || 0;
+  var sourcesScore = srcScore + parcelsScore + recordsScore;
+  var approachScore = {upgrade: 8, load: 6, build: 8, unsure: 0}[s.approach] || 0;
+  var dimScore = {all: 6, some: 3, none: 0}[s.dimensions] || 0;
+  var branchScore = s.branch === "yes" ? 6 : 0;
+  var designScore = approachScore + dimScore + branchScore;
+  var pubScore = s.publish === "yes" ? 5 : 0;
+  var dbmsScore = (s.dbms === "sqlserver" || s.dbms === "oracle" || s.dbms === "postgres") ? 5 : 0;
+  var topoScore = s.topology === "yes" ? 5 : 0;
+  var storeScore = s.datastore === "yes" ? 5 : 0;
+  var publishScore = pubScore + dbmsScore + topoScore + storeScore;
+  var checksScore = s.checks.length * 3;
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    sources: sourcesScore,
+    design: designScore,
+    publish: publishScore,
+    checks: checksScore
+  };
+  var score = parts.useCase + parts.sources + parts.design + parts.publish + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.records === "none" && vi < 2) {
+    vi = 2;
+    capNote = "No records are digitised yet. The parcel fabric is a records-driven system: every parcel is associated with the record that created it, so the fabric cannot be built until the records exist.";
+  } else if (s.branch !== "yes" && vi === 0) {
+    vi = 1;
+    capNote = "Branch versioning is not in place yet. The parcel fabric supports branch versioning only, so the score says ready but the fabric cannot be published until the geodatabase is branch versioned.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Pick the one job this fabric does", 0.5); }
+  if (s.source === "none") { addGap("Name the source the parcels live in today", 1); }
+  if (s.parcels <= 0) { addGap("Count the parcels to migrate", 1); }
+  if (s.records === "none") { addGap("Digitise the records: plans, plats, deeds, and records of survey", 1); }
+  else if (s.records === "main") { addGap("Digitise the rest of the records, not just the main ones", 0.5); }
+  if (s.approach === "unsure") { addGap("Choose the migration approach: upgrade, load, or record-driven entry", 1); }
+  if (s.dimensions === "none") { addGap("Put the COGO dimensions on the parcel lines", 1); }
+  else if (s.dimensions === "some") { addGap("Put the COGO dimensions on the rest of the parcel lines", 0.5); }
+  if (s.branch !== "yes") { addGap("Set the geodatabase connection to Branch versioning", 1); }
+  if (s.publish !== "yes") { addGap("Decide whether the fabric is published as a feature service", 1); }
+  if (s.dbms === "other") { addGap("Confirm the enterprise geodatabase runs on SQL Server, Oracle, or PostgreSQL", 1); }
+  if (s.topology !== "yes") { addGap("Enable parcel topology on the fabric", 1); }
+  if (s.datastore !== "yes") { addGap("Register the geodatabase as a data store with the server", 1); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var uc = USECASES[s.useCase] || USECASES.none;
+  var ap = APPROACHES[s.approach] || APPROACHES.unsure;
+  var sourceLabel = SOURCES[s.source] || "";
+  var recordsLabel = {none: "Not digitised yet", main: "The main records", every: "Every record"}[s.records] || "";
+  var dimensionsLabel = {none: "Not on the lines yet", some: "On some of the lines", all: "On all of the lines"}[s.dimensions] || "";
+  var dbmsLabel = {sqlserver: "SQL Server", oracle: "Oracle", postgres: "PostgreSQL", other: "Not a supported DBMS, or not decided"}[s.dbms] || "";
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    sourceData: uc.source,
+    sourceLabel: sourceLabel,
+    parcels: s.parcels,
+    recordsLabel: recordsLabel,
+    approachLabel: ap.label,
+    approachNote: ap.note,
+    dimensionsLabel: dimensionsLabel,
+    branchLabel: s.branch === "yes" ? "Branch versioned" : "Not branch versioned yet",
+    publishLabel: s.publish === "yes" ? "Publish as a feature service" : "Not published yet",
+    dbmsLabel: dbmsLabel,
+    topologyLabel: s.topology === "yes" ? "Parcel topology enabled" : "Parcel topology not enabled yet",
+    datastoreLabel: s.datastore === "yes" ? "Registered as a data store" : "Not registered as a data store yet"
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The job: <b>" + esc(r.question || "No job named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>Source data <b>" + r.parts.sources + " / 25</b></li>";
+  html += "<li>Fabric design <b>" + r.parts.design + " / 20</b></li>";
+  html += "<li>Publish and operate <b>" + r.parts.publish + " / 20</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The fabric design</h3>";
+  html += "<p><b>" + esc(r.useCaseLabel) + ".</b> " + r.parcels + " parcels from " + esc(r.sourceLabel).toLowerCase() + (r.sourceData ? " (" + esc(r.sourceData) + ")" : "") + ". Records: <b>" + esc(r.recordsLabel) + ".</b></p>";
+  html += "<p>Approach: <b>" + esc(r.approachLabel) + ".</b>" + (r.approachNote ? " " + esc(r.approachNote) : "") + "</p>";
+  html += "<p>COGO dimensions: <b>" + esc(r.dimensionsLabel) + ".</b> " + esc(r.branchLabel) + ".</p>";
+  html += "<p>" + esc(r.publishLabel) + ". Database: <b>" + esc(r.dbmsLabel) + ".</b> " + esc(r.topologyLabel) + ". " + esc(r.datastoreLabel) + ".</p></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The job is named, the parcels are counted, every record is digitised, the approach is chosen, the dimensions are on all the lines, the geodatabase is branch versioned, the fabric is published, and all ten checks are ticked. Build the fabric.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
