@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Experience Builder Design Planner: design the app around the question, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Experience Builder Design Planner by Janaki Gattu. Pick an app purpose and get a design score, the widget spec, the gaps, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">ArcGIS Experience Builder &middot; Design Planner</p>
+  <h1>ArcGIS Experience Builder Design Planner</h1>
+  <p class="lede"><b>Nobody opens an app because it has widgets.</b> They open it because it answers one question in one tap. Pick the app purpose, say how it is designed today, and get the score, the widget spec, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and day rates are planning rules from practice, not Esri numbers. The widget names, templates, and interaction rules come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one an app a team actually needs. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="hub">Public information hub, designed</button>
+    <button class="preset" type="button" data-preset="ops">Operations status, half built</button>
+    <button class="preset" type="button" data-preset="emergency">Emergency command app, from scratch</button>
+  </div>
+
+  <h2>1. The app purpose</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="purpose">What is this app for?
+        <small>The purpose decides the widgets. An operations board and a public hub use different widgets, even from the same data.</small>
+      </label>
+      <select id="purpose">
+        <option value="hub">Public information hub: services, maps, and answers in one place</option>
+        <option value="ops">Operations status: what is open, where, and who owns it</option>
+        <option value="asset">Asset and work lookup: find the asset, see its history</option>
+        <option value="emergency">Emergency and incident command: the perimeter, the zones, and the shelters</option>
+        <option value="project">Project and program tracker: sites, phases, and spend</option>
+        <option value="field">Field crew briefing: today's sites, in order, with the route</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. How the app is designed today</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="question">The app question
+        <small>What is the one question the user gets answered by opening the app?</small>
+      </label>
+      <select id="question">
+        <option value="named">Written down: one question the app must answer</option>
+        <option value="rough">Rough: a task, but no single question</option>
+        <option value="none">No question yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="data">Data
+        <small>A web map carries the data. A web scene carries it in 3D. Both are items, shared to the app audience.</small>
+      </label>
+      <select id="data">
+        <option value="ready">Ready: web maps and scenes built and shared</option>
+        <option value="some">Some ready, some still to build</option>
+        <option value="none">No data ready yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="widgets">Widgets
+        <small>Map, list, chart, table, search, filter, query, text, and button are the working set. Each one needs data behind it.</small>
+      </label>
+      <select id="widgets">
+        <option value="picked">Picked: every widget named and connected to data</option>
+        <option value="some">Some picked, some still to choose</option>
+        <option value="none">No widgets picked yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="layout">Layout
+        <small>Full-screen or scrolling pages, one template per page, screen groups for the sections that change together.</small>
+      </label>
+      <select id="layout">
+        <option value="planned">Planned: template, pages, and screen groups sketched</option>
+        <option value="some">Some pages planned</option>
+        <option value="none">No layout yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="audience">Audience
+        <small>Apps are built for one user first. Who opens this one to get work done?</small>
+      </label>
+      <select id="audience">
+        <option value="one">One named audience</option>
+        <option value="several">Several audiences, no primary one</option>
+        <option value="undefined">Not defined yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="interactions">Interactions
+        <small>Triggers and actions: extent changes filter the list, a click zooms the map, a button opens the form.</small>
+      </label>
+      <select id="interactions">
+        <option value="wired">Wired: every trigger has its action, tested in live view</option>
+        <option value="partial">Partly wired</option>
+        <option value="none">Not wired yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="mobile">Small screens
+        <small>Layouts are adaptive, but a widget that does not fit lands on the Pending tab and stays there until it is placed.</small>
+      </label>
+      <select id="mobile">
+        <option value="checked">Checked: small-screen layout tested, nothing on the Pending tab</option>
+        <option value="untested">Built, but not checked on a small screen</option>
+        <option value="none">Not planned yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sharing">Sharing
+        <small>An app is an item in Portal or ArcGIS Online, shared to a group, the organisation, or the public.</small>
+      </label>
+      <select id="sharing">
+        <option value="set">Set: group, title, summary, and thumbnail</option>
+        <option value="partial">Partly set</option>
+        <option value="none">Not set yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="field checks">
+    <b>App</b>
+    <label><input type="checkbox" id="chk-app-question"> One question is written down that the app must answer</label>
+    <label><input type="checkbox" id="chk-app-audience"> One named audience, and the app is built for them first</label>
+    <label><input type="checkbox" id="chk-app-pages"> The pages and screen groups are sketched on one page</label>
+    <b>Data</b>
+    <label><input type="checkbox" id="chk-data-ready"> Every web map and scene is built and shared to the app audience</label>
+    <label><input type="checkbox" id="chk-data-views"> A data view exists for every filtered list, so the widgets stay in sync</label>
+    <b>Widgets</b>
+    <label><input type="checkbox" id="chk-widgets-connected"> Every widget is connected to data or another widget, none left unconnected</label>
+    <label><input type="checkbox" id="chk-widgets-actions"> Each interaction is a trigger with an action, tested in live view</label>
+    <b>Publishing</b>
+    <label><input type="checkbox" id="chk-publish-mobile"> The small-screen layout is checked, no widget left on the Pending tab</label>
+    <label><input type="checkbox" id="chk-publish-share"> The app is shared to the group that needs it, not everyone</label>
+    <label><input type="checkbox" id="chk-publish-test"> One real user opens it on a phone and completes the main task</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="runBtn">Design my app</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+
+  <div id="results" aria-live="polite"></div>
+
+  <h2>How an app is built</h2>
+  <ol class="steps">
+    <li><b>Start with the question and the audience, not the widgets.</b> Write the one question down, name the user, and sketch the pages on one page.</li>
+    <li><b>Pick the template and the theme, then add the data sources.</b> A web map or scene carries the data, and a data view carries each filtered list.</li>
+    <li><b>Add the widgets and connect them.</b> Map, list, chart, and table on the first screen, each one connected to data or another widget.</li>
+    <li><b>Wire the interactions: triggers and actions, then test in live view.</b> Extent changes filter the list, a click zooms the map, a button opens the form.</li>
+    <li><b>Refine the small-screen layout, share with the group that needs it,</b> then watch one real user complete the main task on a phone. If they cannot, the app is too busy, not the user.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, Create your first web experience, ArcGIS Experience Builder documentation (template, theme, data, widgets, layouts for all devices, save, preview, and publish); Esri, Widgets overview, ArcGIS Experience Builder developer guide (mapcentric, datacentric, page element, and menu and toolbar widgets); Esri, Add actions to widgets, ArcGIS Experience Builder documentation (message actions and data actions, triggers, data views that keep widgets in sync); Esri, What is new in ArcGIS Experience Builder, ArcGIS Enterprise 11.4 documentation (templates, windows, accessibility). Experience Builder ships with ArcGIS Enterprise from 10.9.1, so the same design works in Portal and in ArcGIS Online. The Esri COTS app showcase builds the Experience Builder pattern from live data, and the ArcGIS Dashboards design planner covers the dashboard that sits beside an app.</p>
+</main>
+<footer>
+  <p><b>What to do next:</b> email Janaki Gattu at <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the app purpose, the one question it must answer, and the score, or <a href="https://janakigattu.github.io/#book">book a session</a>. She designs and builds ArcGIS Experience Builder apps, Dashboards, and StoryMaps from open data and Living Atlas, and she runs the ArcGIS Enterprise behind them.</p>
+  <p><a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="https://github.com/janakigattu">GitHub</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+var PURPOSES = {
+  hub: {label: "Public information hub", spec: [
+    {widget: "Map", shows: "The services on a map, with the service area beside each one", data: "Web map of services", action: "Extent changes filter the list to what is on screen"},
+    {widget: "List", shows: "Service directory cards: name, hours, and phone, newest first", data: "Services layer", action: "Click a card to zoom the map to that service"},
+    {widget: "Search", shows: "Find an address, a place, or a service by name", data: "Locator and services layer", action: "A result zooms the map and selects the record"},
+    {widget: "Filter", shows: "Filter services by type, so the list shows only what the reader needs", data: "Services data view", action: "The filter applies to the map, list, and chart together"},
+    {widget: "Text", shows: "Plain words on what the hub answers and how to use it", data: "No data", action: "None, it is the first thing the reader sees"}
+  ]},
+  ops: {label: "Operations status", spec: [
+    {widget: "Map", shows: "Open incidents on a map, coloured by status", data: "Incidents web map", action: "Extent changes filter the list and the chart"},
+    {widget: "Chart", shows: "Open incidents by status, so the shift lead sees the shape of the day", data: "Incidents layer", action: "Click a bar to filter the list to that status"},
+    {widget: "List", shows: "Open incidents in priority order, with owner and age", data: "Incidents layer", action: "Click a row to zoom the map to that incident"},
+    {widget: "Table", shows: "Every incident with status, owner, and last update", data: "Incidents layer", action: "Export the table for the shift handover"},
+    {widget: "Filter", shows: "Filter by region or crew", data: "Incidents data view", action: "The filter applies to the map, list, chart, and table together"}
+  ]},
+  asset: {label: "Asset and work lookup", spec: [
+    {widget: "Search", shows: "Find an asset by id, address, or street name", data: "Assets layer and locator", action: "A result zooms the map and selects the asset"},
+    {widget: "Map", shows: "The asset and its neighbours, with the work sites marked", data: "Assets web map", action: "Click the map to select the nearest asset"},
+    {widget: "List", shows: "Assets near the selection, with type and install year", data: "Assets layer", action: "Click a row to open the work history"},
+    {widget: "Table", shows: "Work history for the selected asset, newest first", data: "Work orders layer", action: "Filter the table to the selected asset only"},
+    {widget: "Button", shows: "Open the work order form for this asset", data: "Link to the Survey123 form", action: "Button click opens the form with the asset id filled in"}
+  ]},
+  emergency: {label: "Emergency and incident command", spec: [
+    {widget: "Map", shows: "The incident perimeter, evacuation zones, and shelters", data: "Incident web map", action: "Extent changes filter the zone list"},
+    {widget: "List", shows: "Evacuation zones with status: order, warning, or clear", data: "Zones layer", action: "Click a zone to zoom the map to it"},
+    {widget: "Chart", shows: "Resources assigned, by agency", data: "Resources layer", action: "Click a bar to filter the list to that agency"},
+    {widget: "Text", shows: "The one instruction residents need, in plain words", data: "No data", action: "None, it is read first and never moves"},
+    {widget: "Directions", shows: "The route from the reader to the nearest open shelter", data: "Shelters layer", action: "Button click plans the route in the Directions widget"}
+  ]},
+  project: {label: "Project and program tracker", spec: [
+    {widget: "Map", shows: "Project sites, coloured by phase", data: "Projects web map", action: "Click a site to select it in the list and the table"},
+    {widget: "List", shows: "Projects by phase, with the next milestone on each card", data: "Projects layer", action: "Click a card to zoom the map to that project"},
+    {widget: "Chart", shows: "Spend by program, so the overruns are visible", data: "Projects layer", action: "Click a bar to filter the list to that program"},
+    {widget: "Table", shows: "Milestones and dates for the selected project", data: "Milestones layer", action: "Filter the table to the selected project only"},
+    {widget: "Filter", shows: "Filter by program or phase", data: "Projects data view", action: "The filter applies to the map, list, and chart together"}
+  ]},
+  field: {label: "Field crew briefing", spec: [
+    {widget: "Map", shows: "Today's work sites, in visit order", data: "Work web map", action: "Click a site to select it in the list"},
+    {widget: "List", shows: "Today's assignments in order, with the task on each card", data: "Assignments layer", action: "Click a row to zoom the map to that site"},
+    {widget: "Text", shows: "Crew briefing: weather, hazards, and the contact for the day", data: "No data", action: "None, it is read before the crew leaves"},
+    {widget: "Directions", shows: "The route between sites, in the order they are visited", data: "Sites layer", action: "Button click plans the route to the next site"},
+    {widget: "Button", shows: "Open the field form for the site on screen", data: "Link to the Survey123 form", action: "Button click opens the form with the site filled in"}
+  ]}
+};
+
+var CHECKS = [
+  {id: "chk-app-question", group: "App", fix: "Write the one question down before adding any widget"},
+  {id: "chk-app-audience", group: "App", fix: "Name the one person who opens this app to get work done"},
+  {id: "chk-app-pages", group: "App", fix: "Sketch the pages and screen groups on one page"},
+  {id: "chk-data-ready", group: "Data", fix: "Build the web maps and scenes, and share them to the app audience"},
+  {id: "chk-data-views", group: "Data", fix: "Make a data view for every filtered list, so the widgets stay in sync"},
+  {id: "chk-widgets-connected", group: "Widgets", fix: "Connect every widget to data or another widget"},
+  {id: "chk-widgets-actions", group: "Widgets", fix: "Wire each interaction as a trigger with an action, and test it in live view"},
+  {id: "chk-publish-mobile", group: "Publishing", fix: "Check the small-screen layout, and clear the Pending tab"},
+  {id: "chk-publish-share", group: "Publishing", fix: "Share with the group that needs it, not everyone"},
+  {id: "chk-publish-test", group: "Publishing", fix: "Ask one real user to open it on a phone and complete the main task"}
+];
+
+var POINTS = {
+  question: {named: 20, rough: 12, none: 0},
+  data: {ready: 15, some: 8, none: 0},
+  widgets: {picked: 15, some: 8, none: 0},
+  layout: {planned: 10, some: 5, none: 0},
+  audience: {one: 10, several: 6, undefined: 0},
+  interactions: {wired: 10, partial: 5, none: 0},
+  mobile: {checked: 5, untested: 2, none: 0},
+  sharing: {set: 5, partial: 3, none: 0}
+};
+
+var GAPS = {
+  question: {
+    rough: {fix: "Turn the task into one question the app must answer", effort: 0.5},
+    none: {fix: "Write the one question the app must answer before building anything", effort: 1.5}
+  },
+  data: {
+    some: {fix: "Build the missing web maps and scenes, or confirm the ones you have carry the app", effort: 1.0},
+    none: {fix: "Build the web maps and scenes before choosing widgets", effort: 2.0}
+  },
+  widgets: {
+    some: {fix: "Pick the missing widgets and connect each one to data", effort: 1.0},
+    none: {fix: "Pick the widgets from the purpose spec and connect each one to data", effort: 2.0}
+  },
+  layout: {
+    some: {fix: "Give every page its template and screen group", effort: 0.5},
+    none: {fix: "Sketch the layout: template, pages, and screen groups", effort: 1.0}
+  },
+  audience: {
+    several: {fix: "Pick the primary audience and design for them first", effort: 0.5},
+    undefined: {fix: "Name the one person who opens this app to get work done", effort: 0.5}
+  },
+  interactions: {
+    partial: {fix: "Finish wiring the triggers and actions, then test in live view", effort: 0.5},
+    none: {fix: "Wire the interactions: one trigger and one action per widget pair", effort: 1.0}
+  },
+  mobile: {
+    untested: {fix: "Open the app on a small screen and fix what does not fit", effort: 0.5},
+    none: {fix: "Plan the small-screen layout before publishing", effort: 1.0}
+  },
+  sharing: {
+    partial: {fix: "Finish the sharing: group, title, summary, and thumbnail", effort: 0.5},
+    none: {fix: "Set the sharing group, title, summary, and thumbnail", effort: 0.5}
+  }
+};
+
+var CHECKLIST = [
+  "Write the one question the app must answer.",
+  "Name the one person who opens this app to get work done.",
+  "Sketch the pages and screen groups on one page.",
+  "Build the web maps and scenes, and share them to the app audience.",
+  "Make a data view for every filtered list, so the widgets stay in sync.",
+  "Connect every widget to data or another widget, none left unconnected.",
+  "Wire each interaction as a trigger with an action, and test it in live view.",
+  "Check the small-screen layout, and clear the Pending tab.",
+  "Add the title, summary, and thumbnail, then share to the right group.",
+  "Ask one real user to open it on a phone and complete the main task."
+];
+
+var PHASES = [
+  {name: "Question and audience", share: 0.35, text: "Name the question, the audience, and the pages."},
+  {name: "Data and widgets", share: 0.25, text: "Confirm each web map and scene, then add and connect the widgets."},
+  {name: "Build", share: 0.25, text: "Template first, then pages: map, list, chart, and filters in order."},
+  {name: "Test and share", share: 0.15, text: "Small-screen check, one real user, share with the group."}
+];
+
+var PRESETS = {
+  hub: {purpose: "hub", question: "named", data: "ready", widgets: "picked", layout: "planned", audience: "one", interactions: "wired", mobile: "checked", sharing: "set", checks: ["chk-app-question", "chk-app-audience", "chk-app-pages", "chk-data-ready", "chk-data-views", "chk-widgets-connected", "chk-widgets-actions", "chk-publish-mobile", "chk-publish-share", "chk-publish-test"]},
+  ops: {purpose: "ops", question: "rough", data: "some", widgets: "some", layout: "some", audience: "several", interactions: "partial", mobile: "untested", sharing: "partial", checks: ["chk-app-question", "chk-app-audience", "chk-app-pages", "chk-data-ready", "chk-data-views", "chk-widgets-connected"]},
+  emergency: {purpose: "emergency", question: "none", data: "none", widgets: "none", layout: "none", audience: "undefined", interactions: "none", mobile: "none", sharing: "none", checks: []}
+};
+
+var ZERO = {purpose: "hub", question: "none", data: "none", widgets: "none", layout: "none", audience: "undefined", interactions: "none", mobile: "none", sharing: "none", checks: []};
+
+function el(id) { return document.getElementById(id); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    purpose: el("purpose").value,
+    question: el("question").value,
+    data: el("data").value,
+    widgets: el("widgets").value,
+    layout: el("layout").value,
+    audience: el("audience").value,
+    interactions: el("interactions").value,
+    mobile: el("mobile").value,
+    sharing: el("sharing").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("purpose").value = s.purpose;
+  el("question").value = s.question;
+  el("data").value = s.data;
+  el("widgets").value = s.widgets;
+  el("layout").value = s.layout;
+  el("audience").value = s.audience;
+  el("interactions").value = s.interactions;
+  el("mobile").value = s.mobile;
+  el("sharing").value = s.sharing;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function round1(n) { return Math.round(n * 10) / 10; }
+
+function compute(s) {
+  var parts = {
+    question: POINTS.question[s.question],
+    data: POINTS.data[s.data],
+    widgets: POINTS.widgets[s.widgets],
+    layout: POINTS.layout[s.layout],
+    audience: POINTS.audience[s.audience],
+    interactions: POINTS.interactions[s.interactions],
+    mobile: POINTS.mobile[s.mobile],
+    sharing: POINTS.sharing[s.sharing],
+    checks: s.checks.length
+  };
+  var score = 0;
+  for (var k in parts) { score += parts[k]; }
+  var gaps = [];
+  var fields = ["question", "data", "widgets", "layout", "audience", "interactions", "mobile", "sharing"];
+  for (var f = 0; f < fields.length; f++) {
+    var field = fields[f];
+    var g = GAPS[field] && GAPS[field][s[field]];
+    if (g) { gaps.push({fix: g.fix, effort: g.effort}); }
+  }
+  for (var c = 0; c < CHECKS.length; c++) {
+    if (s.checks.indexOf(CHECKS[c].id) === -1) {
+      gaps.push({fix: CHECKS[c].fix, effort: 0.5});
+    }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g2 = 0; g2 < gaps.length; g2++) { effort += gaps[g2].effort; }
+  effort = round1(effort);
+  var verdict, heading;
+  if (score >= 75) { verdict = "Ready to build"; heading = "Your app is ready to build"; }
+  else if (score >= 50) { verdict = "Fix the design first"; heading = "Fix the design before you build"; }
+  else if (score >= 25) { verdict = "Redesign the app"; heading = "Redesign the app first"; }
+  else { verdict = "Start with the question"; heading = "Start with the question, not the widgets"; }
+  var capNote = "";
+  if (s.question === "none" && verdict !== "Redesign the app" && verdict !== "Start with the question") {
+    verdict = "Redesign the app";
+    heading = "Redesign the app first";
+    capNote = "Capped at Redesign the app: no question is written down yet.";
+  } else if (s.data === "none" && verdict === "Ready to build") {
+    verdict = "Fix the design first";
+    heading = "Fix the design before you build";
+    capNote = "Capped at Fix the design first: no data source is ready yet, web map or scene.";
+  }
+  var phases = [];
+  for (var p = 0; p < PHASES.length; p++) {
+    phases.push({name: PHASES[p].name, text: PHASES[p].text, days: round1(effort * PHASES[p].share)});
+  }
+  return {
+    score: score, parts: parts, gaps: gaps, effort: effort,
+    verdict: verdict, heading: heading, capNote: capNote,
+    phases: phases,
+    weeksOne: round1(effort / 5), weeksTwo: round1(effort / 10),
+    spec: PURPOSES[s.purpose].spec, purposeLabel: PURPOSES[s.purpose].label
+  };
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? " amber" : " red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big" + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.heading) + "</div>";
+  html += "<p>Verdict: <b>" + esc(r.verdict) + "</b> for the " + esc(r.purposeLabel) + " app.</p>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<ul class=\"breakdown\">";
+  html += "<li>App question <b>" + r.parts.question + " / 20</b></li>";
+  html += "<li>Data <b>" + r.parts.data + " / 15</b></li>";
+  html += "<li>Widgets <b>" + r.parts.widgets + " / 15</b></li>";
+  html += "<li>Layout <b>" + r.parts.layout + " / 10</b></li>";
+  html += "<li>Audience <b>" + r.parts.audience + " / 10</b></li>";
+  html += "<li>Interactions <b>" + r.parts.interactions + " / 10</b></li>";
+  html += "<li>Small screens <b>" + r.parts.mobile + " / 5</b></li>";
+  html += "<li>Sharing <b>" + r.parts.sharing + " / 5</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 10</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The widget spec: " + esc(r.purposeLabel) + "</h3>";
+  html += "<p>Five widgets on the first screen, each one with its data source and the interaction that makes it work. The widget follows the purpose, not the other way round.</p>";
+  html += "<table><tr><th>Widget</th><th>What it shows</th><th>Data source</th><th>Interaction</th></tr>";
+  for (var i = 0; i < r.spec.length; i++) {
+    var row = r.spec[i];
+    html += "<tr><td><b>" + esc(row.widget) + "</b></td><td>" + esc(row.shows) + "</td><td>" + esc(row.data) + "</td><td>" + esc(row.action) + "</td></tr>";
+  }
+  html += "</table></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>Every widget has its data, the question is written down, the audience is named, and all ten checks are ticked. Build it.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
