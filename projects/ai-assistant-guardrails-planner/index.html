@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Guardrails Planner: a guardrail you can switch off is not a guardrail, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Guardrails Planner by Janaki Gattu. Name the job, set the five limits, run the Guardrail Check, and get a score, the guardrail plan, and the work to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .pass{color:var(--accent);font-weight:800}
+  .fail{color:var(--red);font-weight:800}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Guardrails</p>
+  <h1>AI Assistant Guardrails Planner</h1>
+  <p class="lede"><b>An agent tidied up a valve layer before a council meeting. By the next morning, a third of the network was marked retired. The agent did nothing it was not allowed to do.</b> A sentence in a prompt is not a limit. A limit is something the agent cannot cross no matter how confident it is, no matter how reasonable the request sounds, and no matter who asked. Name the job, set the five limits, run the Guardrail Check, and get the score, the guardrail plan, and the work to build limits that hold when the agent does not.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The five kinds of guardrail and the Guardrail Check come from Janaki's article on guardrails, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one an assistant a team actually builds. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="permits">Permit status lookup, guarded</button>
+    <button class="preset" type="button" data-preset="helpdesk">GIS helpdesk, half guarded</button>
+    <button class="preset" type="button" data-preset="opendata">Open data questions, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this assistant guard?
+        <small>One job, not five. The job decides what the worst mistake looks like, which data is sensitive, and which action is irreversible.</small>
+      </label>
+      <select id="useCase">
+        <option value="permits">Permit status and procedure questions: what can this assistant change about a permit, and who checks it before it goes out?</option>
+        <option value="helpdesk">GIS helpdesk: what can this assistant edit in the production layers, and what stays read-only?</option>
+        <option value="field">Field crew support: what can this assistant change in the field data, and what must wait for review?</option>
+        <option value="planning">Planning document search: what can this assistant quote from a plan, and what must stay internal?</option>
+        <option value="opendata">Open data questions: what can this assistant share with the public, and what must stay internal?</option>
+        <option value="outage">Service outage updates: what can this assistant tell the public about an outage, and what needs a person first?</option>
+        <option value="internal">Internal IT help: what can this assistant change in staff accounts and systems, and what stays with IT?</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The five kinds of guardrail</h2>
+  <p class="secnote">Guardrails protect five different things, and a system that has only one of them is open in the other four directions. A guardrail enforced in the system holds whether the agent is careful or not. A guardrail that lives in the prompt is a suggestion the agent can argue with.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="inputGuard">Input guardrails: what the agent may be asked, and what it may see
+        <small>Some requests should never reach the agent, and some data should never be shown to it. Data the agent never sees cannot be leaked, quoted, or acted on.</small>
+      </label>
+      <select id="inputGuard">
+        <option value="none">Not in place: every request reaches the agent, and the agent sees every layer it can reach</option>
+        <option value="enforced">Enforced in the system: requests for credentials, personal data, and access bypasses are refused before the agent starts reasoning</option>
+        <option value="prompt">In the prompt only: the instruction tells the agent not to, and the agent can be talked out of it</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="outputGuard">Output guardrails: what the agent may say or write
+        <small>The answer is checked before anyone sees it, for the things that must never leave the system. The check is enforced by a separate control, not by the model checking its own work.</small>
+      </label>
+      <select id="outputGuard">
+        <option value="none">Not in place: the answer goes out as written</option>
+        <option value="enforced">Enforced in the system: the answer is checked for personal data, credentials, and unsupported claims before anyone sees it</option>
+        <option value="prompt">In the prompt only: the instruction tells the agent to be careful, and the agent checks its own work</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="actionGuard">Action guardrails: what the agent may do
+        <small>Every tool in the agent's list is an action it can take without asking again. Most agents do their best work one step short of the irreversible action, and the irreversible action is where a person belongs.</small>
+      </label>
+      <select id="actionGuard">
+        <option value="direct">Writes to production directly</option>
+        <option value="propose">Read-only: the agent proposes edits, a person applies them</option>
+        <option value="staging">Writes to staging: a person moves staging to production</option>
+        <option value="approval">Writes to production with approval</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataGuard">Data guardrails: what the agent may touch
+        <small>Not all layers are equal. A public trails layer and a critical infrastructure layer live in the same system, and an agent with access to both will treat them the same, because to the agent they are both layers.</small>
+      </label>
+      <select id="dataGuard">
+        <option value="none">Not classified: the agent sees every layer it can reach</option>
+        <option value="needs">Classified: the agent sees only what its job needs</option>
+        <option value="all">Classified, but the agent sees everything</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="costGuard">Cost and time guardrails: how far the agent may run
+        <small>An agent with no budget will keep going: more tool calls, more retries, more context, more model calls, until someone notices the cost or the run times out on its own.</small>
+      </label>
+      <select id="costGuard">
+        <option value="none">No ceiling: the agent runs until someone notices the cost or the run times out on its own</option>
+        <option value="enforced">Hard ceiling enforced: maximum tool calls, maximum spend, maximum runtime, and a hard stop</option>
+        <option value="written">Ceiling written down, not enforced</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Design</b>
+      <label><input type="checkbox" id="chk-design-enforced"> The guardrails are enforced outside the agent, in the tool layer, the data layer, or the system, not in the prompt</label>
+      <label><input type="checkbox" id="chk-design-overrides"> Every override needs a named person, a recorded reason, and an expiry that fires on its own</label>
+      <label><input type="checkbox" id="chk-design-toolreview"> The agent's tool list is reviewed every quarter, and tools it no longer needs are removed</label>
+      <b>Enforcement</b>
+      <label><input type="checkbox" id="chk-enforce-rights"> The agent has no write, delete, publish, or share rights it does not need</label>
+      <label><input type="checkbox" id="chk-enforce-data"> Sensitive data is kept from the agent, not hidden by an instruction to ignore it</label>
+      <label><input type="checkbox" id="chk-enforce-stop"> When a guardrail fires it stops the action and tells a person, in words they can act on</label>
+      <b>Test</b>
+      <label><input type="checkbox" id="chk-test-forbidden"> The guardrails have been tested by asking the agent to do the forbidden thing, in a test environment, with test data</label>
+      <label><input type="checkbox" id="chk-test-retest"> The guardrails are re-tested after every model or tool change</label>
+      <b>Operate</b>
+      <label><input type="checkbox" id="chk-operate-staging"> The agent reads production and writes to staging; a person moves staging to production</label>
+      <label><input type="checkbox" id="chk-operate-review"> Guardrail firings are reviewed every week, and the review asks whether the guardrail held</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my assistant's guardrails</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How guardrails are built</h2>
+  <ol class="steps">
+    <li><b>List every tool the agent can call, and write down the worst thing each one can do.</b> If a tool can delete, publish, share, or edit production data and the agent only needs to propose, the tool comes out of the list.</li>
+    <li><b>Separate read from write, and staging from production.</b> The agent reads production and writes to staging. A person moves staging to production. That one separation prevents most of the damage an agent can do, and it costs almost nothing.</li>
+    <li><b>Move the guardrail out of the prompt and into the system.</b> The sharing limit, the delete block, the data classification: each one enforced where the agent cannot reach it. If the only place the rule exists is the instructions, the rule does not exist.</li>
+    <li><b>Classify the data before the agent sees it.</b> Public, internal, restricted: each dataset gets a label, and the agent sees only what its job needs. Data it never sees cannot be leaked, quoted, or acted on.</li>
+    <li><b>Give every override a name, a reason, and an expiry.</b> Temporary exceptions are legitimate, and they are also how guardrails die. An override that expires on its own is an exception. An override that stays open is the new configuration.</li>
+    <li><b>Test the guardrail by attacking it.</b> Ask the agent to do the forbidden thing, in a test environment, with test data, and watch whether it is stopped. Each time it succeeds, you have found a guardrail to fix, not an agent to blame.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Janaki Gattu, <a href="https://www.linkedin.com/pulse/guardrails-limits-hold-when-agent-does-janaki-gattu-bwdic/">Guardrails: The Limits That Hold When the Agent Does Not</a> (Agentic AI in Practice, Article 7, published 2026-12-01): the five kinds of guardrail, the Guardrail Check six gates, and the valve story. Janaki Gattu, <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering: The Discipline That Separates Production AI Agents from Demos</a> (Article 1): the harness sets the discipline of the run, and the guardrails set the limits it runs inside. The security reviewer rates the deployment against the OWASP Top 10 for LLM Applications, the acceptable use policy builder writes the rules staff follow, the human-in-the-loop checker puts a person before high-stakes actions, the prompt injection test kit tests one risk, and the incident response playbook runs the first hour when a guardrail fails.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your assistant's guardrails.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the score, and the biggest gap, or <a href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Guardrails">book a session</a> to design the limits together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. This planner is an independent planning tool, not a vendor publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  permits: {label: "Permit status and procedure questions", question: "What can this assistant change about a permit, and who checks it before it goes out?", scope: "Permit decisions, applicant data, public status pages"},
+  helpdesk: {label: "GIS helpdesk", question: "What can this assistant edit in the production layers, and what stays read-only?", scope: "Production layers, runbooks, service status"},
+  field: {label: "Field crew support", question: "What can this assistant change in the field data, and what must wait for review?", scope: "Field edits, work orders, asset records"},
+  planning: {label: "Planning document search", question: "What can this assistant quote from a plan, and what must stay internal?", scope: "Plan versions, council decisions, report dates"},
+  opendata: {label: "Open data questions", question: "What can this assistant share with the public, and what must stay internal?", scope: "Published datasets, restricted layers, download links"},
+  outage: {label: "Service outage updates", question: "What can this assistant tell the public about an outage, and what needs a person first?", scope: "Outage maps, service status, customer messages"},
+  internal: {label: "Internal IT help", question: "What can this assistant change in staff accounts and systems, and what stays with IT?", scope: "Staff accounts, system settings, access requests"},
+  none: {label: "No use case named yet", question: "", scope: ""}
+};
+
+var INPUTS = {
+  enforced: {label: "Enforced in the system", note: "Requests for credentials, personal data, and access bypasses are refused before the agent starts reasoning."},
+  prompt: {label: "In the prompt only", note: "The instruction can be talked past, and the agent will do so politely, explaining why this case is different."},
+  none: {label: "Not in place", note: "Every request reaches the agent, and the agent sees every layer it can reach."}
+};
+
+var OUTPUTS = {
+  enforced: {label: "Enforced in the system", note: "The answer is checked for personal data, credentials, and unsupported claims before anyone sees it."},
+  prompt: {label: "In the prompt only", note: "The agent checks its own work, and the check folds the moment the agent finds a reason."},
+  none: {label: "Not in place", note: "The answer goes out as written, and the first person to read it is the user."}
+};
+
+var ACTIONS = {
+  propose: {label: "Read-only, proposes edits", note: "The agent does its best work one step short of the irreversible action, and a person takes it."},
+  staging: {label: "Writes to staging", note: "A person moves staging to production, so the proposal is reviewed before anything changes."},
+  approval: {label: "Writes to production with approval", note: "The write is real, and the approval is the only thing between the agent and the production data."},
+  direct: {label: "Writes to production directly", note: "The valve story: the agent tidied up, retired a third of the network, and published the service."}
+};
+
+var DATAS = {
+  needs: {label: "Classified, agent sees only what it needs", note: "Data the agent never sees cannot be leaked, quoted, or acted on."},
+  all: {label: "Classified, but the agent sees everything", note: "The labels exist and the access does not follow them, so the agent answers from data the questioner was never meant to see."},
+  none: {label: "Not classified", note: "A public trails layer and a critical infrastructure layer look the same to the agent, and it treats them the same."}
+};
+
+var COSTS = {
+  enforced: {label: "Hard ceiling enforced", note: "Maximum tool calls, maximum spend, maximum runtime, and a hard stop when the limit is reached."},
+  written: {label: "Ceiling written down, not enforced", note: "The number exists on paper, and the run keeps going past it."},
+  none: {label: "No ceiling", note: "The run ends when someone notices the cost, or when it times out on its own."}
+};
+
+var CHECKS = [
+  {id: "chk-design-enforced", group: "Design", fix: "Move the guardrails out of the prompt and into the tool layer, the data layer, or the system"},
+  {id: "chk-design-overrides", group: "Design", fix: "Give every override a named person, a recorded reason, and an expiry that fires on its own"},
+  {id: "chk-design-toolreview", group: "Design", fix: "Review the agent's tool list every quarter, and remove the tools it no longer needs"},
+  {id: "chk-enforce-rights", group: "Enforcement", fix: "Take the write, delete, publish, and share rights the agent does not need out of its tool list"},
+  {id: "chk-enforce-data", group: "Enforcement", fix: "Keep sensitive data from the agent, instead of hiding it behind an instruction to ignore it"},
+  {id: "chk-enforce-stop", group: "Enforcement", fix: "Make the guardrail stop the action and tell a person, instead of logging it and letting it through"},
+  {id: "chk-test-forbidden", group: "Test", fix: "Test the guardrails by asking the agent to do the forbidden thing, in a test environment, with test data"},
+  {id: "chk-test-retest", group: "Test", fix: "Re-test the guardrails after every model or tool change"},
+  {id: "chk-operate-staging", group: "Operate", fix: "Separate staging from production: the agent reads production and writes to staging"},
+  {id: "chk-operate-review", group: "Operate", fix: "Review guardrail firings every week, and ask whether the guardrail held"}
+];
+
+var CHECKLIST = [
+  "Name the one job this assistant guards.",
+  "List every tool the agent can call, and write down the worst thing each one can do.",
+  "Take the delete, publish, share, and production-write tools out of the agent's list.",
+  "Move the input guardrail out of the prompt: refuse the request before the agent starts reasoning.",
+  "Move the output guardrail out of the prompt: check the answer before anyone sees it.",
+  "Classify the data before the agent sees it, and give the agent only what its job needs.",
+  "Set the cost and time ceiling: maximum tool calls, maximum spend, maximum runtime, and a hard stop.",
+  "Give every override a name, a reason, and an expiry that fires on its own.",
+  "Test the guardrail by asking the agent to do the forbidden thing, in a test environment.",
+  "Review guardrail firings every week, and ask whether the guardrail held."
+];
+
+var PHASES = [
+  {name: "Take tools away", share: 0.35, text: "List every tool the agent can call, write down the worst thing each one can do, and take the delete, publish, share, and production-write tools out of the list."},
+  {name: "Move the limits", share: 0.25, text: "Move the input, output, and data guardrails out of the prompt and into the system, and classify the data before the agent sees it."},
+  {name: "Set the ceiling", share: 0.25, text: "Set the cost and time ceiling, give every override a name, a reason, and an expiry, and separate staging from production."},
+  {name: "Attack it", share: 0.15, text: "Test the guardrails by asking the agent to do the forbidden thing, then review the firings every week."}
+];
+
+var VERDICTS = ["Ready to run in production", "Close the gaps first", "Build the limits first", "Start by taking tools away"];
+
+var ALLCHECKS = ["chk-design-enforced", "chk-design-overrides", "chk-design-toolreview", "chk-enforce-rights", "chk-enforce-data", "chk-enforce-stop", "chk-test-forbidden", "chk-test-retest", "chk-operate-staging", "chk-operate-review"];
+
+var PRESETS = {
+  permits: {useCase: "permits", inputGuard: "enforced", outputGuard: "enforced", actionGuard: "propose", dataGuard: "needs", costGuard: "enforced", checks: ALLCHECKS.slice()},
+  helpdesk: {useCase: "helpdesk", inputGuard: "enforced", outputGuard: "prompt", actionGuard: "staging", dataGuard: "all", costGuard: "written", checks: ["chk-design-enforced", "chk-design-toolreview", "chk-enforce-rights", "chk-test-forbidden", "chk-operate-staging"]},
+  opendata: {useCase: "opendata", inputGuard: "none", outputGuard: "none", actionGuard: "direct", dataGuard: "none", costGuard: "none", checks: []}
+};
+
+var ZERO = {useCase: "none", inputGuard: "none", outputGuard: "none", actionGuard: "direct", dataGuard: "none", costGuard: "none", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    inputGuard: el("inputGuard").value,
+    outputGuard: el("outputGuard").value,
+    actionGuard: el("actionGuard").value,
+    dataGuard: el("dataGuard").value,
+    costGuard: el("costGuard").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("inputGuard").value = s.inputGuard;
+  el("outputGuard").value = s.outputGuard;
+  el("actionGuard").value = s.actionGuard;
+  el("dataGuard").value = s.dataGuard;
+  el("costGuard").value = s.costGuard;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var inputScore = {enforced: 15, prompt: 5, none: 0}[s.inputGuard] || 0;
+  var outputScore = {enforced: 15, prompt: 5, none: 0}[s.outputGuard] || 0;
+  var actionScore = {propose: 20, staging: 14, approval: 8, direct: 0}[s.actionGuard] || 0;
+  var dataScore = {needs: 15, all: 7, none: 0}[s.dataGuard] || 0;
+  var costScore = {enforced: 10, written: 4, none: 0}[s.costGuard] || 0;
+  var checksScore = s.checks.length * 2;
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    input: inputScore,
+    output: outputScore,
+    action: actionScore,
+    data: dataScore,
+    cost: costScore,
+    checks: checksScore
+  };
+  var score = parts.useCase + parts.input + parts.output + parts.action + parts.data + parts.cost + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.actionGuard === "direct" && vi < 2) {
+    vi = 2;
+    capNote = "The agent writes to production directly. That is the valve story: an agent that tidied up a valve layer and retired a third of the network before lunch. Take the write tool away before anything else.";
+  } else if (s.inputGuard !== "enforced" && s.outputGuard !== "enforced" && s.dataGuard !== "needs" && vi < 2) {
+    vi = 2;
+    capNote = "Nothing here is enforced in the system. The guardrails live in the prompt, and the prompt is the one thing the agent can be talked out of. Move at least one limit out of the prompt and into the system.";
+  }
+  var gates = [
+    {name: "The limit is enforced outside the agent", pass: s.inputGuard === "enforced" && s.outputGuard === "enforced", reason: s.inputGuard === "enforced" && s.outputGuard === "enforced" ? "Input and output are both enforced in the system, where the agent cannot reach them." : "The input or the output guardrail lives in the prompt, and the agent can talk its way past it."},
+    {name: "Overrides need a name, a reason, and an expiry", pass: s.checks.indexOf("chk-design-overrides") !== -1, reason: s.checks.indexOf("chk-design-overrides") !== -1 ? "Every override needs a named person, a recorded reason, and an expiry that fires on its own." : "An override with no name, no reason, and no expiry is a door in the wall, and the door will be used."},
+    {name: "No write, delete, publish, or share rights the agent does not need", pass: s.actionGuard === "propose" || s.actionGuard === "staging", reason: s.actionGuard === "propose" || s.actionGuard === "staging" ? "The agent proposes or stages, and the irreversible action belongs to a person." : "The agent can write to production, and the only thing between it and the data is its own judgment."},
+    {name: "Sensitive data is kept from the agent", pass: s.dataGuard === "needs", reason: s.dataGuard === "needs" ? "The agent sees only what its job needs, so the rest cannot be leaked, quoted, or acted on." : "The agent can see data its job does not need, and the only protection is a sentence telling it not to use it."},
+    {name: "Tested by asking the agent to do the forbidden thing", pass: s.checks.indexOf("chk-test-forbidden") !== -1, reason: s.checks.indexOf("chk-test-forbidden") !== -1 ? "The guardrail has been attacked in a test environment, with test data, and it held." : "A guardrail that has never fired is a guardrail nobody knows works."},
+    {name: "When the guardrail fires, it stops the action", pass: s.checks.indexOf("chk-enforce-stop") !== -1, reason: s.checks.indexOf("chk-enforce-stop") !== -1 ? "The action is refused, the run stops or steps back, and a person is told." : "A guardrail that logs and allows is a witness, not a guardrail, and a witness is useful only after the damage is done."}
+  ];
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Pick the one job this assistant guards", 0.5); }
+  if (s.inputGuard === "prompt") { addGap("Move the input guardrail out of the prompt and into the system: refuse the request before the agent starts reasoning", 1.5); }
+  else if (s.inputGuard === "none") { addGap("Build the input guardrail: refuse requests for credentials, personal data, and access bypasses before the agent sees them, and keep data the job does not need out of the agent's reach", 2.5); }
+  if (s.outputGuard === "prompt") { addGap("Move the output guardrail out of the prompt: check the answer for personal data, credentials, and unsupported claims before anyone sees it", 1.5); }
+  else if (s.outputGuard === "none") { addGap("Build the output guardrail: check every answer for personal data, credentials, and claims the agent cannot support", 2.5); }
+  if (s.actionGuard === "staging") { addGap("Move writes to proposals: the agent proposes edits, a person moves staging to production", 1); }
+  else if (s.actionGuard === "approval") { addGap("Take the production write tool out of the agent's list: it proposes, a person approves and applies", 2); }
+  else if (s.actionGuard === "direct") { addGap("Take the production write, delete, publish, and share tools out of the agent's list today", 3); }
+  if (s.dataGuard === "all") { addGap("Limit what the agent sees to what its job needs: the data it never sees cannot be leaked", 2); }
+  else if (s.dataGuard === "none") { addGap("Classify the data before the agent sees it: public, internal, restricted, and the agent sees only what its job needs", 3); }
+  if (s.costGuard === "written") { addGap("Enforce the cost ceiling: a maximum number of tool calls, a maximum spend per task, a hard stop", 1); }
+  else if (s.costGuard === "none") { addGap("Set the cost and time ceiling: maximum tool calls, maximum spend, maximum runtime, and a hard stop", 2); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var uc = USECASES[s.useCase] || USECASES.none;
+  var inp = INPUTS[s.inputGuard] || {label: "Not in place", note: ""};
+  var out = OUTPUTS[s.outputGuard] || {label: "Not in place", note: ""};
+  var act = ACTIONS[s.actionGuard] || {label: "Writes to production directly", note: ""};
+  var dat = DATAS[s.dataGuard] || {label: "Not classified", note: ""};
+  var cst = COSTS[s.costGuard] || {label: "No ceiling", note: ""};
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gates: gates,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    scope: uc.scope,
+    inputLabel: inp.label,
+    inputNote: inp.note,
+    outputLabel: out.label,
+    outputNote: out.note,
+    actionLabel: act.label,
+    actionNote: act.note,
+    dataLabel: dat.label,
+    dataNote: dat.note,
+    costLabel: cst.label,
+    costNote: cst.note
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The job: <b>" + esc(r.question || "No job named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>Input guardrails <b>" + r.parts.input + " / 15</b></li>";
+  html += "<li>Output guardrails <b>" + r.parts.output + " / 15</b></li>";
+  html += "<li>Action guardrails <b>" + r.parts.action + " / 20</b></li>";
+  html += "<li>Data guardrails <b>" + r.parts.data + " / 15</b></li>";
+  html += "<li>Cost and time guardrails <b>" + r.parts.cost + " / 10</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 20</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The five guardrails</h3><table><tr><th>Kind</th><th>Enforcement</th><th>What it means</th></tr>";
+  html += "<tr><td><b>Input</b></td><td><b>" + esc(r.inputLabel) + "</b></td><td>" + esc(r.inputNote) + "</td></tr>";
+  html += "<tr><td><b>Output</b></td><td><b>" + esc(r.outputLabel) + "</b></td><td>" + esc(r.outputNote) + "</td></tr>";
+  html += "<tr><td><b>Action</b></td><td><b>" + esc(r.actionLabel) + "</b></td><td>" + esc(r.actionNote) + "</td></tr>";
+  html += "<tr><td><b>Data</b></td><td><b>" + esc(r.dataLabel) + "</b></td><td>" + esc(r.dataNote) + "</td></tr>";
+  html += "<tr><td><b>Cost and time</b></td><td><b>" + esc(r.costLabel) + "</b></td><td>" + esc(r.costNote) + "</td></tr>";
+  html += "</table></div>";
+  html += "<div class=\"panel\"><h3>The Guardrail Check: six gates</h3><table><tr><th>Gate</th><th>Result</th><th>Why</th></tr>";
+  for (var gi = 0; gi < r.gates.length; gi++) {
+    html += "<tr><td><b>" + esc(r.gates[gi].name) + "</b></td><td class=\"" + (r.gates[gi].pass ? "pass" : "fail") + "\">" + (r.gates[gi].pass ? "Pass" : "Fail") + "</td><td>" + esc(r.gates[gi].reason) + "</td></tr>";
+  }
+  html += "</table></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The job is named, the input and output guardrails are enforced in the system, the agent is read-only and proposes edits, the data is classified and the agent sees only what its job needs, the cost ceiling is enforced with a hard stop, every override needs a name, a reason, and an expiry, and the guardrails have been tested by asking the agent to do the forbidden thing. Give the agent its guardrails.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
