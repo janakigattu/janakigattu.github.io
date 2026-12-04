@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Indoors Planner: the floor plan is the map, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Indoors Planner by Janaki Gattu. Name the job, count the buildings, check the floor plans, and get a score, the indoor design, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Enterprise GIS &middot; ArcGIS Indoors</p>
+  <h1>ArcGIS Indoors Planner</h1>
+  <p class="lede"><b>The building is on the map. The visitor is lost in the lobby anyway, because the floor plan never became a map.</b> ArcGIS Indoors turns floor plans into floor-aware maps: wayfinding, space planning, and the blue dot indoors. Name the job, count the buildings, check the floor plans, and get the score, the indoor design, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The Indoors model, the load tools, and the positioning steps come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one an indoor map a team actually builds. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="office">Corporate office wayfinding, ready</button>
+    <button class="preset" type="button" data-preset="hospital">Hospital campus, half built</button>
+    <button class="preset" type="button" data-preset="university">University from paper plans, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this indoor map do?
+        <small>One job, not five. The job decides which apps matter, whether positioning is needed, and what a wrong floor costs.</small>
+      </label>
+      <select id="useCase">
+        <option value="office">Office wayfinding: where is the meeting room, the desk, the exit?</option>
+        <option value="campus">Campus navigation: which building, which floor, which room?</option>
+        <option value="hospital">Hospital wayfinding: which clinic, which ward, which entrance?</option>
+        <option value="space">Space management: which rooms are used, which sit empty, which need work?</option>
+        <option value="asset">Indoor asset tracking: where is the equipment, and who had it last?</option>
+        <option value="emergency">Emergency response: the fastest route out, and the nearest exit on every floor</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The buildings</h2>
+  <p class="secnote">An indoor map is built from what exists today: BIM models, CAD floor plans, or paper plans that still need digitising. Count what the job actually touches, not what the estate owns in total.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="buildings">Buildings
+        <small>How many buildings go on the indoor map. One office is one building; a hospital campus is four or five.</small>
+      </label>
+      <input type="number" id="buildings" min="0" max="1000" value="0">
+    </div>
+    <div class="field">
+      <label for="floors">Levels in total
+        <small>How many floors across all the buildings. A six floor office is six levels; a four building campus is the sum of its floors.</small>
+      </label>
+      <input type="number" id="floors" min="0" max="10000" value="0">
+    </div>
+    <div class="field">
+      <label for="units">Rooms and spaces
+        <small>How many units the map names: offices, meeting rooms, wards, classrooms, retail spaces. Units are the footprints the apps search and route to.</small>
+      </label>
+      <input type="number" id="units" min="0" max="1000000" value="0">
+    </div>
+    <div class="field">
+      <label for="source">Floor plan source
+        <small>Where the floor plans live today. BIM loads with the Import BIM tool; CAD loads with the Import Floorplans tool; paper plans need digitising first.</small>
+      </label>
+      <select id="source">
+        <option value="none">No floor plan source named yet</option>
+        <option value="bim">BIM models</option>
+        <option value="cad">CAD floor plans</option>
+        <option value="pdf">Paper and PDF plans</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="georef">Georeferencing
+        <small>Are the floor plans placed on the earth, at a known scale? A plan that floats is a picture, not a map, and the blue dot cannot use it.</small>
+      </label>
+      <select id="georef">
+        <option value="no">Not georeferenced yet</option>
+        <option value="partial">Some plans georeferenced</option>
+        <option value="yes">Georeferenced, scale checked</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. The design</h2>
+  <p class="secnote">The Indoors Information Model is the shape of the data: Sites, Facilities, and Levels are required, with Units, Details, Pathways, and Transitions for the apps to search, route, and plan space. Indoor positioning is a separate decision, and it needs a survey of the building, not just a switch.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="appSet">Which Indoors apps?
+        <small>Who uses the map, and where. The web map serves the desktop; the mobile app serves the person standing in the building; Space Planner serves the team that manages the rooms.</small>
+      </label>
+      <select id="appSet">
+        <option value="unsure">No apps chosen yet</option>
+        <option value="web">Indoors web only</option>
+        <option value="mobile">Indoors mobile only</option>
+        <option value="webmobile">Indoors web and mobile</option>
+        <option value="full">Indoors web, mobile, and Space Planner</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ips">Indoor positioning
+        <small>Does the map need the blue dot? ArcGIS IPS uses Bluetooth beacons and works on iOS and Android; Apple IPS needs the floor plans in IMDF and the Apple Indoor Maps Program.</small>
+      </label>
+      <select id="ips">
+        <option value="none">No indoor positioning</option>
+        <option value="arcgis">ArcGIS IPS (Bluetooth beacons)</option>
+        <option value="apple">Apple IPS (IMDF)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ipsSurvey">Positioning survey
+        <small>Has the building been surveyed for positioning? The survey is a walk of every floor with the IPS Setup app, and the positioning file is built from the recordings.</small>
+      </label>
+      <select id="ipsSurvey">
+        <option value="notplanned">Positioning survey not planned</option>
+        <option value="planned">Positioning survey planned</option>
+        <option value="done">Positioning survey done</option>
+        <option value="notneeded">No survey needed</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. Publish and operate</h2>
+  <p class="secnote">The indoor map is published as a floor-aware web map and a mobile map package. The network is what makes routing work, and the licence is what makes the apps open: the Indoors extension must be licensed for the organisation.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="network">Indoor network built?
+        <small>Pathways within a level, Transitions between levels. Without the network, the map shows rooms; it cannot route anyone to them.</small>
+      </label>
+      <select id="network">
+        <option value="no">Not built yet</option>
+        <option value="partial">Partly built</option>
+        <option value="yes">Built</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="publish">Published for use?
+        <small>Whether the floor-aware web map and the mobile map package are shared to the organisation, or the model still sits in ArcGIS Pro.</small>
+      </label>
+      <select id="publish">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, published</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="licence">Indoors extension licensed?
+        <small>The ArcGIS Indoors extension must be licensed for the organisation before the Indoors model tools and the apps will run.</small>
+      </label>
+      <select id="licence">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, licensed</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Data</b>
+      <label><input type="checkbox" id="chk-data-list"> Every floor plan is listed, with its source, its date, and its floor</label>
+      <label><input type="checkbox" id="chk-data-georef"> A sample of floor plans has been georeferenced, and the scale checks against a known distance</label>
+      <label><input type="checkbox" id="chk-data-units"> Every unit has a name and a use type (office, meeting room, ward, classroom, retail)</label>
+      <b>Model</b>
+      <label><input type="checkbox" id="chk-model-levels"> Sites, Facilities, and Levels are named, with every floor in its facility</label>
+      <label><input type="checkbox" id="chk-model-units"> Units, Details, and Points of Interest are named, with no overlapping units on a level</label>
+      <label><input type="checkbox" id="chk-model-network"> Pathways and Transitions are planned, so routing works between units and between levels</label>
+      <b>Apps</b>
+      <label><input type="checkbox" id="chk-app-web"> The Indoors web map is configured, with the IndoorsConfig settings and the level selector</label>
+      <label><input type="checkbox" id="chk-app-mobile"> The mobile map package is built, with the offline areas the people in the building actually need</label>
+      <b>Positioning</b>
+      <label><input type="checkbox" id="chk-pos-survey"> The IPS survey is planned: who walks each floor with IPS Setup, and when</label>
+      <label><input type="checkbox" id="chk-pos-validate"> The positioning file is validated before it ships, with the dead zones marked</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my indoor map</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How an indoor map is built</h2>
+  <ol class="steps">
+    <li><b>List every building, floor, and unit, and name the floor plan source.</b> A map with no plan list is a promise, not a project. BIM loads cleanest; CAD loads with work; paper plans need digitising before anything else starts.</li>
+    <li><b>Create the Indoors geodatabase with the Create Indoors Database tool, then load the plans.</b> BIM loads with Import BIM To Indoor Dataset; CAD loads with Import Floorplans To Indoors Geodatabase. Sites, Facilities, and Levels are required; Units, Details, Pathways, and Transitions make the apps work.</li>
+    <li><b>Name every unit and build the network: Pathways within a level, Transitions between levels.</b> The network is what turns a picture of rooms into a map that routes. The network feature dataset should not be versioned.</li>
+    <li><b>Configure the Indoors web map and build the mobile map package.</b> The IndoorsConfig table carries the settings the apps need. If indoor positioning is in scope, survey the building with the IPS Setup app and build the positioning file from the recordings.</li>
+    <li><b>Publish, validate the positioning file, and hand the update routine to its owner.</b> Floor plans change with every refit. Name who keeps the model current, and when the building is re-surveyed, before the map goes stale.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, <a href="https://pro.arcgis.com/en/pro-app/2.8/help/data/indoors/arcgis-indoors-information-model.htm">ArcGIS Indoors Information Model</a> (available with the Indoors extension; supports floor-aware web maps and mobile map packages for Indoor Viewer, Indoor Space Planner, ArcGIS Indoors for iOS and Android; Sites, Facilities, and Levels required, Units, Details, Pathways, and Transitions recommended; data loaded from BIM with Import BIM To Indoor Dataset or from CAD with Import Floorplans To Indoors Geodatabase; Network feature dataset should not be versioned). Esri, <a href="https://pro.arcgis.com/en/pro-app/3.3/help/data/indoor-positioning/create-the-arcgis-ips-information-model.htm">Set up an IPS Data Model</a> (available with the ArcGIS IPS extension; Sites, Facilities, and Levels required for IPS, with Units, Details, Pathways, and Transitions recommended; Pathways and Transitions are enabled for IPS with the Setup Indoors Model for IPS option). Esri, <a href="https://doc.arcgis.com/en/indoors/mobile/ios/configure-indoor-positioning.htm">Configure the indoor positioning system</a> (ArcGIS IPS uses Bluetooth beacons on iOS and Android and Wi-Fi on Android; the IPS Setup app records surveys, the Generate Indoor Positioning File tool builds the positioning file, and the file goes into the mobile map package; Apple IPS needs the floor plans in IMDF through the Apple Indoor Maps Program). The imagery management planner covers the imagery the floor plans sit on, the enterprise geodatabase design planner covers the database the model lives in, and the field data collection planner covers the survey crews that walk the building.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your indoor map.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the building count, and the score, or <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Indoors">book a session</a> to plan it together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Indoors is an Esri product; this planner is an independent planning tool, not an Esri publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  office: {label: "Office wayfinding", question: "Where is the meeting room, the desk, the exit?", source: "Meeting rooms, desks, exits"},
+  campus: {label: "Campus navigation", question: "Which building, which floor, which room?", source: "Buildings, floors, rooms"},
+  hospital: {label: "Hospital wayfinding", question: "Which clinic, which ward, which entrance?", source: "Clinics, wards, entrances"},
+  space: {label: "Space management", question: "Which rooms are used, which sit empty, which need work?", source: "Rooms, occupancy, work orders"},
+  asset: {label: "Indoor asset tracking", question: "Where is the equipment, and who had it last?", source: "Equipment, rooms, custodians"},
+  emergency: {label: "Emergency response", question: "The fastest route out, and the nearest exit on every floor?", source: "Exits, routes, muster points"},
+  none: {label: "No use case named yet", question: "", source: ""}
+};
+
+var SOURCES = {
+  bim: "BIM models",
+  cad: "CAD floor plans",
+  pdf: "Paper and PDF plans",
+  none: "No floor plan source named yet"
+};
+
+var GEOREFS = {
+  yes: "Georeferenced, scale checked",
+  partial: "Some plans georeferenced",
+  no: "Not georeferenced yet"
+};
+
+var APPSETS = {
+  full: {label: "Indoors web, mobile, and Space Planner", note: "The web map serves the desk, the mobile app serves the person in the building, and Space Planner serves the team that manages the rooms."},
+  webmobile: {label: "Indoors web and mobile", note: "The web map serves the desk and the mobile app serves the person in the building."},
+  web: {label: "Indoors web only", note: "The map serves the desk, not the person in the building."},
+  mobile: {label: "Indoors mobile only", note: "The map serves the person in the building, not the desk."},
+  unsure: {label: "No apps chosen yet", note: ""}
+};
+
+var IPSS = {
+  arcgis: "ArcGIS IPS (Bluetooth beacons)",
+  apple: "Apple IPS (IMDF)",
+  none: "No indoor positioning"
+};
+
+var SURVEYS = {
+  done: "Positioning survey done",
+  planned: "Positioning survey planned",
+  notplanned: "Positioning survey not planned",
+  notneeded: "No survey needed"
+};
+
+var NETWORKS = {
+  yes: "Indoor network built",
+  partial: "Indoor network partly built",
+  no: "Indoor network not built yet"
+};
+
+var CHECKS = [
+  {id: "chk-data-list", group: "Data", fix: "List every floor plan, with its source, its date, and its floor"},
+  {id: "chk-data-georef", group: "Data", fix: "Georeference a sample of floor plans, and check the scale against a known distance"},
+  {id: "chk-data-units", group: "Data", fix: "Name every unit, with its use type (office, meeting room, ward, classroom, retail)"},
+  {id: "chk-model-levels", group: "Model", fix: "Name the Sites, Facilities, and Levels, with every floor in its facility"},
+  {id: "chk-model-units", group: "Model", fix: "Name the Units, Details, and Points of Interest, with no overlapping units on a level"},
+  {id: "chk-model-network", group: "Model", fix: "Plan the Pathways and Transitions, so routing works between units and between levels"},
+  {id: "chk-app-web", group: "Apps", fix: "Configure the Indoors web map, with the IndoorsConfig settings and the level selector"},
+  {id: "chk-app-mobile", group: "Apps", fix: "Build the mobile map package, with the offline areas the people in the building actually need"},
+  {id: "chk-pos-survey", group: "Positioning", fix: "Plan the IPS survey: who walks each floor with IPS Setup, and when"},
+  {id: "chk-pos-validate", group: "Positioning", fix: "Validate the positioning file before it ships, with the dead zones marked"}
+];
+
+var CHECKLIST = [
+  "Name the one job this indoor map does.",
+  "List every building and every floor, and count the units on each.",
+  "Name the floor plan source: BIM, CAD, or paper to digitise.",
+  "Georeference a sample floor plan, and check the scale against a known distance.",
+  "Create the Indoors geodatabase, with Sites, Facilities, and Levels.",
+  "Load the floor plans with Import BIM or Import Floorplans, and name every unit.",
+  "Build the indoor network: Pathways within a level, Transitions between levels.",
+  "Configure the Indoors web map, and build the mobile map package.",
+  "Survey the building for indoor positioning, and validate the positioning file.",
+  "Name who keeps the floor plans current, and when the model is re-surveyed."
+];
+
+var PHASES = [
+  {name: "Map it", share: 0.35, text: "List every building, floor, and unit; name the floor plan source and check the georeferencing."},
+  {name: "Build it", share: 0.25, text: "Create the Indoors geodatabase, load the floor plans, and name every unit, level, and facility."},
+  {name: "Check it", share: 0.25, text: "Build the indoor network, validate the geometry, and run the Indoors checks for overlaps and gaps."},
+  {name: "Publish it", share: 0.15, text: "Configure the Indoors web map, build the mobile map package, and hand the update routine to its owner."}
+];
+
+var VERDICTS = ["Ready to build the indoor map", "Close the gaps first", "Model it on paper first", "Start with the floor plan, not the tool"];
+
+var ALLCHECKS = ["chk-data-list", "chk-data-georef", "chk-data-units", "chk-model-levels", "chk-model-units", "chk-model-network", "chk-app-web", "chk-app-mobile", "chk-pos-survey", "chk-pos-validate"];
+
+var PRESETS = {
+  office: {useCase: "office", buildings: 1, floors: 6, units: 240, source: "bim", georef: "yes", appSet: "full", ips: "arcgis", ipsSurvey: "done", network: "yes", publish: "yes", licence: "yes", checks: ALLCHECKS.slice()},
+  hospital: {useCase: "hospital", buildings: 4, floors: 18, units: 900, source: "cad", georef: "partial", appSet: "full", ips: "apple", ipsSurvey: "planned", network: "partial", publish: "no", licence: "yes", checks: ["chk-data-list", "chk-data-georef", "chk-model-levels", "chk-model-units", "chk-app-web"]},
+  university: {useCase: "campus", buildings: 0, floors: 0, units: 0, source: "pdf", georef: "no", appSet: "unsure", ips: "none", ipsSurvey: "notplanned", network: "no", publish: "no", licence: "no", checks: []}
+};
+
+var ZERO = {useCase: "none", buildings: 0, floors: 0, units: 0, source: "none", georef: "no", appSet: "unsure", ips: "none", ipsSurvey: "notplanned", network: "no", publish: "no", licence: "no", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    buildings: num(el("buildings").value, 0),
+    floors: num(el("floors").value, 0),
+    units: num(el("units").value, 0),
+    source: el("source").value,
+    georef: el("georef").value,
+    appSet: el("appSet").value,
+    ips: el("ips").value,
+    ipsSurvey: el("ipsSurvey").value,
+    network: el("network").value,
+    publish: el("publish").value,
+    licence: el("licence").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("buildings").value = s.buildings;
+  el("floors").value = s.floors;
+  el("units").value = s.units;
+  el("source").value = s.source;
+  el("georef").value = s.georef;
+  el("appSet").value = s.appSet;
+  el("ips").value = s.ips;
+  el("ipsSurvey").value = s.ipsSurvey;
+  el("network").value = s.network;
+  el("publish").value = s.publish;
+  el("licence").value = s.licence;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var srcScore = {bim: 10, cad: 8, pdf: 5, none: 0}[s.source] || 0;
+  var bldScore = s.buildings > 0 ? 5 : 0;
+  var flrScore = s.floors > 0 ? 5 : 0;
+  var geoScore = {yes: 5, partial: 3, no: 0}[s.georef] || 0;
+  var sourcesScore = srcScore + bldScore + flrScore + geoScore;
+  var appScore = {full: 8, webmobile: 6, web: 4, mobile: 4, unsure: 0}[s.appSet] || 0;
+  var ipsScore = {arcgis: 6, apple: 6, none: 0}[s.ips] || 0;
+  var surveyScore = {done: 6, notneeded: 6, planned: 3, notplanned: 0}[s.ipsSurvey] || 0;
+  var designScore = appScore + ipsScore + surveyScore;
+  var unitsScore = s.units > 0 ? 5 : 0;
+  var netScore = {yes: 5, partial: 3, no: 0}[s.network] || 0;
+  var pubScore = s.publish === "yes" ? 5 : 0;
+  var licScore = s.licence === "yes" ? 5 : 0;
+  var publishScore = unitsScore + netScore + pubScore + licScore;
+  var checksScore = s.checks.length * 3;
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    sources: sourcesScore,
+    design: designScore,
+    publish: publishScore,
+    checks: checksScore
+  };
+  var score = parts.useCase + parts.sources + parts.design + parts.publish + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.source === "none" && vi < 2) {
+    vi = 2;
+    capNote = "No floor plan source is named yet. The floor plan is the raw material of an indoor map: BIM or CAD loads into the Indoors model, and paper plans need digitising before anything else starts.";
+  } else if (s.ips !== "none" && s.ipsSurvey === "notplanned" && vi === 0) {
+    vi = 1;
+    capNote = "Indoor positioning is in scope but no survey is planned. The blue dot needs a walk of every floor with the IPS Setup app and a positioning file built from the recordings, so the score says ready but the map cannot position anyone until the survey is planned.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Pick the one job this indoor map does", 0.5); }
+  if (s.source === "none") { addGap("Name the floor plan source: BIM, CAD, or paper to digitise", 1); }
+  else if (s.source === "pdf") { addGap("Digitise the paper plans into CAD or BIM", 1); }
+  else if (s.source === "cad") { addGap("Georeference and clean the CAD floor plans", 0.5); }
+  if (s.buildings <= 0) { addGap("Count the buildings on the indoor map", 1); }
+  if (s.floors <= 0) { addGap("Count the levels across all the buildings", 1); }
+  if (s.units <= 0) { addGap("Count the rooms and spaces to name", 1); }
+  if (s.georef === "no") { addGap("Georeference the floor plans, and check the scale against a known distance", 1); }
+  else if (s.georef === "partial") { addGap("Georeference the rest of the floor plans", 0.5); }
+  if (s.appSet === "unsure") { addGap("Choose the Indoors apps: web, mobile, or web and mobile with Space Planner", 1); }
+  if (s.ips === "none") { addGap("Decide whether indoor positioning is in scope", 1); }
+  if (s.ipsSurvey === "notplanned") { addGap("Plan the positioning survey: who walks each floor, and when", 1); }
+  else if (s.ipsSurvey === "planned") { addGap("Run the positioning survey, and build the positioning file from the recordings", 0.5); }
+  if (s.network === "no") { addGap("Build the indoor network: Pathways within a level, Transitions between levels", 1); }
+  else if (s.network === "partial") { addGap("Finish the indoor network on the rest of the levels", 0.5); }
+  if (s.publish !== "yes") { addGap("Publish the floor-aware web map and the mobile map package", 1); }
+  if (s.licence !== "yes") { addGap("License the ArcGIS Indoors extension for the organisation", 1); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var uc = USECASES[s.useCase] || USECASES.none;
+  var ap = APPSETS[s.appSet] || APPSETS.unsure;
+  var sourceLabel = SOURCES[s.source] || "";
+  var georefLabel = GEOREFS[s.georef] || "";
+  var ipsLabel = IPSS[s.ips] || "";
+  var surveyLabel = SURVEYS[s.ipsSurvey] || "";
+  var networkLabel = NETWORKS[s.network] || "";
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    sourceData: uc.source,
+    sourceLabel: sourceLabel,
+    buildings: s.buildings,
+    floors: s.floors,
+    units: s.units,
+    georefLabel: georefLabel,
+    appSetLabel: ap.label,
+    appSetNote: ap.note,
+    ipsLabel: ipsLabel,
+    surveyLabel: surveyLabel,
+    networkLabel: networkLabel,
+    publishLabel: s.publish === "yes" ? "Published for use" : "Not published yet",
+    licenceLabel: s.licence === "yes" ? "Indoors extension licensed" : "Indoors extension not licensed yet"
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The job: <b>" + esc(r.question || "No job named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>Buildings and floor plans <b>" + r.parts.sources + " / 25</b></li>";
+  html += "<li>Indoor design <b>" + r.parts.design + " / 20</b></li>";
+  html += "<li>Publish and operate <b>" + r.parts.publish + " / 20</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The indoor design</h3>";
+  html += "<p><b>" + esc(r.useCaseLabel) + ".</b> " + r.buildings + " buildings, " + r.floors + " levels, " + r.units + " rooms and spaces, from " + esc(r.sourceLabel).toLowerCase() + (r.sourceData ? " (" + esc(r.sourceData) + ")" : "") + ". " + esc(r.georefLabel) + ".</p>";
+  html += "<p>Apps: <b>" + esc(r.appSetLabel) + ".</b>" + (r.appSetNote ? " " + esc(r.appSetNote) : "") + "</p>";
+  html += "<p>Positioning: <b>" + esc(r.ipsLabel) + ".</b> " + esc(r.surveyLabel) + ".</p>";
+  html += "<p>" + esc(r.networkLabel) + ". " + esc(r.publishLabel) + ". " + esc(r.licenceLabel) + ".</p></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The job is named, the buildings are counted, every floor plan is in BIM, the georeferencing checks out, the apps are chosen, the positioning survey is done, the network is built, the map is published, and all ten checks are ticked. Build the indoor map.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
