@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Bias and Fairness Reviewer: check whether your assistant serves every area and every user fairly, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Bias and Fairness Reviewer by Janaki Gattu. Review six fairness dimensions, set the review rhythm and the fix owner, and get a score, the fairness table, and the plan to close the gaps. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Fairness Review</p>
+  <h1>AI Assistant Bias and Fairness Reviewer</h1>
+  <p class="lede"><b>An assistant that answers well for one neighbourhood and badly for another is not a good assistant.</b> It is a coverage problem wearing a model. Review the six fairness dimensions, set the review rhythm and the fix owner, and get the score, the fairness table, and the plan to close the gaps.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The six dimensions and the three kinds of bias come from the NIST AI Risk Management Framework, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one an assistant a team actually runs. Pick one to see how the reviewer scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="permit">Permit status lookup, fully reviewed</button>
+    <button class="preset" type="button" data-preset="helpdesk">GIS helpdesk, half reviewed</button>
+    <button class="preset" type="button" data-preset="opendata">Open data questions, from scratch</button>
+  </div>
+
+  <h2>1. The assistant and the use case</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this assistant do?
+        <small>One repeated task, not five. The fairness review is written for the task, and the task decides who is affected when the answers are uneven.</small>
+      </label>
+      <select id="useCase">
+        <option value="gishelpdesk">GIS helpdesk: staff questions about maps, layers, and access</option>
+        <option value="permitstatus">Permit status lookup: public questions about a permit's status</option>
+        <option value="opendata">Open data questions: public questions about published datasets</option>
+        <option value="outage">Service outage updates: public questions during an outage</option>
+        <option value="fieldcrew">Field crew support: crew questions from the field</option>
+        <option value="internalit">Internal IT help: staff questions about systems and access</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The six fairness dimensions</h2>
+  <p class="secnote">For each dimension, say where the review stands. A dimension nobody reviewed is a dimension the score cannot vouch for.</p>
+  <div class="grid">
+    <div class="field full">
+      <label for="dim-geo">Geographic coverage
+        <small>Does the assistant answer as well for every part of the service area, or only for the well-mapped places? Some places are mapped in detail and others are not, and the assistant inherits that difference.</small>
+      </label>
+      <select id="dim-geo">
+        <option value="fixed">Reviewed and even</option>
+        <option value="gaps">Reviewed, gaps found</option>
+        <option value="none">Not reviewed yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="dim-language">Language coverage
+        <small>Does it answer in the languages the public actually speaks, or only in English? A permit question in Spanish deserves the same answer as the same question in English.</small>
+      </label>
+      <select id="dim-language">
+        <option value="fixed">Reviewed and even</option>
+        <option value="gaps">Reviewed, gaps found</option>
+        <option value="none">Not reviewed yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="dim-freshness">Data freshness by area
+        <small>Is the data behind the answers as fresh in every area, or years older in some? One neighbourhood's data is from this year and another's is from 2019, and the assistant does not know the difference.</small>
+      </label>
+      <select id="dim-freshness">
+        <option value="fixed">Reviewed and even</option>
+        <option value="gaps">Reviewed, gaps found</option>
+        <option value="none">Not reviewed yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="dim-equity">Service-area equity
+        <small>Do rural and low-density areas get the same quality of answer as the city centre? The centre has staff, sensors, and fresh layers. The edge of the service area has none of those.</small>
+      </label>
+      <select id="dim-equity">
+        <option value="fixed">Reviewed and even</option>
+        <option value="gaps">Reviewed, gaps found</option>
+        <option value="none">Not reviewed yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="dim-access">Accessibility
+        <small>Can people using a screen reader, or reading at plain-language level, use it? An assistant nobody can reach is not a public service. It is a demo with a gate.</small>
+      </label>
+      <select id="dim-access">
+        <option value="fixed">Reviewed and even</option>
+        <option value="gaps">Reviewed, gaps found</option>
+        <option value="none">Not reviewed yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="dim-handoff">Handoff equity
+        <small>Does every user get the same way to a human, or do some get a dead end? Some users get a named person and a phone number. Others get a dead end.</small>
+      </label>
+      <select id="dim-handoff">
+        <option value="fixed">Reviewed and even</option>
+        <option value="gaps">Reviewed, gaps found</option>
+        <option value="none">Not reviewed yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Review rhythm, evidence, and owner</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="cadence">How often is fairness reviewed?
+        <small>A review done once is a snapshot. A review done every quarter is a habit, and habits catch drift.</small>
+      </label>
+      <select id="cadence">
+        <option value="quarterly">A fairness review every quarter</option>
+        <option value="yearly">A fairness review once a year</option>
+        <option value="never">No fairness review planned</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="evidence">Is the evidence kept?
+        <small>The review only counts if the numbers are kept: the samples, the scores per area and per language, and the worst area named.</small>
+      </label>
+      <select id="evidence">
+        <option value="kept">The evidence log is kept, with numbers per area and per language</option>
+        <option value="partial">Some evidence is kept, but not per area and per language</option>
+        <option value="none">No evidence log is kept</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="owner">Who owns the fixes?
+        <small>A gap with an owner and a date gets fixed. A gap with neither stays a gap, and the next review finds the same one.</small>
+      </label>
+      <select id="owner">
+        <option value="deadline">One person owns the fixes, with a deadline for each one</option>
+        <option value="named">One person owns the fixes, with no deadline</option>
+        <option value="none">No one owns the fixes</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. Review checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="field checks">
+    <b>Measure</b>
+    <label><input type="checkbox" id="chk-measure-sample"> Answers are sampled per area and compared, not judged on one good example</label>
+    <label><input type="checkbox" id="chk-measure-language"> Answers are sampled per language the public uses, and the scores are compared</label>
+    <label><input type="checkbox" id="chk-measure-errors"> The error rate is tracked by area, and the worst area is named</label>
+    <b>Listen</b>
+    <label><input type="checkbox" id="chk-listen-users"> Users in the worst-served area were asked directly, not assumed</label>
+    <label><input type="checkbox" id="chk-listen-complaints"> Complaints and failed questions are reviewed for fairness patterns</label>
+    <label><input type="checkbox" id="chk-listen-staff"> Front-line staff were asked what the assistant gets wrong, and where</label>
+    <b>Fix</b>
+    <label><input type="checkbox" id="chk-fix-written"> A fix is written for each gap, with an owner and a date</label>
+    <label><input type="checkbox" id="chk-fix-retest"> Each fix is re-tested on the same sample that found the gap</label>
+    <b>Govern</b>
+    <label><input type="checkbox" id="chk-govern-checklist"> The fairness review is in the launch checklist, not an afterthought</label>
+    <label><input type="checkbox" id="chk-govern-shared"> The review results are shared with the funder or the public, not kept inside the team</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="runBtn">Review my assistant</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+
+  <div id="results" aria-live="polite"></div>
+
+  <h2>How a fairness review is built</h2>
+  <ol class="steps">
+    <li><b>List the six fairness dimensions before you list the features:</b> geography, language, data freshness by area, service-area equity, accessibility, and handoff equity. A dimension nobody named is a dimension nobody measured.</li>
+    <li><b>Sample real answers, per area and per language,</b> and compare the scores. One good example proves nothing. Ten samples per area prove a pattern.</li>
+    <li><b>Ask the people in the worst-served area,</b> and review the complaints for fairness patterns. The users the assistant serves worst are the ones who know it first.</li>
+    <li><b>Write the fix with an owner and a date,</b> and re-test every fix on the same sample that found the gap. A fix nobody re-tests is a guess.</li>
+    <li><b>Put the review in the launch checklist and share the results.</b> If the results stay inside the team, the next review finds the same gaps.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">NIST, Artificial Intelligence Risk Management Framework 1.0, January 2023 (fair, with harmful bias managed, is one of the seven trustworthiness characteristics; bias in three categories: systemic, computational and statistical, and human-cognitive; the four functions are Govern, Map, Measure, and Manage). Janaki Gattu, <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering: The Discipline That Separates Production AI Agents from Demos</a>, LinkedIn article (the eval gate: measure the assistant on real questions before launch). The AI assistant groundedness checker covers whether answers stay true to the source, the plain language reviewer covers whether the words are readable, the multilingual readiness checker covers whether the languages are ready, and the human-in-the-loop checker covers whether a person can step in.</p>
+</main>
+<footer>
+  <p><b>What to do next:</b> email Janaki Gattu at <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the dimension with the biggest gap, and the score, or <a href="https://janakigattu.github.io/#book">book a session</a>. She builds AI assistants that serve every area and every user fairly, and she runs the ArcGIS Enterprise behind them.</p>
+  <p><a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="https://github.com/janakigattu">GitHub</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  gishelpdesk: {label: "GIS helpdesk", scope: "Staff questions about maps, layers, and access", team: "GIS team"},
+  permitstatus: {label: "Permit status lookup", scope: "Public questions about a permit's status", team: "Permits team"},
+  opendata: {label: "Open data questions", scope: "Public questions about published datasets", team: "Open data team"},
+  outage: {label: "Service outage updates", scope: "Public questions during an outage", team: "Operations"},
+  fieldcrew: {label: "Field crew support", scope: "Crew questions from the field", team: "Field operations"},
+  internalit: {label: "Internal IT help", scope: "Staff questions about systems and access", team: "IT helpdesk"},
+  none: {label: "No use case named yet", scope: "", team: ""}
+};
+
+var DIMS = {
+  geo: {label: "Geographic coverage", gap: "geographic coverage", note: "Some places are mapped in detail and others are not. The assistant inherits that difference."},
+  language: {label: "Language coverage", gap: "language coverage", note: "A permit question in Spanish deserves the same answer as the same question in English."},
+  freshness: {label: "Data freshness by area", gap: "data freshness by area", note: "One neighbourhood's data is from this year and another's is from 2019."},
+  equity: {label: "Service-area equity", gap: "service-area equity", note: "The city centre has staff, sensors, and fresh layers. The edge of the service area has none of those."},
+  access: {label: "Accessibility", gap: "accessibility", note: "An assistant nobody can reach is not a public service. It is a demo with a gate."},
+  handoff: {label: "Handoff equity", gap: "handoff equity", note: "Some users get a named person and a phone number. Others get a dead end."}
+};
+
+var STATES = {
+  fixed: {label: "Reviewed and even", found: "The review found no gap here. The sample answers match across the area."},
+  gaps: {label: "Reviewed, gaps found", found: "The review found a gap here. The fix is named in the gaps list."},
+  none: {label: "Not reviewed yet", found: "Not reviewed yet. The score cannot say this is fair."}
+};
+
+var CADENCELABELS = {
+  never: "No fairness review planned",
+  yearly: "A fairness review once a year",
+  quarterly: "A fairness review every quarter"
+};
+
+var EVIDENCELABELS = {
+  none: "No evidence log is kept",
+  partial: "Some evidence is kept, but not per area and per language",
+  kept: "The evidence log is kept, with numbers per area and per language"
+};
+
+var OWNERLABELS = {
+  none: "No one owns the fixes",
+  named: "One person owns the fixes, with no deadline",
+  deadline: "One person owns the fixes, with a deadline for each one"
+};
+
+var CHECKS = [
+  {id: "chk-measure-sample", group: "Measure", fix: "Sample answers per area and compare them, instead of judging one good example"},
+  {id: "chk-measure-language", group: "Measure", fix: "Sample answers per language the public uses, and compare the scores"},
+  {id: "chk-measure-errors", group: "Measure", fix: "Track the error rate by area, and name the worst area"},
+  {id: "chk-listen-users", group: "Listen", fix: "Ask users in the worst-served area directly, instead of assuming"},
+  {id: "chk-listen-complaints", group: "Listen", fix: "Review complaints and failed questions for fairness patterns"},
+  {id: "chk-listen-staff", group: "Listen", fix: "Ask front-line staff what the assistant gets wrong, and where"},
+  {id: "chk-fix-written", group: "Fix", fix: "Write a fix for each gap, with an owner and a date"},
+  {id: "chk-fix-retest", group: "Fix", fix: "Re-test each fix on the same sample that found the gap"},
+  {id: "chk-govern-checklist", group: "Govern", fix: "Put the fairness review in the launch checklist"},
+  {id: "chk-govern-shared", group: "Govern", fix: "Share the review results with the funder or the public"}
+];
+
+var POINTS = {
+  dims: {none: 0, gaps: 3, fixed: 5},
+  cadence: {never: 0, yearly: 6, quarterly: 10},
+  evidence: {none: 0, partial: 5, kept: 10},
+  owner: {none: 0, named: 8, deadline: 15}
+};
+
+var CHECKLIST = [
+  "Name the use case: the one repeated task this assistant takes on.",
+  "Sample answers per area and compare them, instead of judging one good example.",
+  "Sample answers per language the public uses, and compare the scores.",
+  "Track the error rate by area, and name the worst-served area.",
+  "Ask users in the worst-served area directly, and review complaints for fairness patterns.",
+  "Write a fix for each gap, with an owner and a date.",
+  "Re-test every fix on the same sample that found the gap.",
+  "Put the fairness review in the launch checklist.",
+  "Share the review results with the funder or the public.",
+  "Set the review rhythm: every quarter, with the next review dated."
+];
+
+var PHASES = [
+  {name: "Measure the gap", share: 0.35, text: "Sample answers per area and per language, track the error rate by area, and name the worst-served area."},
+  {name: "Listen to the people it serves", share: 0.25, text: "Ask users in the worst-served area, review complaints for patterns, and ask front-line staff what the assistant gets wrong."},
+  {name: "Fix and re-test", share: 0.25, text: "Write a fix for each gap with an owner and a date, and re-test every fix on the same sample that found the gap."},
+  {name: "Govern it", share: 0.15, text: "Put the fairness review in the launch checklist and share the results with the funder or the public."}
+];
+
+var DIMIDS = ["geo", "language", "freshness", "equity", "access", "handoff"];
+
+var PRESETS = {
+  permit: {useCase: "permitstatus", dims: {geo: "fixed", language: "fixed", freshness: "fixed", equity: "fixed", access: "fixed", handoff: "fixed"}, cadence: "quarterly", evidence: "kept", owner: "deadline", checks: ["chk-measure-sample", "chk-measure-language", "chk-measure-errors", "chk-listen-users", "chk-listen-complaints", "chk-listen-staff", "chk-fix-written", "chk-fix-retest", "chk-govern-checklist", "chk-govern-shared"]},
+  helpdesk: {useCase: "gishelpdesk", dims: {geo: "fixed", language: "gaps", freshness: "fixed", equity: "gaps", access: "none", handoff: "fixed"}, cadence: "yearly", evidence: "partial", owner: "named", checks: ["chk-measure-sample", "chk-measure-language", "chk-measure-errors", "chk-listen-users", "chk-listen-complaints"]},
+  opendata: {useCase: "opendata", dims: {geo: "none", language: "none", freshness: "none", equity: "none", access: "none", handoff: "none"}, cadence: "never", evidence: "none", owner: "none", checks: []}
+};
+
+var ZERO = {useCase: "none", dims: {geo: "none", language: "none", freshness: "none", equity: "none", access: "none", handoff: "none"}, cadence: "never", evidence: "none", owner: "none", checks: []};
+
+function el(id) { return document.getElementById(id); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  var dims = {};
+  for (var d = 0; d < DIMIDS.length; d++) {
+    var sel = el("dim-" + DIMIDS[d]);
+    dims[DIMIDS[d]] = sel ? sel.value : "none";
+  }
+  return {
+    useCase: el("useCase").value,
+    dims: dims,
+    cadence: el("cadence").value,
+    evidence: el("evidence").value,
+    owner: el("owner").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  for (var d = 0; d < DIMIDS.length; d++) {
+    var sel = el("dim-" + DIMIDS[d]);
+    if (sel) { sel.value = s.dims[DIMIDS[d]]; }
+  }
+  el("cadence").value = s.cadence;
+  el("evidence").value = s.evidence;
+  el("owner").value = s.owner;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function round1(n) { return Math.round(n * 10) / 10; }
+
+function compute(s) {
+  var dimsFixed = 0;
+  for (var d = 0; d < DIMIDS.length; d++) {
+    if (s.dims[DIMIDS[d]] === "fixed") { dimsFixed++; }
+  }
+  var dimsScore = 0;
+  for (var d2 = 0; d2 < DIMIDS.length; d2++) {
+    dimsScore += POINTS.dims[s.dims[DIMIDS[d2]]];
+  }
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    dims: dimsScore,
+    cadence: POINTS.cadence[s.cadence],
+    evidence: POINTS.evidence[s.evidence],
+    owner: POINTS.owner[s.owner],
+    checks: s.checks.length * 3
+  };
+  var score = 0;
+  for (var k in parts) { score += parts[k]; }
+  var gaps = [];
+  if (s.useCase === "none") { gaps.push({fix: "Pick the use case: the one repeated task this assistant takes on", effort: 0.5}); }
+  for (var g = 0; g < DIMIDS.length; g++) {
+    var id = DIMIDS[g];
+    var st = s.dims[id] || "none";
+    if (st === "gaps") {
+      gaps.push({fix: "Close the gap in " + DIMS[id].gap + ": write the fix, with an owner and a date", effort: 0.5});
+    } else if (st === "none") {
+      gaps.push({fix: "Review " + DIMS[id].gap + ": sample real answers and compare them across the area", effort: 1.0});
+    }
+  }
+  if (s.cadence === "never") { gaps.push({fix: "Set the review rhythm: a fairness review every quarter, with the next one dated", effort: 1.0}); }
+  if (s.evidence === "none") { gaps.push({fix: "Keep the evidence log: the samples and the scores per area and per language", effort: 0.5}); }
+  if (s.evidence === "partial") { gaps.push({fix: "Keep the full evidence log: the samples and the scores per area and per language", effort: 0.5}); }
+  if (s.owner === "none") { gaps.push({fix: "Name the person who owns the fixes, with a deadline for each one", effort: 0.5}); }
+  if (s.owner === "named") { gaps.push({fix: "Put a deadline on every fix, so the owner can be held to it", effort: 0.5}); }
+  for (var c = 0; c < CHECKS.length; c++) {
+    if (s.checks.indexOf(CHECKS[c].id) === -1) {
+      gaps.push({fix: CHECKS[c].fix, effort: 0.5});
+    }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g2 = 0; g2 < gaps.length; g2++) { effort += gaps[g2].effort; }
+  effort = round1(effort);
+  var verdict, heading;
+  if (score >= 75) { verdict = "Fairness reviewed, gaps owned"; heading = "Your assistant is reviewed, and the gaps have owners"; }
+  else if (score >= 50) { verdict = "Close the gaps first"; heading = "Close the fairness gaps before you scale"; }
+  else if (score >= 25) { verdict = "Review before you scale"; heading = "Review the assistant before more people meet it"; }
+  else { verdict = "Start with the map, not the model"; heading = "Start with the map, not the model"; }
+  var capNote = "";
+  if (s.dims.geo === "none" && verdict !== "Review before you scale" && verdict !== "Start with the map, not the model") {
+    verdict = "Review before you scale";
+    heading = "Review the assistant before more people meet it";
+    capNote = "Capped at Review before you scale: geographic coverage has not been reviewed, so the score cannot say the assistant is fair.";
+  } else if (s.owner === "none" && verdict === "Fairness reviewed, gaps owned") {
+    verdict = "Close the gaps first";
+    heading = "Close the fairness gaps before you scale";
+    capNote = "Capped at Close the gaps first: no one owns the fixes, so the gaps stay gaps.";
+  }
+  var phases = [];
+  for (var p = 0; p < PHASES.length; p++) {
+    phases.push({name: PHASES[p].name, text: PHASES[p].text, days: round1(effort * PHASES[p].share)});
+  }
+  var table = [];
+  for (var t = 0; t < DIMIDS.length; t++) {
+    var mid = DIMIDS[t];
+    var state = s.dims[mid] || "none";
+    table.push({dim: DIMS[mid].label, state: STATES[state].label, found: STATES[state].found});
+  }
+  return {
+    score: score, parts: parts, gaps: gaps, effort: effort,
+    verdict: verdict, heading: heading, capNote: capNote,
+    phases: phases,
+    weeksOne: round1(effort / 5), weeksTwo: round1(effort / 10),
+    table: table,
+    useCaseLabel: USECASES[s.useCase] ? USECASES[s.useCase].label : "",
+    cadenceLabel: CADENCELABELS[s.cadence] || "",
+    evidenceLabel: EVIDENCELABELS[s.evidence] || "",
+    ownerLabel: OWNERLABELS[s.owner] || "",
+    dimsFixed: dimsFixed
+  };
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? " amber" : " red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big" + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.heading) + "</div>";
+  html += "<p>Verdict: <b>" + esc(r.verdict) + "</b>.</p>";
+  if (r.useCaseLabel) { html += "<p>Use case: <b>" + esc(r.useCaseLabel) + "</b>.</p>"; }
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<ul class=\"breakdown\">";
+  html += "<li>Use case <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>Fairness dimensions <b>" + r.parts.dims + " / 30</b></li>";
+  html += "<li>Review rhythm <b>" + r.parts.cadence + " / 10</b></li>";
+  html += "<li>Evidence kept <b>" + r.parts.evidence + " / 10</b></li>";
+  html += "<li>Fix owner <b>" + r.parts.owner + " / 15</b></li>";
+  html += "<li>Review checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The fairness table: what each dimension shows</h3>";
+  html += "<table><tr><th>Fairness dimension</th><th>Review state</th><th>What the review found</th></tr>";
+  for (var i = 0; i < r.table.length; i++) {
+    var row = r.table[i];
+    html += "<tr><td><b>" + esc(row.dim) + "</b></td><td>" + esc(row.state) + "</td><td>" + esc(row.found) + "</td></tr>";
+  }
+  html += "</table></div>";
+  html += "<div class=\"panel\"><h3>Review rhythm, evidence, and owner</h3>";
+  html += "<p><b>" + esc(r.cadenceLabel) + ".</b></p>";
+  html += "<p><b>" + esc(r.evidenceLabel) + ".</b></p>";
+  html += "<p><b>" + esc(r.ownerLabel) + ".</b></p>";
+  html += "</div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>Every dimension is reviewed and even, the review runs every quarter, the evidence is kept, the fixes have an owner with deadlines, and all ten checks are ticked. Run the next review.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
