@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Usage Analytics Planner: prove the assistant works, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Usage Analytics Planner by Janaki Gattu. Enter one month of numbers, pick the metrics and the targets, and get an analytics score, the containment and cost figures, the targets met and missed, the gaps, and the plan to report it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  .panel blockquote{border-left:3px solid var(--accent);padding:6px 0 6px 14px;margin:10px 0;color:#d4d4d4}
+  .panel blockquote b{color:var(--accent)}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Usage Analytics Planner</p>
+  <h1>AI Assistant Usage Analytics Planner</h1>
+  <p class="lede"><b>You launched the assistant. Now prove it works, with numbers your manager trusts.</b> Most analytics dashboards lead with containment, the share of conversations that ended without a human. Containment says whether a human was needed. It does not say whether the problem was solved. Enter one month of numbers, pick the metrics and the targets, and get the score, the figures that matter, and the plan to report them honestly.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights, target options, and day rates are planning rules from practice, not vendor numbers. The metric definitions come from Microsoft Copilot Studio analytics and the containment-rate guidance cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a month of numbers a team actually has. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="measured">GIS helpdesk, measured monthly</button>
+    <button class="preset" type="button" data-preset="half">Permit status, half measured</button>
+    <button class="preset" type="button" data-preset="scratch">Open data questions, from scratch</button>
+  </div>
+
+  <h2>1. The assistant</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does it do?
+        <small>The use case decides what the numbers mean: a permit lookup and a field crew assistant are not judged on the same containment.</small>
+      </label>
+      <select id="useCase">
+        <option value="gis">GIS helpdesk: questions about maps, data, and ArcGIS Enterprise</option>
+        <option value="permit">Permit status lookup: where a permit stands, and the next step</option>
+        <option value="opendata">Open data questions: datasets, downloads, and licences</option>
+        <option value="outage">Service outage updates: what is out, and when it comes back</option>
+        <option value="field">Field crew support: forms, maps, and offline work</option>
+        <option value="it">Internal IT help: passwords, access, and common fixes</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The numbers this month</h2>
+  <p class="secnote">One month, one set of numbers. Leave a number at 0 if it is not counted yet. A zero is honest; a guessed number is not.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="conv">Conversations this month
+        <small>Every session where a user asked for something. This is the denominator under every rate.</small>
+      </label>
+      <input type="number" id="conv" min="0" step="1" value="0">
+    </div>
+    <div class="field">
+      <label for="cont">Ended without a human
+        <small>Conversations that finished with no handoff to a person. This is containment.</small>
+      </label>
+      <input type="number" id="cont" min="0" step="1" value="0">
+    </div>
+    <div class="field">
+      <label for="esc">Handed to a person
+        <small>Conversations escalated to a human agent. Leave it at 0 if escalations are not counted.</small>
+      </label>
+      <input type="number" id="esc" min="0" step="1" value="0">
+    </div>
+    <div class="field">
+      <label for="csatN">CSAT survey responses
+        <small>How many users answered the satisfaction survey this month.</small>
+      </label>
+      <input type="number" id="csatN" min="0" step="1" value="0">
+    </div>
+    <div class="field">
+      <label for="csat">CSAT average
+        <small>The average rating on a 1 to 5 scale. Not measured counts as no answer, not as a low score.</small>
+      </label>
+      <select id="csat">
+        <option value="">Not measured</option>
+        <option value="low">Below 4.0</option>
+        <option value="mid">4.0 to 4.4</option>
+        <option value="high">4.5 or higher</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cost">Monthly cost, in dollars
+        <small>What the assistant costs to run this month: licences, model use, and the time spent on it.</small>
+      </label>
+      <input type="number" id="cost" min="0" step="1" value="0">
+    </div>
+  </div>
+
+  <h2>3. The targets</h2>
+  <p class="secnote">A target is a number with an owner, written down before the month starts. A target set after the numbers arrive is a caption.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="targetCont">Containment target
+        <small>The share of conversations that should end without a human. Best-in-class teams report 70 to 80 percent.</small>
+      </label>
+      <select id="targetCont">
+        <option value="">Not set</option>
+        <option value="50">50 percent</option>
+        <option value="60">60 percent</option>
+        <option value="70">70 percent</option>
+        <option value="80">80 percent</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="targetCsat">CSAT target
+        <small>The average rating the team aims for, on a 1 to 5 scale.</small>
+      </label>
+      <select id="targetCsat">
+        <option value="">Not set</option>
+        <option value="4.0">4.0</option>
+        <option value="4.5">4.5</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="targetCost">Cost target
+        <small>The most one conversation should cost, in dollars.</small>
+      </label>
+      <select id="targetCost">
+        <option value="">Not set</option>
+        <option value="1.00">$1.00 per conversation</option>
+        <option value="0.50">$0.50 per conversation</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. The metric groups</h2>
+  <p class="secnote">Five groups, one report. Tick the groups the report covers today.</p>
+  <div class="field checks">
+    <label><input type="checkbox" id="grp-usage"> <span><b>Usage</b> Sessions, users, and the questions asked</span></label>
+    <label><input type="checkbox" id="grp-containment"> <span><b>Containment</b> Ended without a human, and the repeat contacts that prove it</span></label>
+    <label><input type="checkbox" id="grp-quality"> <span><b>Quality</b> Resolution and CSAT, the customer's own rating</span></label>
+    <label><input type="checkbox" id="grp-cost"> <span><b>Cost</b> Cost per conversation and per contained conversation</span></label>
+    <label><input type="checkbox" id="grp-trust"> <span><b>Trust</b> What the assistant got wrong, and who reviews it</span></label>
+  </div>
+
+  <h2>5. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="field checks">
+    <b>Measure</b>
+    <label><input type="checkbox" id="chk-measure-one"> One denominator is agreed: every rate uses the same eligible conversations</label>
+    <label><input type="checkbox" id="chk-measure-repeat"> Repeat contacts within 7 days are matched back to the first conversation</label>
+    <label><input type="checkbox" id="chk-measure-log"> Every conversation is logged with its outcome: resolved, escalated, or abandoned</label>
+    <b>Targets</b>
+    <label><input type="checkbox" id="chk-target-written"> A target is written down for containment, CSAT, and cost per conversation</label>
+    <label><input type="checkbox" id="chk-target-owner"> One person owns each target and the review date</label>
+    <b>Review</b>
+    <label><input type="checkbox" id="chk-review-weekly"> The numbers are reviewed every week by the team that owns the assistant</label>
+    <label><input type="checkbox" id="chk-review-transcripts"> Ten transcripts a month are read, not just counted</label>
+    <label><input type="checkbox" id="chk-review-fix"> Every missed target has a named fix and a date, not just a note</label>
+    <b>Report</b>
+    <label><input type="checkbox" id="chk-report-monthly"> A one-page monthly report goes to the manager who funds the assistant</label>
+    <label><input type="checkbox" id="chk-report-honest"> The report shows containment and resolution side by side, never containment alone</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="runBtn">Plan my analytics</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+
+  <div id="results" aria-live="polite"></div>
+
+  <h2>How measurement works</h2>
+  <ol class="steps">
+    <li><b>Decide the questions first:</b> what must the monthly report answer, and who reads it. A dashboard built before the questions is a list of numbers nobody opens.</li>
+    <li><b>Agree one denominator:</b> eligible conversations, the same bottom number under every rate, so containment and escalation add up to the month.</li>
+    <li><b>Count containment honestly:</b> a conversation is contained only when it ends without a human, and a repeat contact within 7 days moves it back to unresolved.</li>
+    <li><b>Put resolution beside containment, and CSAT beside both:</b> containment says whether a human was needed, resolution says whether the problem was solved, CSAT says how the customer felt.</li>
+    <li><b>Review every week, report every month:</b> ten transcripts read, every missed target with a named fix and a date, one page to the person who funds the assistant.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Microsoft Learn, Copilot Studio analytics (resolution rate, escalation rate, abandon rate, and CSAT on a 1 to 5 scale); Decagon, What is a chatbot containment rate (containment is the share of sessions that end without a human; best-in-class teams report 70 to 80 percent, average teams 40 to 55 percent); Nextiva, Containment Rate: Formula, Blind Spots, and Better Metrics (containment says whether a human was needed, resolution says whether the problem was solved, and repeat contacts within 7 days move a conversation back to unresolved). The monitoring dashboard shows the numbers live, the feedback tracker records what users say after the conversation, the adoption report reports uptake, the conversation quality reviewer scores one conversation, the eval harness tests the assistant before release, and the groundedness checker checks one answer against its documents. This planner decides which numbers matter, what good looks like, and how often to review them.</p>
+</main>
+<footer>
+  <p><b>What to do next:</b> email Janaki Gattu at <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the monthly conversations, and the score, or <a href="https://janakigattu.github.io/#book">book a session</a>. She designs AI assistants that answer from real documents, and she sets up the measurement that proves they work.</p>
+  <p><a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="https://github.com/janakigattu">GitHub</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  gis: {label: "GIS helpdesk", scope: "maps, data, and ArcGIS Enterprise", team: "the GIS helpdesk"},
+  permit: {label: "Permit status lookup", scope: "permit status and the next step", team: "the permits desk"},
+  opendata: {label: "Open data questions", scope: "open data, downloads, and licences", team: "the open data team"},
+  outage: {label: "Service outage updates", scope: "outages and restoration times", team: "the operations desk"},
+  field: {label: "Field crew support", scope: "field forms, maps, and offline work", team: "the field supervisor"},
+  it: {label: "Internal IT help", scope: "passwords, access, and common fixes", team: "the IT helpdesk"}
+};
+
+var GROUPS = [
+  {id: "grp-usage", name: "Usage", fix: "Add the Usage metrics to the report: sessions, users, and the questions asked"},
+  {id: "grp-containment", name: "Containment", fix: "Add the Containment metrics to the report: ended without a human, and the repeat contacts that prove it"},
+  {id: "grp-quality", name: "Quality", fix: "Add the Quality metrics to the report: resolution and CSAT, the customer's own rating"},
+  {id: "grp-cost", name: "Cost", fix: "Add the Cost metrics to the report: cost per conversation and per contained conversation"},
+  {id: "grp-trust", name: "Trust", fix: "Add the Trust metrics to the report: what the assistant got wrong, and who reviews it"}
+];
+
+var NUMBERS = [
+  {id: "conv", name: "Conversations", fix: "Count the conversations this month: every session where a user asked for something"},
+  {id: "cont", name: "Contained", fix: "Count the conversations that ended without a human"},
+  {id: "esc", name: "Escalated", fix: "Count the escalations to a person"},
+  {id: "csatN", name: "CSAT responses", fix: "Count the CSAT survey responses this month"},
+  {id: "cost", name: "Monthly cost", fix: "Write down the monthly cost of running the assistant"}
+];
+
+var TARGETS = [
+  {id: "targetCont", name: "containment", fix: "Set a target for containment"},
+  {id: "targetCsat", name: "CSAT", fix: "Set a target for CSAT"},
+  {id: "targetCost", name: "cost per conversation", fix: "Set a target for cost per conversation"}
+];
+
+var CHECKS = [
+  {id: "chk-measure-one", group: "Measure", fix: "Agree one denominator: every rate uses the same eligible conversations"},
+  {id: "chk-measure-repeat", group: "Measure", fix: "Match repeat contacts within 7 days back to the first conversation"},
+  {id: "chk-measure-log", group: "Measure", fix: "Log every conversation with its outcome: resolved, escalated, or abandoned"},
+  {id: "chk-target-written", group: "Targets", fix: "Write a target down for containment, CSAT, and cost per conversation"},
+  {id: "chk-target-owner", group: "Targets", fix: "Name one owner for each target and the review date"},
+  {id: "chk-review-weekly", group: "Review", fix: "Review the numbers every week with the team that owns the assistant"},
+  {id: "chk-review-transcripts", group: "Review", fix: "Read ten transcripts a month, not just the numbers"},
+  {id: "chk-review-fix", group: "Review", fix: "Give every missed target a named fix and a date"},
+  {id: "chk-report-monthly", group: "Report", fix: "Send a one-page monthly report to the manager who funds the assistant"},
+  {id: "chk-report-honest", group: "Report", fix: "Show containment and resolution side by side, never containment alone"}
+];
+
+var CSAT_VALUES = {"": null, low: 3.5, mid: 4.2, high: 4.7};
+var CSAT_LABELS = {"": "Not measured", low: "Below 4.0", mid: "4.0 to 4.4", high: "4.5 or higher"};
+
+var CHECKLIST = [
+  "Agree one denominator: eligible conversations, the same number under every rate.",
+  "Count the conversations that ended without a human, and the ones handed to a person.",
+  "Match repeat contacts within 7 days back to the first conversation.",
+  "Ask for a CSAT rating at the end of every conversation, on a 1 to 5 scale.",
+  "Write down the monthly cost, and the cost per conversation.",
+  "Set a target for containment, CSAT, and cost per conversation, each with an owner.",
+  "Read ten transcripts a month, not just the numbers.",
+  "Report containment and resolution side by side, never containment alone.",
+  "Give every missed target a named fix and a date.",
+  "Send a one-page monthly report to the person who funds the assistant."
+];
+
+var PHASES = [
+  {name: "Decide the questions", share: 0.35, text: "What must the report answer, who reads it, one denominator, and the five metric groups."},
+  {name: "Count it", share: 0.25, text: "Wire the numbers: conversations, outcomes, escalations, CSAT, and cost."},
+  {name: "Set the targets", share: 0.25, text: "A target for containment, CSAT, and cost, with an owner and a review date."},
+  {name: "Report it", share: 0.15, text: "One page a month, containment beside resolution, every miss with a fix and a date."}
+];
+
+var PRESETS = {
+  measured: {useCase: "gis", conv: 4200, cont: 3150, esc: 1050, csatN: 320, csat: "mid", cost: 1800, targetCont: "70", targetCsat: "4.0", targetCost: "0.50", groups: ["grp-usage", "grp-containment", "grp-quality", "grp-cost", "grp-trust"], checks: ["chk-measure-one", "chk-measure-repeat", "chk-measure-log", "chk-target-written", "chk-target-owner", "chk-review-weekly", "chk-review-transcripts", "chk-review-fix", "chk-report-monthly", "chk-report-honest"]},
+  half: {useCase: "permit", conv: 1800, cont: 900, esc: 0, csatN: 0, csat: "", cost: 600, targetCont: "70", targetCsat: "", targetCost: "1.00", groups: ["grp-usage", "grp-containment", "grp-quality"], checks: ["chk-measure-one", "chk-measure-log", "chk-target-written", "chk-review-weekly", "chk-report-monthly"]},
+  scratch: {useCase: "opendata", conv: 0, cont: 0, esc: 0, csatN: 0, csat: "", cost: 0, targetCont: "", targetCsat: "", targetCost: "", groups: [], checks: []}
+};
+
+var ZERO = {useCase: "gis", conv: 0, cont: 0, esc: 0, csatN: 0, csat: "", cost: 0, targetCont: "", targetCsat: "", targetCost: "", groups: [], checks: []};
+
+function el(id) { return document.getElementById(id); }
+
+function num(id) {
+  var v = parseFloat(el(id).value);
+  return isNaN(v) ? 0 : v;
+}
+
+function readState() {
+  var groups = [];
+  for (var i = 0; i < GROUPS.length; i++) {
+    var g = el(GROUPS[i].id);
+    if (g && g.checked) { groups.push(GROUPS[i].id); }
+  }
+  var checks = [];
+  for (var j = 0; j < CHECKS.length; j++) {
+    var box = el(CHECKS[j].id);
+    if (box && box.checked) { checks.push(CHECKS[j].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    conv: num("conv"),
+    cont: num("cont"),
+    esc: num("esc"),
+    csatN: num("csatN"),
+    csat: el("csat").value,
+    cost: num("cost"),
+    targetCont: el("targetCont").value,
+    targetCsat: el("targetCsat").value,
+    targetCost: el("targetCost").value,
+    groups: groups,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("conv").value = s.conv;
+  el("cont").value = s.cont;
+  el("esc").value = s.esc;
+  el("csatN").value = s.csatN;
+  el("csat").value = s.csat;
+  el("cost").value = s.cost;
+  el("targetCont").value = s.targetCont;
+  el("targetCsat").value = s.targetCsat;
+  el("targetCost").value = s.targetCost;
+  for (var i = 0; i < GROUPS.length; i++) {
+    var g = el(GROUPS[i].id);
+    if (g) { g.checked = s.groups.indexOf(GROUPS[i].id) !== -1; }
+  }
+  for (var j = 0; j < CHECKS.length; j++) {
+    var box = el(CHECKS[j].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[j].id) !== -1; }
+  }
+}
+
+function round1(n) { return Math.round(n * 10) / 10; }
+function round2(n) { return Math.round(n * 100) / 100; }
+
+function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
+
+function compute(s) {
+  var parts = {
+    groups: s.groups.length * 4,
+    numbers: 0,
+    targets: 0,
+    checks: s.checks.length * 3
+  };
+  var nums = {conv: s.conv, cont: s.cont, esc: s.esc, csatN: s.csatN, cost: s.cost};
+  for (var k in nums) { if (nums[k] > 0) { parts.numbers += 4; } }
+  var tgts = {targetCont: s.targetCont, targetCsat: s.targetCsat, targetCost: s.targetCost};
+  for (var t in tgts) { if (tgts[t]) { parts.targets += 10; } }
+  var score = parts.groups + parts.numbers + parts.targets + parts.checks;
+
+  var gaps = [];
+  for (var g = 0; g < GROUPS.length; g++) {
+    if (s.groups.indexOf(GROUPS[g].id) === -1) { gaps.push({fix: GROUPS[g].fix, effort: 1.0}); }
+  }
+  for (var n = 0; n < NUMBERS.length; n++) {
+    if (nums[NUMBERS[n].id] <= 0) { gaps.push({fix: NUMBERS[n].fix, effort: 0.5}); }
+  }
+  for (var u = 0; u < TARGETS.length; u++) {
+    if (!s[TARGETS[u].id]) { gaps.push({fix: TARGETS[u].fix, effort: 1.0}); }
+  }
+  for (var c = 0; c < CHECKS.length; c++) {
+    if (s.checks.indexOf(CHECKS[c].id) === -1) { gaps.push({fix: CHECKS[c].fix, effort: 0.5}); }
+  }
+  if (s.csatN > 0 && !s.csat) { gaps.push({fix: "Record the CSAT average from the survey responses", effort: 0.5}); }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g2 = 0; g2 < gaps.length; g2++) { effort += gaps[g2].effort; }
+  effort = round1(effort);
+
+  var verdict, heading;
+  if (score >= 75) { verdict = "Ready to report"; heading = "Your analytics are ready to report"; }
+  else if (score >= 50) { verdict = "Report with caveats"; heading = "Report it, with the caveats named"; }
+  else if (score >= 25) { verdict = "Measure first"; heading = "Measure first, report second"; }
+  else { verdict = "Start with the questions"; heading = "Start with the questions, not the dashboard"; }
+
+  var capNote = "";
+  if (s.conv === 0 && (verdict === "Ready to report" || verdict === "Report with caveats")) {
+    verdict = "Measure first";
+    heading = "Measure first, report second";
+    capNote = "Capped at Measure first: no monthly conversations counted, so there is nothing to report yet.";
+  } else if (s.csatN === 0 && verdict === "Ready to report") {
+    verdict = "Report with caveats";
+    heading = "Report it, with the caveats named";
+    capNote = "Capped at Report with caveats: no user satisfaction responses, so quality is only half measured.";
+  }
+
+  var containment = (s.conv > 0 && s.cont > 0) ? round1(s.cont / s.conv * 100) : null;
+  var escalation = (s.conv > 0 && s.esc > 0) ? round1(s.esc / s.conv * 100) : null;
+  var noOutcome = s.conv > 0 ? Math.max(0, s.conv - s.cont - s.esc) : null;
+  var costPerConv = s.conv > 0 && s.cost > 0 ? round2(s.cost / s.conv) : null;
+  var costPerCont = s.cont > 0 && s.cost > 0 ? round2(s.cost / s.cont) : null;
+  var csatNum = CSAT_VALUES[s.csat];
+  var dataWarning = "";
+  if (s.cont + s.esc > s.conv && s.conv > 0) {
+    dataWarning = "Contained plus escalated is more than the conversations counted. Check the counts: one conversation cannot be both.";
+  }
+
+  var targetResults = [];
+  if (s.targetCont) {
+    targetResults.push({name: "Containment", actual: containment === null ? "No numbers to compare" : containment.toFixed(1) + "%", target: s.targetCont + "%", status: containment === null ? "No numbers to compare" : (containment >= parseFloat(s.targetCont) ? "Met" : "Missed")});
+  }
+  if (s.targetCsat) {
+    targetResults.push({name: "CSAT", actual: csatNum === null ? "Not measured" : CSAT_LABELS[s.csat], target: s.targetCsat, status: csatNum === null ? "Not measured" : (csatNum >= parseFloat(s.targetCsat) ? "Met" : "Missed")});
+  }
+  if (s.targetCost) {
+    targetResults.push({name: "Cost per conversation", actual: costPerConv === null ? "No numbers to compare" : "$" + costPerConv.toFixed(2), target: "$" + parseFloat(s.targetCost).toFixed(2), status: costPerConv === null ? "No numbers to compare" : (costPerConv <= parseFloat(s.targetCost) ? "Met" : "Missed")});
+  }
+
+  var phases = [];
+  for (var p = 0; p < PHASES.length; p++) {
+    phases.push({name: PHASES[p].name, text: PHASES[p].text, days: round1(effort * PHASES[p].share)});
+  }
+  var u = USECASES[s.useCase];
+  return {
+    score: score, parts: parts, gaps: gaps, effort: effort,
+    verdict: verdict, heading: heading, capNote: capNote,
+    phases: phases,
+    weeksOne: round1(effort / 5), weeksTwo: round1(effort / 10),
+    useLabel: u.label,
+    metrics: {
+      conv: s.conv, cont: s.cont, esc: s.esc, csatN: s.csatN, cost: s.cost,
+      csat: s.csat, containment: containment, escalation: escalation,
+      noOutcome: noOutcome, costPerConv: costPerConv, costPerCont: costPerCont,
+      csatNum: csatNum
+    },
+    dataWarning: dataWarning,
+    targetResults: targetResults
+  };
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? " amber" : " red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big" + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.heading) + "</div>";
+  html += "<p>Verdict: <b>" + esc(r.verdict) + "</b> for the " + esc(r.useLabel) + " assistant.</p>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<ul class=\"breakdown\">";
+  html += "<li>Metric groups <b>" + r.parts.groups + " / 20</b></li>";
+  html += "<li>Monthly numbers <b>" + r.parts.numbers + " / 20</b></li>";
+  html += "<li>Targets <b>" + r.parts.targets + " / 30</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+
+  var m = r.metrics;
+  html += "<div class=\"panel\"><h3>The numbers this month</h3>";
+  if (m.conv === 0) {
+    html += "<p>No monthly numbers entered yet. Enter the five numbers above and the table fills in.</p>";
+  } else {
+    if (r.dataWarning) { html += "<p class=\"capnote\">" + esc(r.dataWarning) + "</p>"; }
+    html += "<table><tr><th>Metric</th><th>Figure</th><th>What it means</th></tr>";
+    html += "<tr><td><b>Conversations</b></td><td><b>" + fmt(m.conv) + "</b></td><td>The month, counted once.</td></tr>";
+    html += "<tr><td><b>Contained</b></td><td><b>" + fmt(m.cont) + (m.containment === null ? "" : " (" + m.containment.toFixed(1) + "%)") + "</b></td><td>Ended without a human. This is containment, a cost metric: it says whether a human was needed, not whether the problem was solved.</td></tr>";
+    if (m.esc > 0) {
+      html += "<tr><td><b>Escalated</b></td><td><b>" + fmt(m.esc) + " (" + m.escalation.toFixed(1) + "%)</b></td><td>Handed to a person.</td></tr>";
+    } else {
+      html += "<tr><td><b>Escalated</b></td><td><b>Not tracked</b></td><td>No escalations counted, so the containment number has no check against it.</td></tr>";
+    }
+    if (m.noOutcome > 0) {
+      html += "<tr><td><b>No outcome recorded</b></td><td><b>" + fmt(m.noOutcome) + " conversations with no outcome recorded</b></td><td>Neither contained nor escalated. The containment number is not trustworthy until these are counted.</td></tr>";
+    } else if (m.noOutcome === 0) {
+      html += "<tr><td><b>No outcome recorded</b></td><td><b>None</b></td><td>Every conversation has an outcome.</td></tr>";
+    }
+    if (m.csatN > 0) {
+      html += "<tr><td><b>CSAT</b></td><td><b>" + fmt(m.csatN) + " responses" + (m.csat ? ", average " + esc(CSAT_LABELS[m.csat]) : ", average not recorded") + "</b></td><td>The customer's own rating, on a 1 to 5 scale.</td></tr>";
+    } else {
+      html += "<tr><td><b>CSAT</b></td><td><b>Not measured</b></td><td>No survey responses, so quality is only half measured.</td></tr>";
+    }
+    html += "<tr><td><b>Monthly cost</b></td><td><b>$" + fmt(m.cost) + "</b></td><td>What the assistant costs to run this month.</td></tr>";
+    if (m.costPerConv !== null) {
+      html += "<tr><td><b>Cost per conversation</b></td><td><b>$" + m.costPerConv.toFixed(2) + "</b></td><td>The cost of one conversation, whatever its outcome.</td></tr>";
+    }
+    if (m.costPerCont !== null) {
+      html += "<tr><td><b>Cost per contained conversation</b></td><td><b>$" + m.costPerCont.toFixed(2) + "</b></td><td>The cost of one conversation that needed no human. This is the number the business case rests on.</td></tr>";
+    }
+    html += "</table>";
+  }
+  if (r.targetResults.length > 0) {
+    html += "<p style=\"margin-top:14px\"><b>Targets:</b></p><ul>";
+    for (var tr = 0; tr < r.targetResults.length; tr++) {
+      var t = r.targetResults[tr];
+      html += "<li><b>" + esc(t.name) + ":</b> " + esc(t.actual) + " against a target of " + esc(t.target) + ": <b>" + esc(t.status) + "</b>.</li>";
+    }
+    html += "</ul>";
+  }
+  html += "</div>";
+
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>All five metric groups are covered, all five monthly numbers are counted, all three targets are set, and all ten checks are ticked. Send the report.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
