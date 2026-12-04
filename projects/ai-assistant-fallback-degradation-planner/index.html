@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Fallback and Degradation Planner: write what your assistant does when it fails, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Fallback and Degradation Planner by Janaki Gattu. Name the six failure modes, set the fallback for each one, and get a score, the fallback table, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Fallback Planning</p>
+  <h1>AI Assistant Fallback and Degradation Planner</h1>
+  <p class="lede"><b>The model will fail on a Tuesday at 2pm, not in the demo.</b> Write what your assistant does next, before it happens. Name the six failure modes, set the fallback for each one, and get the score, the fallback table, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The failure modes, the retry rule, the circuit breaker, and the caching pattern come from published resilience guidance, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one an assistant a team actually runs. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="permit">Permit status lookup, fully planned</button>
+    <button class="preset" type="button" data-preset="helpdesk">GIS helpdesk, half built</button>
+    <button class="preset" type="button" data-preset="opendata">Open data questions, from scratch</button>
+  </div>
+
+  <h2>1. The assistant and the use case</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this assistant do?
+        <small>One repeated task, not five. The fallback plan is written for the task, and the task decides which failures matter most.</small>
+      </label>
+      <select id="useCase">
+        <option value="gishelpdesk">GIS helpdesk: staff questions about maps, layers, and access</option>
+        <option value="permitstatus">Permit status lookup: public questions about a permit's status</option>
+        <option value="opendata">Open data questions: public questions about published datasets</option>
+        <option value="outage">Service outage updates: public questions during an outage</option>
+        <option value="fieldcrew">Field crew support: crew questions from the field</option>
+        <option value="internalit">Internal IT help: staff questions about systems and access</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The six failure modes</h2>
+  <p class="secnote">For each mode, pick what the assistant does when it happens. A mode with no fallback named is a mode that fails in front of the user.</p>
+  <div class="grid">
+    <div class="field full">
+      <label for="mode-modeldown">The model does not answer at all
+        <small>The endpoint is down, the key is revoked, or the region is out of capacity. The 503 and the total outage live here.</small>
+      </label>
+      <select id="mode-modeldown">
+        <option value="handoff">Hand off to a human</option>
+        <option value="stop">Stop and say so, plainly</option>
+        <option value="cached">Answer from the last good answer</option>
+        <option value="degraded">A shorter, safer answer</option>
+        <option value="queue">Queue the question and retry</option>
+        <option value="none">No fallback named yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="mode-modelslow">The model answers, but too slowly
+        <small>The reply takes a minute, then two. Users leave at ten seconds, not at the timeout.</small>
+      </label>
+      <select id="mode-modelslow">
+        <option value="degraded">A shorter, safer answer</option>
+        <option value="handoff">Hand off to a human</option>
+        <option value="stop">Stop and say so, plainly</option>
+        <option value="cached">Answer from the last good answer</option>
+        <option value="queue">Queue the question and retry</option>
+        <option value="none">No fallback named yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="mode-tooldown">A tool or API the assistant calls is down
+        <small>The lookup, the search, or the booking API fails. The assistant has the question but no way to answer it.</small>
+      </label>
+      <select id="mode-tooldown">
+        <option value="queue">Queue the question and retry</option>
+        <option value="handoff">Hand off to a human</option>
+        <option value="stop">Stop and say so, plainly</option>
+        <option value="cached">Answer from the last good answer</option>
+        <option value="degraded">A shorter, safer answer</option>
+        <option value="none">No fallback named yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="mode-datastale">The documents or data behind the answers are out of date
+        <small>The policy changed, the hours changed, the fee changed. The assistant answers confidently from the old version.</small>
+      </label>
+      <select id="mode-datastale">
+        <option value="cached">Answer from the last good answer</option>
+        <option value="handoff">Hand off to a human</option>
+        <option value="stop">Stop and say so, plainly</option>
+        <option value="degraded">A shorter, safer answer</option>
+        <option value="queue">Queue the question and retry</option>
+        <option value="none">No fallback named yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="mode-badanswer">The assistant gives a wrong or invented answer
+        <small>A confident answer with no source, or a source that does not say what the answer claims. The user only finds out later.</small>
+      </label>
+      <select id="mode-badanswer">
+        <option value="handoff">Hand off to a human</option>
+        <option value="stop">Stop and say so, plainly</option>
+        <option value="degraded">A shorter, safer answer</option>
+        <option value="cached">Answer from the last good answer</option>
+        <option value="queue">Queue the question and retry</option>
+        <option value="none">No fallback named yet</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="mode-ratelimit">The quota runs out
+        <small>Too many requests, tokens per minute spent. The 429 arrives at the busiest hour, not the quiet one.</small>
+      </label>
+      <select id="mode-ratelimit">
+        <option value="queue">Queue the question and retry</option>
+        <option value="cached">Answer from the last good answer</option>
+        <option value="handoff">Hand off to a human</option>
+        <option value="stop">Stop and say so, plainly</option>
+        <option value="degraded">A shorter, safer answer</option>
+        <option value="none">No fallback named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Recovery targets</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="rto">How fast must the assistant be back?
+        <small>The recovery target, in minutes, from the moment the failure is detected. A target nobody wrote down is a target nobody meets.</small>
+      </label>
+      <select id="rto">
+        <option value="5">Back within 5 minutes</option>
+        <option value="15">Back within 15 minutes</option>
+        <option value="60">Back within 60 minutes</option>
+        <option value="none">No recovery target set</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cacheAge">How old may a cached answer be?
+        <small>A cached answer is only honest while it is fresh. Past this age it is withdrawn, and the assistant says so instead of answering.</small>
+      </label>
+      <select id="cacheAge">
+        <option value="1h">Up to 1 hour old</option>
+        <option value="24h">Up to 24 hours old</option>
+        <option value="7d">Up to 7 days old</option>
+        <option value="none">No limit set</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="drill">When does the team practise the failure?
+        <small>A failure drill is a planned outage the team runs on purpose, so the fallback is tested before the users test it.</small>
+      </label>
+      <select id="drill">
+        <option value="quarterly">A failure drill every quarter</option>
+        <option value="once">One failure drill before launch</option>
+        <option value="never">No failure drill planned</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="field checks">
+    <b>Detect</b>
+    <label><input type="checkbox" id="chk-detect-signal"> Every failure mode has a named signal: the error, the metric, or the user report that proves it happened</label>
+    <label><input type="checkbox" id="chk-detect-slow"> A slow answer is timed, and the limit is written down</label>
+    <label><input type="checkbox" id="chk-detect-log"> Wrong answers are logged with the question, the answer, and the source it should have used</label>
+    <b>Fallback</b>
+    <label><input type="checkbox" id="chk-fallback-words"> The fallback for each mode is written as the exact words the user sees</label>
+    <label><input type="checkbox" id="chk-fallback-retry"> The retry rule is written: how many retries, how long between them, and when to stop</label>
+    <label><input type="checkbox" id="chk-fallback-breaker"> The circuit breaker is named: after how many failures the assistant stops calling the model</label>
+    <b>Comms</b>
+    <label><input type="checkbox" id="chk-comms-status"> The status message for a full outage is written and approved</label>
+    <label><input type="checkbox" id="chk-comms-handoff"> The handoff names the person or queue, not just a department</label>
+    <b>Recovery</b>
+    <label><input type="checkbox" id="chk-recovery-drill"> A failure drill has a date, and the last drill is written down</label>
+    <label><input type="checkbox" id="chk-recovery-owner"> One person owns the fallback plan after launch, and the handover is written down</label>
+  </div>
+
+  <div class="btns">
+    <button class="go" type="button" id="runBtn">Plan my fallbacks</button>
+    <button class="ghost" type="button" id="clearBtn">Clear all</button>
+    <button class="ghost" type="button" id="printBtn">Print</button>
+  </div>
+
+  <div id="results" aria-live="polite"></div>
+
+  <h2>How a fallback plan is built</h2>
+  <ol class="steps">
+    <li><b>List what breaks before you list what works:</b> the six failure modes, in the team's own words. A mode nobody named is a mode nobody planned for.</li>
+    <li><b>Write the fallback as the exact words the user sees,</b> not as an architecture diagram. If the words are not written, the user gets the error page instead.</li>
+    <li><b>Set the retry rule and the circuit breaker:</b> how many retries, how long between them, and after how many failures the assistant stops calling the model and fails fast.</li>
+    <li><b>Set the recovery target and the cached answer limit,</b> and run one failure drill before launch. A drill finds the missing handoff before the users do.</li>
+    <li><b>Hand the plan to its owner, with the handover written down.</b> If nobody owns the fallback plan after launch, it is out of date by the second incident.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Janaki Gattu, <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering: The Discipline That Separates Production AI Agents from Demos</a>, LinkedIn article (the Harness Readiness Check: the third failed call falls back). Microsoft Learn, Azure OpenAI quotas and limits (429 Too Many Requests and 503 Service Unavailable, the Retry-After header, and the published retry guidance). Microsoft.Extensions.Http.Resilience and Polly (retry with exponential backoff and jitter, the circuit breaker that stops calling a dependency after repeated failures, and the overall timeout). The AI assistant incident response playbook covers what happens after an incident starts, and the AI assistant recall and rollback planner covers withdrawing a bad answer or a bad version.</p>
+</main>
+<footer>
+  <p><b>What to do next:</b> email Janaki Gattu at <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the failure mode your team fears most, and the score, or <a href="https://janakigattu.github.io/#book">book a session</a>. She builds AI assistants that hold up when the model, the tool, or the data fails, and she runs the ArcGIS Enterprise behind them.</p>
+  <p><a href="https://janakigattu.github.io/">Back to the portfolio</a> &middot; <a href="https://github.com/janakigattu">GitHub</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  gishelpdesk: {label: "GIS helpdesk", scope: "Staff questions about maps, layers, and access", team: "GIS team"},
+  permitstatus: {label: "Permit status lookup", scope: "Public questions about a permit's status", team: "Permits team"},
+  opendata: {label: "Open data questions", scope: "Public questions about published datasets", team: "Open data team"},
+  outage: {label: "Service outage updates", scope: "Public questions during an outage", team: "Operations"},
+  fieldcrew: {label: "Field crew support", scope: "Crew questions from the field", team: "Field operations"},
+  internalit: {label: "Internal IT help", scope: "Staff questions about systems and access", team: "IT helpdesk"},
+  none: {label: "No use case named yet", scope: "", team: ""}
+};
+
+var MODES = {
+  modeldown: {label: "The model does not answer at all", gap: "the model going down", note: "The endpoint is down, the key is revoked, or the region is out of capacity."},
+  modelslow: {label: "The model answers, but too slowly", gap: "the model answering too slowly", note: "The reply takes a minute, then two. Users leave at ten seconds, not at the timeout."},
+  tooldown: {label: "A tool or API the assistant calls is down", gap: "a tool or API going down", note: "The lookup, the search, or the booking API fails."},
+  datastale: {label: "The documents or data behind the answers are out of date", gap: "out-of-date documents or data", note: "The policy changed, the hours changed, the fee changed."},
+  badanswer: {label: "The assistant gives a wrong or invented answer", gap: "a wrong or invented answer", note: "A confident answer with no source, or a source that does not say what the answer claims."},
+  ratelimit: {label: "The quota runs out", gap: "the quota running out", note: "Too many requests, tokens per minute spent. The 429 arrives at the busiest hour."}
+};
+
+var BEHAVIOURS = {
+  none: {label: "No fallback named yet", userSees: "The user waits, then gives up. Nothing is written down for this failure."},
+  stop: {label: "Stop and say so, plainly", userSees: "The assistant says it cannot help right now, says why in one line, and names the human or number to call."},
+  cached: {label: "Answer from the last good answer", userSees: "The assistant answers from the last good answer and says when that answer is from, so the user can judge it."},
+  degraded: {label: "A shorter, safer answer", userSees: "The assistant gives the short version it is sure of, names what it left out, and offers the human handoff."},
+  handoff: {label: "Hand off to a human", userSees: "The assistant hands the conversation to the named person or queue, with the question and what it tried attached."},
+  queue: {label: "Queue the question and retry", userSees: "The assistant takes the question, says when it will come back, and retries on a schedule instead of failing in front of the user."}
+};
+
+var RTOLABELS = {
+  none: "No recovery target set",
+  "60": "Back within 60 minutes",
+  "15": "Back within 15 minutes",
+  "5": "Back within 5 minutes"
+};
+
+var CACHELABELS = {
+  none: "No limit set",
+  "7d": "Cached answers may be up to 7 days old",
+  "24h": "Cached answers may be up to 24 hours old",
+  "1h": "Cached answers may be up to 1 hour old"
+};
+
+var DRILLLABELS = {
+  never: "No failure drill planned",
+  once: "One failure drill before launch",
+  quarterly: "A failure drill every quarter"
+};
+
+var CHECKS = [
+  {id: "chk-detect-signal", group: "Detect", fix: "Name the signal for every failure mode: the error, the metric, or the user report that proves it happened"},
+  {id: "chk-detect-slow", group: "Detect", fix: "Time a slow answer, and write the limit down"},
+  {id: "chk-detect-log", group: "Detect", fix: "Log wrong answers with the question, the answer, and the source it should have used"},
+  {id: "chk-fallback-words", group: "Fallback", fix: "Write the fallback for each mode as the exact words the user sees"},
+  {id: "chk-fallback-retry", group: "Fallback", fix: "Write the retry rule: how many retries, how long between them, and when to stop"},
+  {id: "chk-fallback-breaker", group: "Fallback", fix: "Name the circuit breaker: after how many failures the assistant stops calling the model"},
+  {id: "chk-comms-status", group: "Comms", fix: "Write the status message for a full outage, and get it approved"},
+  {id: "chk-comms-handoff", group: "Comms", fix: "Name the handoff person or queue, not just a department"},
+  {id: "chk-recovery-drill", group: "Recovery", fix: "Put a date on the next failure drill, and write the last drill down"},
+  {id: "chk-recovery-owner", group: "Recovery", fix: "Name the person who owns the fallback plan after launch, and write the handover down"}
+];
+
+var POINTS = {
+  rto: {none: 0, "60": 5, "15": 8, "5": 10},
+  cacheAge: {none: 0, "7d": 3, "24h": 6, "1h": 10},
+  drill: {never: 0, once: 7, quarterly: 15}
+};
+
+var CHECKLIST = [
+  "Name the use case: the one repeated task this assistant takes on.",
+  "Write the six failure modes down, in the team's own words.",
+  "Name the fallback for each mode, as the exact words the user sees.",
+  "Write the retry rule: how many retries, how long between them, and when to stop.",
+  "Name the circuit breaker: after how many failures the assistant stops calling the model.",
+  "Set the recovery target: how fast the assistant must be back.",
+  "Set the oldest a cached answer may be before it is withdrawn.",
+  "Write the status message for a full outage, and get it approved.",
+  "Run one failure drill before launch, then put the next one on the calendar.",
+  "Hand the fallback plan to its owner, with the handover written down."
+];
+
+var PHASES = [
+  {name: "What breaks", share: 0.35, text: "List the six failure modes, name the fallback for each one, and write the exact words the user sees."},
+  {name: "Retries and breakers", share: 0.25, text: "Write the retry rule, name the circuit breaker, and set the recovery target and the cached answer limit."},
+  {name: "Words and handoffs", share: 0.25, text: "Write the status message, name the handoff person or queue, and approve the words before they are needed."},
+  {name: "Drill and operate", share: 0.15, text: "Run the first failure drill, log what broke, and hand the plan to its owner."}
+];
+
+var MODEIDS = ["modeldown", "modelslow", "tooldown", "datastale", "badanswer", "ratelimit"];
+
+var PRESETS = {
+  permit: {useCase: "permitstatus", modes: {modeldown: "handoff", modelslow: "degraded", tooldown: "queue", datastale: "cached", badanswer: "handoff", ratelimit: "queue"}, rto: "5", cacheAge: "1h", drill: "quarterly", checks: ["chk-detect-signal", "chk-detect-slow", "chk-detect-log", "chk-fallback-words", "chk-fallback-retry", "chk-fallback-breaker", "chk-comms-status", "chk-comms-handoff", "chk-recovery-drill", "chk-recovery-owner"]},
+  helpdesk: {useCase: "gishelpdesk", modes: {modeldown: "handoff", modelslow: "degraded", tooldown: "none", datastale: "cached", badanswer: "none", ratelimit: "queue"}, rto: "15", cacheAge: "24h", drill: "once", checks: ["chk-detect-signal", "chk-detect-slow", "chk-detect-log", "chk-fallback-words", "chk-fallback-retry", "chk-fallback-breaker"]},
+  opendata: {useCase: "opendata", modes: {modeldown: "none", modelslow: "none", tooldown: "none", datastale: "none", badanswer: "none", ratelimit: "none"}, rto: "none", cacheAge: "none", drill: "never", checks: []}
+};
+
+var ZERO = {useCase: "none", modes: {modeldown: "none", modelslow: "none", tooldown: "none", datastale: "none", badanswer: "none", ratelimit: "none"}, rto: "none", cacheAge: "none", drill: "never", checks: []};
+
+function el(id) { return document.getElementById(id); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  var modes = {};
+  for (var m = 0; m < MODEIDS.length; m++) {
+    var sel = el("mode-" + MODEIDS[m]);
+    modes[MODEIDS[m]] = sel ? sel.value : "none";
+  }
+  return {
+    useCase: el("useCase").value,
+    modes: modes,
+    rto: el("rto").value,
+    cacheAge: el("cacheAge").value,
+    drill: el("drill").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  for (var m = 0; m < MODEIDS.length; m++) {
+    var sel = el("mode-" + MODEIDS[m]);
+    if (sel) { sel.value = s.modes[MODEIDS[m]]; }
+  }
+  el("rto").value = s.rto;
+  el("cacheAge").value = s.cacheAge;
+  el("drill").value = s.drill;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function round1(n) { return Math.round(n * 10) / 10; }
+
+function compute(s) {
+  var modesCovered = 0;
+  var hasHandoff = false;
+  for (var m = 0; m < MODEIDS.length; m++) {
+    var b = s.modes[MODEIDS[m]];
+    if (b && b !== "none") { modesCovered++; }
+    if (b === "handoff") { hasHandoff = true; }
+  }
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    modes: modesCovered * 5,
+    rto: POINTS.rto[s.rto],
+    cacheAge: POINTS.cacheAge[s.cacheAge],
+    drill: POINTS.drill[s.drill],
+    checks: s.checks.length * 3
+  };
+  var score = 0;
+  for (var k in parts) { score += parts[k]; }
+  var gaps = [];
+  if (s.useCase === "none") { gaps.push({fix: "Pick the use case: the one repeated task this assistant takes on", effort: 0.5}); }
+  for (var g = 0; g < MODEIDS.length; g++) {
+    var id = MODEIDS[g];
+    if (!s.modes[id] || s.modes[id] === "none") {
+      gaps.push({fix: "Name the fallback for " + MODES[id].gap + ": what the user sees and what happens behind the scenes", effort: 1.0});
+    }
+  }
+  if (s.rto === "none") { gaps.push({fix: "Set the recovery target: how fast the assistant must be back, in minutes", effort: 0.5}); }
+  if (s.cacheAge === "none") { gaps.push({fix: "Set the oldest a cached answer may be before it is withdrawn", effort: 0.5}); }
+  if (s.drill === "never") { gaps.push({fix: "Run one failure drill before launch, then put the next one on the calendar", effort: 1.0}); }
+  for (var c = 0; c < CHECKS.length; c++) {
+    if (s.checks.indexOf(CHECKS[c].id) === -1) {
+      gaps.push({fix: CHECKS[c].fix, effort: 0.5});
+    }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g2 = 0; g2 < gaps.length; g2++) { effort += gaps[g2].effort; }
+  effort = round1(effort);
+  var verdict, heading;
+  if (score >= 75) { verdict = "Ready for the bad day"; heading = "Your assistant is ready for the bad day"; }
+  else if (score >= 50) { verdict = "Fill the gaps first"; heading = "Fill the gaps before the bad day finds them"; }
+  else if (score >= 25) { verdict = "Write the fallbacks first"; heading = "Write the fallbacks before you build"; }
+  else { verdict = "Start with what breaks"; heading = "Start with what breaks, not what works"; }
+  var capNote = "";
+  if (s.modes.modeldown === "none" && verdict !== "Write the fallbacks first" && verdict !== "Start with what breaks") {
+    verdict = "Write the fallbacks first";
+    heading = "Write the fallbacks before you build";
+    capNote = "Capped at Write the fallbacks first: no fallback is named for the model going down.";
+  } else if (!hasHandoff && verdict === "Ready for the bad day") {
+    verdict = "Fill the gaps first";
+    heading = "Fill the gaps before the bad day finds them";
+    capNote = "Capped at Fill the gaps first: nothing hands off to a human, so the assistant has no way out when it cannot answer.";
+  }
+  var phases = [];
+  for (var p = 0; p < PHASES.length; p++) {
+    phases.push({name: PHASES[p].name, text: PHASES[p].text, days: round1(effort * PHASES[p].share)});
+  }
+  var table = [];
+  for (var t = 0; t < MODEIDS.length; t++) {
+    var mid = MODEIDS[t];
+    var beh = s.modes[mid] || "none";
+    table.push({mode: MODES[mid].label, behaviour: BEHAVIOURS[beh].label, userSees: BEHAVIOURS[beh].userSees});
+  }
+  return {
+    score: score, parts: parts, gaps: gaps, effort: effort,
+    verdict: verdict, heading: heading, capNote: capNote,
+    phases: phases,
+    weeksOne: round1(effort / 5), weeksTwo: round1(effort / 10),
+    table: table,
+    useCaseLabel: USECASES[s.useCase] ? USECASES[s.useCase].label : "",
+    rtoLabel: RTOLABELS[s.rto] || "",
+    cacheLabel: CACHELABELS[s.cacheAge] || "",
+    drillLabel: DRILLLABELS[s.drill] || "",
+    hasHandoff: hasHandoff
+  };
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : (r.score >= 50 ? " amber" : " red");
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big" + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.heading) + "</div>";
+  html += "<p>Verdict: <b>" + esc(r.verdict) + "</b>.</p>";
+  if (r.useCaseLabel) { html += "<p>Use case: <b>" + esc(r.useCaseLabel) + "</b>.</p>"; }
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<ul class=\"breakdown\">";
+  html += "<li>Use case <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>Failure modes covered <b>" + r.parts.modes + " / 30</b></li>";
+  html += "<li>Recovery target <b>" + r.parts.rto + " / 10</b></li>";
+  html += "<li>Cached answer age <b>" + r.parts.cacheAge + " / 10</b></li>";
+  html += "<li>Failure drill <b>" + r.parts.drill + " / 15</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The fallback table: what each failure does</h3>";
+  html += "<table><tr><th>When this happens</th><th>What the assistant does</th><th>What the user sees</th></tr>";
+  for (var i = 0; i < r.table.length; i++) {
+    var row = r.table[i];
+    html += "<tr><td><b>" + esc(row.mode) + "</b></td><td>" + esc(row.behaviour) + "</td><td>" + esc(row.userSees) + "</td></tr>";
+  }
+  html += "</table></div>";
+  html += "<div class=\"panel\"><h3>Recovery targets</h3>";
+  html += "<p><b>" + esc(r.rtoLabel) + ".</b></p>";
+  html += "<p><b>" + esc(r.cacheLabel) + ".</b></p>";
+  html += "<p><b>" + esc(r.drillLabel) + ".</b></p>";
+  html += "</div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>Every failure mode has a fallback, the recovery target is set, the cached answer limit is set, the drill is on the calendar, and all ten checks are ticked. Run the drill.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
