@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Data Interoperability ETL Planner: the format is never the hard part, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Data Interoperability ETL Planner by Janaki Gattu. Name the job, count the formats, write the field map, and get a score, the ETL design, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Enterprise GIS &middot; Data Interoperability</p>
+  <h1>ArcGIS Data Interoperability ETL Planner</h1>
+  <p class="lede"><b>The format is never the hard part. The hard part is knowing what every field means before the first load.</b> The source reads fine, the target loads fine, and the addresses land in the wrong column. Name the job, count the formats, write the field map, and get the score, the ETL design, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The Data Interoperability facts, the formats, and the publish path come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one an ETL job a team actually runs. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="cad">CAD drawings to GIS, ready</button>
+    <button class="preset" type="button" data-preset="nightly">Nightly address updates, half built</button>
+    <button class="preset" type="button" data-preset="bim">BIM models to GIS, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this ETL job move?
+        <small>One job, not five. The job decides which formats matter, which fields map, and what a bad record costs.</small>
+      </label>
+      <select id="useCase">
+        <option value="cad">CAD drawings to GIS: which CAD layers become which feature classes, and what do the attributes mean?</option>
+        <option value="bim">BIM models to GIS: which BIM elements become GIS features, and what stays in the model?</option>
+        <option value="nightly">Nightly address updates: which addresses changed today, and which records need replacing?</option>
+        <option value="sensor">Sensor feed to feature layer: which readings are new since the last run, and which ones are bad?</option>
+        <option value="legacy">Legacy files to Enterprise geodatabase: what moves, what is retired, and what breaks if a field is dropped?</option>
+        <option value="exchange">Multi-agency data exchange: what does each agency send, in what format, and who validates it?</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. Sources and targets</h2>
+  <p class="secnote">The Data Interoperability extension reads hundreds of file, database, and web formats through FME readers, and writes to the geodatabase and to nonnative formats. Count what the job actually touches, not what the extension can do.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="sourceFormats">Source formats
+        <small>How many formats the job reads. CAD example: DWG, DGN, DXF, plus the CSV that carries the attributes.</small>
+      </label>
+      <input type="number" id="sourceFormats" min="0" max="20" value="0">
+    </div>
+    <div class="field">
+      <label for="targetFormats">Target formats
+        <small>How many formats the job writes. Usually one: the enterprise geodatabase, or a hosted feature layer.</small>
+      </label>
+      <input type="number" id="targetFormats" min="0" max="20" value="0">
+    </div>
+    <div class="field">
+      <label for="schema">Target schema
+        <small>Is the target schema written: every field in every target feature class, with its type? A job with no schema is a copy, not a load.</small>
+      </label>
+      <select id="schema">
+        <option value="none">Not written yet</option>
+        <option value="main">Written for the main fields</option>
+        <option value="every">Written for every field</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Transform and validate</h2>
+  <p class="secnote">A spatial ETL tool is a geoprocessing tool built in FME Workbench: readers in, transformers in the middle, writers out. Quick Import and Quick Export cover a straight copy; anything else needs the transform written down first.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="transforms">Transformations defined
+        <small>How much of the middle is defined: reproject, reclassify, join, repair geometry, rebuild the schema.</small>
+      </label>
+      <select id="transforms">
+        <option value="none">Not defined yet</option>
+        <option value="some">Some of them defined</option>
+        <option value="all">All of them defined</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="validation">Validation rules
+        <small>What a good record looks like, and what happens to a bad one: rejected, quarantined, or loaded with a flag.</small>
+      </label>
+      <select id="validation">
+        <option value="none">Not written yet</option>
+        <option value="some">Written for the main rules</option>
+        <option value="all">Written for every rule</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. Run it and keep it running</h2>
+  <p class="secnote">An ETL tool authored in Pro can run by hand, on a scheduled task, or published as a geoprocessing service on ArcGIS Enterprise. The run mode decides the licence, the machine, and who sees the failure.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="runMode">How it runs
+        <small>A published service needs the Data Interoperability extension for ArcGIS Server, not just the Pro extension.</small>
+      </label>
+      <select id="runMode">
+        <option value="">Not chosen yet</option>
+        <option value="manual">Run by hand in ArcGIS Pro</option>
+        <option value="scheduled">Scheduled task in ArcGIS Pro</option>
+        <option value="service">Published geoprocessing service on ArcGIS Enterprise</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="licensed">Data Interoperability licensed in Pro?
+        <small>The Pro extension is installed separately from ArcGIS Pro and needs its own licence. Without it, only WFS and GML-SF datasets work, and FME Workbench is not available.</small>
+      </label>
+      <select id="licensed">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, licensed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="serverLicensed">Data Interoperability licensed on the server?
+        <small>Only needed when the job runs as a published geoprocessing service. The Server extension lets the service run the ETL tools authored in Pro.</small>
+      </label>
+      <select id="serverLicensed">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, licensed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="schedule">Run schedule
+        <small>How often the job runs, and whether the source changes on that rhythm. A schedule nobody owns is a job that quietly stops.</small>
+      </label>
+      <select id="schedule">
+        <option value="">Not set</option>
+        <option value="once">One-off load</option>
+        <option value="daily">Nightly</option>
+        <option value="weekly">Weekly</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Sources</b>
+      <label><input type="checkbox" id="chk-src-inventory"> Every source is listed, with its format, its owner, and how often it changes</label>
+      <label><input type="checkbox" id="chk-src-sample"> A sample of every source has been opened and read, not just listed</label>
+      <label><input type="checkbox" id="chk-src-coords"> The coordinate system of every source is known, and the transformation is named</label>
+      <b>Transform</b>
+      <label><input type="checkbox" id="chk-tr-map"> The field map is written: every source field to its target field</label>
+      <label><input type="checkbox" id="chk-tr-rules"> The transformation rules are written: reproject, reclassify, join, repair</label>
+      <label><input type="checkbox" id="chk-tr-validate"> The validation rules are written: what a good record looks like, and what happens to a bad one</label>
+      <b>Load</b>
+      <label><input type="checkbox" id="chk-load-target"> The target schema is written: every field in every target feature class, with its type</label>
+      <label><input type="checkbox" id="chk-load-append"> The load rule is written: replace, append, or upsert, and what happens to records that disappear from the source</label>
+      <b>Operate</b>
+      <label><input type="checkbox" id="chk-op-schedule"> The run schedule is written, and the person who gets the failure email is named</label>
+      <label><input type="checkbox" id="chk-op-log"> Every run writes a log: rows read, rows written, rows rejected, and why</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my ETL job</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How an ETL job is built</h2>
+  <ol class="steps">
+    <li><b>List every source and every target, and open a sample of each.</b> A format listed but never opened hides the field that breaks the load.</li>
+    <li><b>Write the field map and the target schema before opening FME Workbench.</b> The workbench builds what the map says; it cannot decide what a field means.</li>
+    <li><b>Build the spatial ETL tool:</b> readers in, transformers in the middle, writers out, and test it on a sample before the full load.</li>
+    <li><b>Decide the load rule:</b> replace, append, or upsert, and what happens to records that disappear from the source.</li>
+    <li><b>Publish it as a geoprocessing service if it runs on a schedule,</b> licence the Server extension, and name the person who gets the failure email.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, <a href="https://pro.arcgis.com/en/pro-app/3.5/get-started/overview-of-extensions-in-arcgis-pro.htm">ArcGIS Pro extensions</a> (Data Interoperability is an ETL toolset using FME Workbench, imports and exports hundreds of formats, installed separately from ArcGIS Pro). Esri, <a href="https://desktop.arcgis.com/en/arcmap/latest/guide-books/extensions/data-interoperability/what-is-the-data-interoperability-extension-.htm">What is the Data Interoperability extension?</a> (integrated spatial ETL toolset in the geoprocessing framework, WFS and GML-SF without a licence, over 100 formats with a licence, direct read, interoperability connections, spatial ETL tools, and the Server extension that publishes authored tools as geoprocessing services). The GIS data quality scorecard checks the data before it is loaded, the migration effort estimator sizes the move, and the notebook automation gallery covers the schedule when the job runs in a notebook instead.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your ETL job.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the job, the format count, and the score, or <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Data%20Interoperability%20ETL">book a session</a> to plan it together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Data Interoperability is an Esri product built on Safe Software FME technology; this planner is an independent planning tool, not an Esri publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  cad: {label: "CAD drawings to GIS", question: "Which CAD layers become which feature classes, and what do the attributes mean?", formats: "DWG, DGN, DXF"},
+  bim: {label: "BIM models to GIS", question: "Which BIM elements become GIS features, and what stays in the model?", formats: "IFC, Revit RVT"},
+  nightly: {label: "Nightly address updates", question: "Which addresses changed today, and which records need replacing?", formats: "CSV, address feed"},
+  sensor: {label: "Sensor feed to feature layer", question: "Which readings are new since the last run, and which ones are bad?", formats: "GeoJSON, sensor API"},
+  legacy: {label: "Legacy files to Enterprise geodatabase", question: "What moves, what is retired, and what breaks if a field is dropped?", formats: "Shapefile, file geodatabase"},
+  exchange: {label: "Multi-agency data exchange", question: "What does each agency send, in what format, and who validates it?", formats: "GML, WFS"},
+  none: {label: "No use case named yet", question: "", formats: ""}
+};
+
+var RUNMODES = {
+  manual: {label: "Run by hand in ArcGIS Pro", note: "Good for a one-off load. The workbench runs on your machine, and you watch the log."},
+  scheduled: {label: "Scheduled task in ArcGIS Pro", note: "Pro runs the workbench on a schedule. The machine has to be on, and someone has to see the failure."},
+  service: {label: "Published geoprocessing service on ArcGIS Enterprise", note: "The spatial ETL tool runs on the server. Needs the Data Interoperability extension for ArcGIS Server."}
+};
+
+var SCHEDULES = {
+  once: "One-off load",
+  daily: "Nightly",
+  weekly: "Weekly"
+};
+
+var CHECKS = [
+  {id: "chk-src-inventory", group: "Sources", fix: "List every source, with its format, its owner, and how often it changes"},
+  {id: "chk-src-sample", group: "Sources", fix: "Open and read a sample of every source, not just list it"},
+  {id: "chk-src-coords", group: "Sources", fix: "Name the coordinate system of every source, and the transformation"},
+  {id: "chk-tr-map", group: "Transform", fix: "Write the field map: every source field to its target field"},
+  {id: "chk-tr-rules", group: "Transform", fix: "Write the transformation rules: reproject, reclassify, join, repair"},
+  {id: "chk-tr-validate", group: "Transform", fix: "Write the validation rules: what a good record looks like, and what happens to a bad one"},
+  {id: "chk-load-target", group: "Load", fix: "Write the target schema: every field in every target feature class, with its type"},
+  {id: "chk-load-append", group: "Load", fix: "Write the load rule: replace, append, or upsert, and what happens to vanished records"},
+  {id: "chk-op-schedule", group: "Operate", fix: "Write the run schedule, and name the person who gets the failure email"},
+  {id: "chk-op-log", group: "Operate", fix: "Write a log for every run: rows read, rows written, rows rejected, and why"}
+];
+
+var CHECKLIST = [
+  "Name the one job this ETL run does.",
+  "List every source format and every target format.",
+  "Write the target schema: every field, with its type.",
+  "Write the field map: every source field to its target field.",
+  "Write the transformation rules and the validation rules.",
+  "Name the coordinate system of every source, and the transformation.",
+  "Write the load rule: replace, append, or upsert.",
+  "Choose the run mode, and licence the Pro and Server extensions it needs.",
+  "Test the workbench on a sample before the full load.",
+  "Name the person who gets the failure email, and check the log after the first run."
+];
+
+var PHASES = [
+  {name: "Map it", share: 0.35, text: "List every source and target, write the field map and the target schema, and name the coordinate transformation."},
+  {name: "Build it", share: 0.25, text: "Build the workbench in FME Workbench, add the transformers, and test it on a sample."},
+  {name: "Publish it", share: 0.25, text: "Save the spatial ETL tool to a toolbox, and publish it as a geoprocessing service if it runs on a schedule."},
+  {name: "Run it", share: 0.15, text: "Run it end to end, check the log, and hand the schedule to its owner."}
+];
+
+var VERDICTS = ["Ready to build the ETL", "Close the gaps first", "Map it on paper first", "Start with the data, not the tool"];
+
+var ALLCHECKS = ["chk-src-inventory", "chk-src-sample", "chk-src-coords", "chk-tr-map", "chk-tr-rules", "chk-tr-validate", "chk-load-target", "chk-load-append", "chk-op-schedule", "chk-op-log"];
+
+var PRESETS = {
+  cad: {useCase: "cad", sourceFormats: 4, targetFormats: 2, schema: "every", transforms: "all", validation: "all", runMode: "service", licensed: "yes", serverLicensed: "yes", schedule: "daily", checks: ALLCHECKS.slice()},
+  nightly: {useCase: "nightly", sourceFormats: 1, targetFormats: 1, schema: "main", transforms: "some", validation: "some", runMode: "scheduled", licensed: "yes", serverLicensed: "no", schedule: "daily", checks: ["chk-src-inventory", "chk-src-coords", "chk-tr-map", "chk-load-target", "chk-op-schedule"]},
+  bim: {useCase: "bim", sourceFormats: 0, targetFormats: 0, schema: "none", transforms: "none", validation: "none", runMode: "", licensed: "no", serverLicensed: "no", schedule: "", checks: []}
+};
+
+var ZERO = {useCase: "none", sourceFormats: 0, targetFormats: 0, schema: "none", transforms: "none", validation: "none", runMode: "", licensed: "no", serverLicensed: "no", schedule: "", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    sourceFormats: num(el("sourceFormats").value, 0),
+    targetFormats: num(el("targetFormats").value, 0),
+    schema: el("schema").value,
+    transforms: el("transforms").value,
+    validation: el("validation").value,
+    runMode: el("runMode").value,
+    licensed: el("licensed").value,
+    serverLicensed: el("serverLicensed").value,
+    schedule: el("schedule").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("sourceFormats").value = s.sourceFormats;
+  el("targetFormats").value = s.targetFormats;
+  el("schema").value = s.schema;
+  el("transforms").value = s.transforms;
+  el("validation").value = s.validation;
+  el("runMode").value = s.runMode;
+  el("licensed").value = s.licensed;
+  el("serverLicensed").value = s.serverLicensed;
+  el("schedule").value = s.schedule;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var srcScore = s.sourceFormats <= 0 ? 0 : s.sourceFormats === 1 ? 6 : s.sourceFormats <= 3 ? 8 : 10;
+  var tgtScore = s.targetFormats <= 0 ? 0 : s.targetFormats === 1 ? 5 : 8;
+  var schemaScore = {none: 0, main: 4, every: 7}[s.schema] || 0;
+  var sourcesScore = srcScore + tgtScore + schemaScore;
+  var trScore = {none: 0, some: 6, all: 12}[s.transforms] || 0;
+  var valScore = {none: 0, some: 4, all: 8}[s.validation] || 0;
+  var transformScore = trScore + valScore;
+  var runScore = {manual: 5, scheduled: 8, service: 10}[s.runMode] || 0;
+  var loadScore = runScore + (s.licensed === "yes" ? 5 : 0) + (s.schedule ? 5 : 0);
+  var checksScore = s.checks.length * 3;
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    sources: sourcesScore,
+    transform: transformScore,
+    load: loadScore,
+    checks: checksScore
+  };
+  var score = parts.useCase + parts.sources + parts.transform + parts.load + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.schema === "none" && vi < 2) {
+    vi = 2;
+    capNote = "No target schema is written yet, so the field map has nowhere to land. The score says ready, but the ETL job cannot be built until the schema exists.";
+  } else if (s.licensed !== "yes" && vi === 0) {
+    vi = 1;
+    capNote = "The Data Interoperability extension is not licensed in Pro yet. The score says ready, but without the licence only WFS and GML-SF work, and FME Workbench is not available.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Pick the one job this ETL run does", 0.5); }
+  if (s.sourceFormats <= 0) { addGap("List the source formats the job reads", 1); }
+  if (s.targetFormats <= 0) { addGap("List the target formats the job writes", 1); }
+  if (s.schema === "none") { addGap("Write the target schema: every field, with its type", 1); }
+  else if (s.schema === "main") { addGap("Write the target schema for every field, not just the main ones", 0.5); }
+  if (s.transforms === "none") { addGap("Define the transformations: reproject, reclassify, join, repair", 1); }
+  else if (s.transforms === "some") { addGap("Define the rest of the transformations", 0.5); }
+  if (s.validation === "none") { addGap("Write the validation rules: what a good record looks like, and what happens to a bad one", 1); }
+  else if (s.validation === "some") { addGap("Write the rest of the validation rules", 0.5); }
+  if (!s.runMode) { addGap("Choose how the job runs: by hand, scheduled, or as a service", 1); }
+  if (s.licensed !== "yes") { addGap("Licence the Data Interoperability extension in ArcGIS Pro", 1); }
+  if (s.runMode === "service" && s.serverLicensed !== "yes") { addGap("Licence Data Interoperability for ArcGIS Server", 1); }
+  if (!s.schedule) { addGap("Set the run schedule", 0.5); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var uc = USECASES[s.useCase] || USECASES.none;
+  var rm = RUNMODES[s.runMode] || {label: "No run mode chosen yet", note: ""};
+  var toolLine = s.transforms === "none"
+    ? "Quick Import and Quick Export, the out-of-the-box conversion tools, do this job."
+    : "Spatial ETL tool, built in FME Workbench and saved to a toolbox.";
+  var schemaLabel = {none: "Not written yet", main: "Written for the main fields", every: "Written for every field"}[s.schema] || "";
+  var transformLabel = {none: "Not defined yet", some: "Some of them defined", all: "All of them defined"}[s.transforms] || "";
+  var validationLabel = {none: "Not written yet", some: "Written for the main rules", all: "Written for every rule"}[s.validation] || "";
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    formats: uc.formats,
+    toolLine: toolLine,
+    runModeLabel: rm.label,
+    runModeNote: rm.note,
+    sourceFormats: s.sourceFormats,
+    targetFormats: s.targetFormats,
+    schemaLabel: schemaLabel,
+    transformLabel: transformLabel,
+    validationLabel: validationLabel,
+    licensed: s.licensed,
+    serverLicensed: s.serverLicensed,
+    scheduleLabel: SCHEDULES[s.schedule] || "Not set"
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The job: <b>" + esc(r.question || "No job named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>Sources and targets <b>" + r.parts.sources + " / 25</b></li>";
+  html += "<li>Transform and validate <b>" + r.parts.transform + " / 20</b></li>";
+  html += "<li>Run it and keep it running <b>" + r.parts.load + " / 20</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The ETL design</h3>";
+  html += "<p><b>" + esc(r.useCaseLabel) + ".</b> " + r.sourceFormats + " source formats, " + r.targetFormats + " target formats" + (r.formats ? " (" + esc(r.formats) + ")" : "") + ".</p>";
+  html += "<p>Target schema: <b>" + esc(r.schemaLabel) + ".</b> Transformations: <b>" + esc(r.transformLabel) + ".</b> Validation: <b>" + esc(r.validationLabel) + ".</b></p>";
+  html += "<p>Tool: <b>" + esc(r.toolLine) + "</b></p>";
+  html += "<p>Run mode: <b>" + esc(r.runModeLabel) + ".</b>" + (r.runModeNote ? " " + esc(r.runModeNote) : "") + "</p>";
+  html += "<p>Pro extension " + (r.licensed === "yes" ? "licensed" : "not licensed yet") + ", Server extension " + (r.serverLicensed === "yes" ? "licensed" : "not licensed yet") + ", schedule: <b>" + esc(r.scheduleLabel) + "</b>.</p></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The job is named, the formats are counted, the schema is written for every field, the transforms and the validation are defined, the run mode is chosen, both extensions are licensed, and all ten checks are ticked. Build the workbench.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
