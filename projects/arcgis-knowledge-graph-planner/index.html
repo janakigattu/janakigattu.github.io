@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Knowledge Graph Planner: connect the data before you ask the question, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Knowledge Graph Planner by Janaki Gattu. Name the question, draw the model, check the IDs and the provenance, and get a score, a deployment shape, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Enterprise GIS &middot; ArcGIS Knowledge</p>
+  <h1>ArcGIS Knowledge Graph Planner</h1>
+  <p class="lede"><b>A knowledge graph answers the question your tables cannot: how is this connected to that?</b> The graph is only as good as the model, the IDs, and the provenance behind it. Name the question, draw the model, check the IDs, and get the score, the deployment shape, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The Knowledge facts, the graph store, the deployment shape, and the query language come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a graph a team actually builds. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="utility">Utility assets, ready</button>
+    <button class="preset" type="button" data-preset="permits">Permits and applicants, half built</button>
+    <button class="preset" type="button" data-preset="incidents">Incident linking, from scratch</button>
+  </div>
+
+  <h2>1. The graph and the question</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What question does this graph answer?
+        <small>One question, not five. The graph is built for the question, and the question decides which entities and relationships matter.</small>
+      </label>
+      <select id="useCase">
+        <option value="utility">Utility assets and their connections: which assets feed this customer, and what breaks if one fails?</option>
+        <option value="incident">Incidents, assets, and the people they affect: what is connected to this incident, and who needs to know?</option>
+        <option value="land">Land records, parcels, and ownership: who owns this parcel, and what documents prove it?</option>
+        <option value="permit">Permits, applicants, and properties: what permits touch this property, and who applied for them?</option>
+        <option value="service">Service requests, customers, and the work they trigger: which requests share a customer, an address, or a crew?</option>
+        <option value="env">Sensors, monitoring sites, and the readings they produce: which readings broke a threshold, at which site, and what changed?</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The data model</h2>
+  <p class="secnote">A data model defines the types of entities and relationships that can exist in the graph, and the properties of each type. If the model does not fit on one page, it is two graphs.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="entityTypes">Entity types
+        <small>How many kinds of thing the graph holds. Utility example: Pole, Transformer, Feeder, Substation, Customer, Work order.</small>
+      </label>
+      <input type="number" id="entityTypes" min="0" max="20" value="0">
+    </div>
+    <div class="field">
+      <label for="relTypes">Relationship types
+        <small>How many kinds of connection between them. Utility example: feeds, serves, owns, inspects, repairs, reports.</small>
+      </label>
+      <input type="number" id="relTypes" min="0" max="20" value="0">
+    </div>
+    <div class="field">
+      <label for="props">Properties per type
+        <small>The properties each type carries, with the type of each one. A type with no properties is a label, not a model.</small>
+      </label>
+      <select id="props">
+        <option value="none">Not written yet</option>
+        <option value="main">Named for the main types</option>
+        <option value="every">Named for every type</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sources">Source systems
+        <small>How many systems the graph loads from. Permits example: the permit system, the parcel fabric, the inspections app.</small>
+      </label>
+      <input type="number" id="sources" min="0" max="10" value="0">
+    </div>
+    <div class="field">
+      <label for="stableIds">Sources with a stable ID
+        <small>How many sources carry an ID that does not change, so the same thing matches across loads. Without one, matching is guesswork.</small>
+      </label>
+      <input type="number" id="stableIds" min="0" max="10" value="0">
+    </div>
+    <div class="field">
+      <label for="provenance">Provenance
+        <small>Provenance records the source of each property, so every answer can say where it came from.</small>
+      </label>
+      <select id="provenance">
+        <option value="none">Not recorded</option>
+        <option value="main">Recorded for the main sources</option>
+        <option value="every">Recorded for every property</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Storage and deployment</h2>
+  <p class="secnote">ArcGIS Knowledge needs a base Enterprise deployment, a Knowledge Server site federated with it, and a graph store on its own machine. The storage choice decides who manages the database.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="storage">Graph store
+        <small>Hosted is managed by ArcGIS Knowledge and deleted with the graph. Neo4j needs 11.1 or later. ArangoDB needs 11.2 or later and is ArcGIS-managed only.</small>
+      </label>
+      <select id="storage">
+        <option value="">Not chosen yet</option>
+        <option value="hosted">Hosted graph store, managed by ArcGIS Knowledge</option>
+        <option value="neo4j-managed">Neo4j, ArcGIS-managed</option>
+        <option value="neo4j-user">Neo4j, user-managed</option>
+        <option value="arangodb">ArangoDB, ArcGIS-managed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="version">Enterprise version
+        <small>The version the Knowledge Server site will run on. The Knowledge Server licence changed at 11.5, so check the licence before you buy.</small>
+      </label>
+      <select id="version">
+        <option value="11.1">11.1</option>
+        <option value="11.2">11.2</option>
+        <option value="11.3">11.3</option>
+        <option value="11.4">11.4</option>
+        <option value="11.5" selected>11.5</option>
+        <option value="12.0">12.0</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="licensed">Knowledge Server licensed?
+        <small>The Knowledge Server site needs its own licence, separate from the hosting server. Without it, nothing can be federated.</small>
+      </label>
+      <select id="licensed">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, licensed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="machine">Graph store on its own machine?
+        <small>The graph store must sit on a different machine from every other Enterprise component, with 32 GB RAM minimum.</small>
+      </label>
+      <select id="machine">
+        <option value="no">No, not planned</option>
+        <option value="yes">Yes, its own machine</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="queryUsers">People who will query the graph
+        <small>Analysts in ArcGIS Pro and Knowledge Studio, and anyone opening a shared link chart or map by URL.</small>
+      </label>
+      <input type="number" id="queryUsers" min="0" max="500" value="0">
+    </div>
+  </div>
+
+  <h2>4. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Model</b>
+      <label><input type="checkbox" id="chk-model-types"> The entity types are named, with the real-world thing each one stands for</label>
+      <label><input type="checkbox" id="chk-model-rels"> The relationship types are named, with the direction each one runs in</label>
+      <label><input type="checkbox" id="chk-model-props"> The properties for each type are written down, with the type of each one</label>
+      <b>Identity</b>
+      <label><input type="checkbox" id="chk-id-stable"> Every source has a stable ID the graph can match on</label>
+      <label><input type="checkbox" id="chk-id-match"> The matching rules are written: which fields join which sources</label>
+      <label><input type="checkbox" id="chk-id-prov"> Provenance is recorded: the source of every property, not just the entity</label>
+      <b>Access</b>
+      <label><input type="checkbox" id="chk-access-edit"> Who may edit the graph is named, and what each editor may change</label>
+      <label><input type="checkbox" id="chk-access-share"> How link charts and maps are shared is written: who sees what, by URL</label>
+      <b>Operations</b>
+      <label><input type="checkbox" id="chk-ops-update"> The update schedule is written: how often each source reloads</label>
+      <label><input type="checkbox" id="chk-ops-owner"> One person owns the graph after launch, and the handover is written down</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my knowledge graph</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How a knowledge graph is built</h2>
+  <ol class="steps">
+    <li><b>Name the question first, in the team's own words.</b> A graph with no question becomes a model nobody queries.</li>
+    <li><b>Draw the model on paper:</b> the entity types, the relationship types, and the properties of each one. If it does not fit on one page, it is two graphs.</li>
+    <li><b>Give every source a stable ID, and write the matching rules before the first load.</b> Matching after the load is guesswork.</li>
+    <li><b>Record provenance for every property,</b> so every answer can say where it came from.</li>
+    <li><b>Deploy the Knowledge Server site and the graph store, load one source end to end,</b> and run the first openCypher query in Pro before loading the rest.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, <a href="https://enterprise.arcgis.com/en/knowledge/11.3/introduction/essential-arcgis-knowledge-vocabulary.htm">Essential ArcGIS Knowledge vocabulary</a> (the data model, hosted and NoSQL stores, Neo4j from 11.1, ArangoDB from 11.2). Esri, <a href="https://enterprise.arcgis.com/en/knowledge/11.5/deploy/configure-arcgis-knowledge.htm">Configure ArcGIS Knowledge</a> (base deployment plus a federated Knowledge Server site, graph store on its own machine, licence change at 11.5). Esri, <a href="https://pro.arcgis.com/en/pro-app/3.2/help/data/knowledge/query-the-contents-of-a-knowledge-graph.htm">Query the contents of a knowledge graph</a> (openCypher in investigations, results in a map or a link chart, provenance in the results). Esri, <a href="https://www.esri.com/arcgis-blog/products/arcgis-knowledge/announcements/what-new-in-arcgis-knowledge-november-2023">What is new in ArcGIS Knowledge 11.2</a> (Knowledge Studio, provenance). The GIS data quality scorecard checks the data before it is loaded, the enterprise GIS governance scorecard settles who may edit and share, and the sizing estimator prices the graph store machine.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your graph.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the question, the entity count, and the score, or <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Knowledge%20graph">book a session</a> to plan it together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Knowledge is an Esri product; this planner is an independent planning tool, not an Esri publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  utility: {label: "Utility assets and their connections", question: "Which assets feed this customer, and what breaks if one fails?", entities: "Pole, Transformer, Feeder, Substation, Customer, Work order"},
+  incident: {label: "Incidents, assets, and the people they affect", question: "What is connected to this incident, and who needs to know?", entities: "Incident, Asset, Crew, Customer, Road, Service request"},
+  land: {label: "Land records, parcels, and ownership", question: "Who owns this parcel, and what documents prove it?", entities: "Parcel, Owner, Document, Address, Permit, Easement"},
+  permit: {label: "Permits, applicants, and properties", question: "What permits touch this property, and who applied for them?", entities: "Permit, Applicant, Property, Inspection, Fee, Contractor"},
+  service: {label: "Service requests, customers, and the work they trigger", question: "Which requests share a customer, an address, or a crew?", entities: "Request, Customer, Address, Crew, Work order, Asset"},
+  env: {label: "Sensors, monitoring sites, and the readings they produce", question: "Which readings broke a threshold, at which site, and what changed?", entities: "Sensor, Site, Reading, Threshold, Alert, Watershed"},
+  none: {label: "No use case named yet", question: "", entities: ""}
+};
+
+var STORAGE = {
+  hosted: {label: "Hosted graph store, managed by ArcGIS Knowledge", note: "Deleted with the graph. No database to manage."},
+  "neo4j-managed": {label: "Neo4j, ArcGIS-managed", note: "Needs Enterprise 11.1 or later. ArcGIS Knowledge creates and manages the entities."},
+  "neo4j-user": {label: "Neo4j, user-managed", note: "Needs Enterprise 11.1 or later. Your team creates and manages the database."},
+  arangodb: {label: "ArangoDB, ArcGIS-managed", note: "Needs Enterprise 11.2 or later. ArcGIS-managed only."}
+};
+
+var CHECKS = [
+  {id: "chk-model-types", group: "Model", fix: "Name the entity types, with the real-world thing each one stands for"},
+  {id: "chk-model-rels", group: "Model", fix: "Name the relationship types, with the direction each one runs in"},
+  {id: "chk-model-props", group: "Model", fix: "Write the properties for each type, with the type of each one"},
+  {id: "chk-id-stable", group: "Identity", fix: "Give every source a stable ID the graph can match on"},
+  {id: "chk-id-match", group: "Identity", fix: "Write the matching rules: which fields join which sources"},
+  {id: "chk-id-prov", group: "Identity", fix: "Record provenance: the source of every property, not just the entity"},
+  {id: "chk-access-edit", group: "Access", fix: "Name who may edit the graph, and what each editor may change"},
+  {id: "chk-access-share", group: "Access", fix: "Write how link charts and maps are shared: who sees what, by URL"},
+  {id: "chk-ops-update", group: "Operations", fix: "Write the update schedule: how often each source reloads"},
+  {id: "chk-ops-owner", group: "Operations", fix: "Name the person who owns the graph after launch, and write the handover down"}
+];
+
+var CHECKLIST = [
+  "Name the one question the graph answers.",
+  "Name the entity types, with the real-world thing each one stands for.",
+  "Name the relationship types, with the direction each one runs in.",
+  "Write the properties for each type, with the type of each one.",
+  "Give every source a stable ID, and write the matching rules.",
+  "Record provenance: the source of every property.",
+  "Choose the graph store: hosted, Neo4j, or ArangoDB.",
+  "Federate the Knowledge Server site, and put the graph store on its own machine.",
+  "Load one source end to end, and run the first openCypher query in Pro.",
+  "Hand the graph to its owner, with the update schedule written down."
+];
+
+var PHASES = [
+  {name: "Model it", share: 0.35, text: "Name the entity types, the relationship types, and the properties, and write the matching rules."},
+  {name: "Load and link", share: 0.25, text: "Load the sources, match on the stable IDs, and record provenance for every property."},
+  {name: "Deploy it", share: 0.25, text: "Federate the Knowledge Server site, put the graph store on its own machine, and set the access."},
+  {name: "Prove it", share: 0.15, text: "Run the first openCypher queries, share a link chart, and hand the graph to its owner."}
+];
+
+var VERDICTS = ["Ready to build the graph", "Close the gaps first", "Model it on paper first", "Start with the question"];
+
+var ALLCHECKS = ["chk-model-types", "chk-model-rels", "chk-model-props", "chk-id-stable", "chk-id-match", "chk-id-prov", "chk-access-edit", "chk-access-share", "chk-ops-update", "chk-ops-owner"];
+
+var PRESETS = {
+  utility: {useCase: "utility", entityTypes: 6, relTypes: 8, props: "every", sources: 4, stableIds: 4, provenance: "every", storage: "hosted", version: "11.5", licensed: "yes", machine: "yes", queryUsers: 12, checks: ALLCHECKS.slice()},
+  permits: {useCase: "permit", entityTypes: 4, relTypes: 3, props: "main", sources: 3, stableIds: 2, provenance: "main", storage: "neo4j-managed", version: "11.3", licensed: "yes", machine: "no", queryUsers: 6, checks: ["chk-model-types", "chk-model-rels", "chk-id-stable", "chk-access-edit", "chk-ops-update"]},
+  incidents: {useCase: "incident", entityTypes: 0, relTypes: 0, props: "none", sources: 0, stableIds: 0, provenance: "none", storage: "", version: "11.1", licensed: "no", machine: "no", queryUsers: 0, checks: []}
+};
+
+var ZERO = {useCase: "none", entityTypes: 0, relTypes: 0, props: "none", sources: 0, stableIds: 0, provenance: "none", storage: "", version: "11.1", licensed: "no", machine: "no", queryUsers: 0, checks: []};
+
+function el(id) { return document.getElementById(id); }
+function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    entityTypes: num(el("entityTypes").value, 0),
+    relTypes: num(el("relTypes").value, 0),
+    props: el("props").value,
+    sources: num(el("sources").value, 0),
+    stableIds: num(el("stableIds").value, 0),
+    provenance: el("provenance").value,
+    storage: el("storage").value,
+    version: el("version").value,
+    licensed: el("licensed").value,
+    machine: el("machine").value,
+    queryUsers: num(el("queryUsers").value, 0),
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("entityTypes").value = s.entityTypes;
+  el("relTypes").value = s.relTypes;
+  el("props").value = s.props;
+  el("sources").value = s.sources;
+  el("stableIds").value = s.stableIds;
+  el("provenance").value = s.provenance;
+  el("storage").value = s.storage;
+  el("version").value = s.version;
+  el("licensed").value = s.licensed;
+  el("machine").value = s.machine;
+  el("queryUsers").value = s.queryUsers;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var entityScore = s.entityTypes <= 0 ? 0 : s.entityTypes <= 2 ? 5 : s.entityTypes <= 5 ? 8 : 10;
+  var relScore = s.relTypes <= 0 ? 0 : s.relTypes <= 3 ? 5 : s.relTypes <= 7 ? 8 : 10;
+  var propsScore = {none: 0, main: 3, every: 5}[s.props] || 0;
+  var modelScore = entityScore + relScore + propsScore;
+  var ratio = s.sources > 0 ? s.stableIds / s.sources : 0;
+  var coverageScore = s.sources <= 0 ? 0 : ratio >= 1 ? 12 : ratio >= 0.75 ? 9 : ratio >= 0.5 ? 6 : ratio > 0 ? 3 : 0;
+  var provScore = {none: 0, main: 4, every: 8}[s.provenance] || 0;
+  var identityScore = coverageScore + provScore;
+  var deployScore = 0;
+  if (s.storage) { deployScore += 5; }
+  if (s.version && s.version !== "11.1") { deployScore += 3; }
+  if (s.licensed === "yes") { deployScore += 7; }
+  if (s.machine === "yes") { deployScore += 5; }
+  var checksScore = s.checks.length * 3;
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    model: modelScore,
+    identity: identityScore,
+    deployment: deployScore,
+    checks: checksScore
+  };
+  var score = parts.useCase + parts.model + parts.identity + parts.deployment + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.stableIds === 0 && vi < 2) {
+    vi = 2;
+    capNote = "No source has a stable ID yet, so nothing can be matched with confidence. The score says ready, but the graph cannot be built until the IDs exist.";
+  } else if (s.licensed !== "yes" && vi === 0) {
+    vi = 1;
+    capNote = "The Knowledge Server licence is not in place yet. The score says ready, but nothing can be federated until the site is licensed.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Pick the one question the graph answers", 0.5); }
+  if (s.entityTypes <= 0) { addGap("Name the entity types, with the real-world thing each one stands for", 1); }
+  else if (s.entityTypes <= 2) { addGap("Add the missing entity types", 0.5); }
+  if (s.relTypes <= 0) { addGap("Name the relationship types, with the direction each one runs in", 1); }
+  else if (s.relTypes <= 3) { addGap("Add the missing relationship types", 0.5); }
+  if (s.props === "none") { addGap("Write the properties for each type, with the type of each one", 1); }
+  else if (s.props === "main") { addGap("Write the properties for every type, not just the main ones", 0.5); }
+  if (s.sources <= 0) { addGap("List the source systems the graph loads from", 0.5); }
+  if (s.sources > 0 && s.stableIds < s.sources) { addGap("Give every source a stable ID", (s.sources - s.stableIds) * 1); }
+  if (s.provenance === "none") { addGap("Record the source of every property, not just the entity", 1.5); }
+  else if (s.provenance === "main") { addGap("Record provenance for every property, not just the main sources", 0.5); }
+  if (!s.storage) { addGap("Choose the graph store: hosted, Neo4j, or ArangoDB", 0.5); }
+  if (s.storage === "arangodb" && s.version === "11.1") { addGap("ArangoDB needs Enterprise 11.2 or later, so move the version first", 0.5); }
+  if (s.licensed !== "yes") { addGap("Licence the Knowledge Server site", 1); }
+  if (s.machine !== "yes") { addGap("Put the graph store on its own machine", 0.5); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var machines = [
+    "Knowledge Server site: 1 machine, federated with the base Enterprise deployment",
+    "Graph store: 1 machine of its own, 32 GB RAM minimum",
+    "Web Adaptor for the Knowledge Server site"
+  ];
+  if (s.storage === "neo4j-user" || s.storage === "arangodb") {
+    machines.push("NoSQL database: its own machine, created and managed by your team");
+  }
+  var uc = USECASES[s.useCase] || USECASES.none;
+  var st = STORAGE[s.storage] || {label: "No graph store chosen yet", note: ""};
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    entities: uc.entities,
+    storageLabel: st.label,
+    storageNote: st.note,
+    machines: machines,
+    version: s.version,
+    licensed: s.licensed,
+    queryUsers: s.queryUsers,
+    entityTypes: s.entityTypes,
+    relTypes: s.relTypes,
+    sources: s.sources,
+    stableIds: s.stableIds
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The graph answers: <b>" + esc(r.question || "No question named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The question <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>Data model <b>" + r.parts.model + " / 25</b></li>";
+  html += "<li>Identity and provenance <b>" + r.parts.identity + " / 20</b></li>";
+  html += "<li>Storage and deployment <b>" + r.parts.deployment + " / 20</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The graph model</h3>";
+  html += "<p><b>" + esc(r.useCaseLabel) + ".</b> " + r.entityTypes + " entity types, " + r.relTypes + " relationship types, " + r.sources + " source systems, " + r.stableIds + " with a stable ID.</p>";
+  if (r.entities) { html += "<p>Example entities: <b>" + esc(r.entities) + "</b></p>"; }
+  html += "<p>Graph store: <b>" + esc(r.storageLabel) + ".</b>" + (r.storageNote ? " " + esc(r.storageNote) : "") + "</p>";
+  html += "<p>Enterprise " + esc(r.version) + ", Knowledge Server " + (r.licensed === "yes" ? "licensed" : "not licensed yet") + ", " + r.queryUsers + " people will query the graph in ArcGIS Pro and Knowledge Studio.</p></div>";
+  html += "<div class=\"panel\"><h3>Deployment shape</h3><ul>";
+  for (var m = 0; m < r.machines.length; m++) {
+    html += "<li>" + esc(r.machines[m]) + "</li>";
+  }
+  html += "</ul></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The question is named, the model is drawn, every source has a stable ID, provenance is recorded, the store is chosen, the site is licensed, and all ten checks are ticked. Load the first source.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
