@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant RAG Pipeline Planner: the model is not the hard part, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant RAG Pipeline Planner by Janaki Gattu. Name the job, count the sources, choose the chunking and the retrieval, and get a score, the pipeline design, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Retrieval-Augmented Generation</p>
+  <h1>AI Assistant RAG Pipeline Planner</h1>
+  <p class="lede"><b>The model is not the hard part. The hard part is getting the right passage into the prompt before the model starts writing.</b> The assistant answers from what it retrieves, so a wrong answer is usually a retrieval miss wearing a generation costume. Name the job, count the sources, choose the chunking and the retrieval, and get the score, the pipeline design, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The chunking, retrieval, and evaluation facts come from published RAG guidance, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a pipeline a team actually builds. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="permits">Permit questions, ready</button>
+    <button class="preset" type="button" data-preset="helpdesk">GIS helpdesk, half built</button>
+    <button class="preset" type="button" data-preset="opendata">Open data questions, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this assistant answer from?
+        <small>One job, not five. The job decides which documents matter, which questions the eval asks, and what a wrong answer costs.</small>
+      </label>
+      <select id="useCase">
+        <option value="permits">Permit status and procedure questions: which permit document answers this, and is it the current version?</option>
+        <option value="helpdesk">GIS helpdesk: which runbook or ticket history answers this, and is the fix still current?</option>
+        <option value="opendata">Open data questions: which dataset description answers this, and is the data still published?</option>
+        <option value="policy">Policy and procedure answers: which policy clause answers this, and is it the version in force?</option>
+        <option value="field">Field crew guidance: which field procedure answers this, and does it work offline?</option>
+        <option value="planning">Planning document search: which plan or report answers this, and is it the adopted version?</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. Sources and chunking</h2>
+  <p class="secnote">Chunking happens once, at indexing time, and every query for the life of the index inherits whatever the chunks got wrong. Count what the pipeline actually reads, not what the assistant could read one day.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="sourceDocs">Source documents
+        <small>How many documents the pipeline indexes. A permit assistant might start with 8 guides; a helpdesk with 40 runbooks.</small>
+      </label>
+      <input type="number" id="sourceDocs" min="0" max="500" value="0">
+    </div>
+    <div class="field">
+      <label for="chunkStrategy">Chunking strategy
+        <small>How the documents are cut. Fixed-size is fast and blind; structure-aware cuts where the document says the topic changes. Test the size on real documents either way.</small>
+      </label>
+      <select id="chunkStrategy">
+        <option value="none">Not chosen yet</option>
+        <option value="fixed-untested">Fixed size, untested on real documents</option>
+        <option value="fixed-tested">Fixed size, tested on real documents</option>
+        <option value="structure">Structure-aware, cut at headings and sections</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="overlap">Chunk overlap
+        <small>How much of each chunk repeats in the next one, so an answer split across a boundary still reads whole. The usual starting point is 10 to 20 percent.</small>
+      </label>
+      <select id="overlap">
+        <option value="none">Not set</option>
+        <option value="no">No overlap</option>
+        <option value="mid">10-20% overlap</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Retrieval</h2>
+  <p class="secnote">Retrieval runs in layers: hybrid search finds the candidates, the semantic ranker re-scores them, and only the top-k reaches the generator. A chunk that is never retrieved cannot be used, no matter how good the model is.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="retrieval">How it retrieves
+        <small>Keyword search matches exact names and codes. Vector search matches meaning. Hybrid runs both in parallel and merges them with reciprocal rank fusion.</small>
+      </label>
+      <select id="retrieval">
+        <option value="">Not chosen yet</option>
+        <option value="keyword">Keyword search only (BM25)</option>
+        <option value="vector">Vector search only</option>
+        <option value="hybrid">Hybrid: keyword plus vector</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="topK">Top-k to the generator
+        <small>How many chunks reach the prompt. Too few and the answer is missing; too many and the generator drowns in noise.</small>
+      </label>
+      <select id="topK">
+        <option value="">Not set</option>
+        <option value="3">Top 3</option>
+        <option value="5-10">Top 5 to 10</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="reranker">Semantic ranker
+        <small>A transformer model that re-scores the top 50 candidates with the query in view, so the best passage lands near the top instead of somewhere in the pile.</small>
+      </label>
+      <select id="reranker">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, turned on</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. Grounding and evaluation</h2>
+  <p class="secnote">Evaluate retrieval and generation separately, because they fail in different places. A retrieval miss needs better chunking or a reranker; an unfaithful answer needs a better prompt, a stronger model, or a citation check.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="citations">Citations
+        <small>Does every answer carry its source, and does anyone check the citation against the source before the answer ships?</small>
+      </label>
+      <select id="citations">
+        <option value="none">Not shown</option>
+        <option value="shown">Shown with the answer</option>
+        <option value="checked">Shown and checked against the source</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="evalSet">Evaluation set
+        <small>The questions the pipeline is scored against. Real user questions beat synthetic ones, and a few hundred well-labelled questions beat thousands of noisy ones.</small>
+      </label>
+      <select id="evalSet">
+        <option value="none">No eval set yet</option>
+        <option value="small">Small set, written but never run</option>
+        <option value="scored">Scored set, run on every release</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="freshness">Freshness
+        <small>What happens when a source changes. A pipeline that never re-indexes answers faithfully from the wrong version.</small>
+      </label>
+      <select id="freshness">
+        <option value="none">No re-index rule</option>
+        <option value="onchange">Re-index when a source changes</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Sources</b>
+      <label><input type="checkbox" id="chk-src-list"> Every source is listed, with its owner and its current version</label>
+      <label><input type="checkbox" id="chk-src-sample"> A sample of every source has been opened and read, not just listed</label>
+      <label><input type="checkbox" id="chk-src-version"> The newest version of every source is identified, and the old versions are out of the index</label>
+      <b>Chunking</b>
+      <label><input type="checkbox" id="chk-chunk-tested"> The chunk size is tested on real documents, not copied from a blog default</label>
+      <label><input type="checkbox" id="chk-chunk-sentences"> Chunk boundaries keep sentences whole, never cut mid-sentence</label>
+      <label><input type="checkbox" id="chk-chunk-title"> The document title travels with every chunk, so a passage from page 41 still says where it came from</label>
+      <b>Retrieval</b>
+      <label><input type="checkbox" id="chk-ret-topk"> The top-k is set, and the cut-off is written down, not left at a default</label>
+      <label><input type="checkbox" id="chk-ret-measured"> Recall is measured at each stage: after first retrieval, after fusion, and after reranking</label>
+      <b>Evaluate</b>
+      <label><input type="checkbox" id="chk-eval-real"> The eval set has real user questions, with hard cases on purpose: exact identifiers, questions with no answer, and questions that need the newest version</label>
+      <label><input type="checkbox" id="chk-eval-every-change"> The eval runs on every change to chunking, embeddings, prompts, or models</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my RAG pipeline</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How a RAG pipeline is built</h2>
+  <ol class="steps">
+    <li><b>Name the one job and the questions it must answer,</b> and write the eval set from real user questions first, before the index exists.</li>
+    <li><b>List every source, with its owner and its current version,</b> and open a sample of each. A source listed but never opened hides the format that breaks the chunker.</li>
+    <li><b>Test the chunk size on real documents:</b> start at 512 tokens with 25% overlap, keep sentences whole, and carry the document title with every chunk.</li>
+    <li><b>Embed the chunks and build the index,</b> then retrieve with hybrid search: keyword and vector in parallel, merged with reciprocal rank fusion.</li>
+    <li><b>Re-rank the top 50 results with the semantic ranker,</b> and set the top-k the generator actually sees. Measure recall at each stage, so you know which stage is losing the passage.</li>
+    <li><b>Check every citation against its source,</b> run the eval on every change to chunking, embeddings, or prompts, and re-index when a source changes.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Steve Kaschimer, <a href="https://steve-kaschimer.github.io/posts/2026-09-18-rag-in-production-chunking-indexing-observability-azure-ai-search/">RAG in Production: Chunking, Indexing, and Observability with Azure AI Search</a> (fixed-size, sentence-boundary, and semantic chunking; 200 to 500 tokens is the practical range; 10 to 20 percent overlap). Suhas Mallesh, <a href="https://dev.to/suhas_mallesh/azure-ai-search-advanced-rag-with-terraform-hybrid-search-semantic-ranking-and-agentic-retrieval-180k">Azure AI Search Advanced RAG</a> (hybrid search merging BM25 keyword and vector results with reciprocal rank fusion; the semantic ranker re-scores the top 50; 512 tokens with 25 percent overlap as the starting point). Suryanand Bootcamp, <a href="https://bootcamp.suryanand.com/ai-engineering/rag/12-evaluating-rag">Evaluating RAG: Retrieval</a> (recall at k as the most important retrieval metric; faithfulness as supported claims over total claims; the eval set from real user questions, expert-written questions, and synthetic questions; hard cases on purpose). The document-grounded AI assistant demo shows retrieval working, the knowledge base gap finder finds what the corpus is missing, the freshness checker keeps it current, and the groundedness checker scores whether answers stay inside the retrieved context.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your RAG pipeline.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the source count, and the score, or <a href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20RAG%20Pipeline">book a session</a> to plan it together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. This planner is an independent planning tool, not a vendor publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  permits: {label: "Permit status and procedure questions", question: "Which permit document answers this, and is it the current version?", sources: "Permit guides, fee schedules, procedure manuals"},
+  helpdesk: {label: "GIS helpdesk", question: "Which runbook or ticket history answers this, and is the fix still current?", sources: "Runbooks, ticket history, platform docs"},
+  opendata: {label: "Open data questions", question: "Which dataset description answers this, and is the data still published?", sources: "Dataset catalogues, metadata, data dictionaries"},
+  policy: {label: "Policy and procedure answers", question: "Which policy clause answers this, and is it the version in force?", sources: "Policy documents, procedure manuals, memos"},
+  field: {label: "Field crew guidance", question: "Which field procedure answers this, and does it work offline?", sources: "Field procedures, safety sheets, equipment manuals"},
+  planning: {label: "Planning document search", question: "Which plan or report answers this, and is it the adopted version?", sources: "Plans, reports, council minutes"},
+  none: {label: "No use case named yet", question: "", sources: ""}
+};
+
+var RETRIEVALS = {
+  keyword: {label: "Keyword search only (BM25)", note: "Matches exact names, codes, and numbers. Misses meaning: a question phrased differently finds nothing."},
+  vector: {label: "Vector search only", note: "Matches meaning, not words. Misses exact identifiers: a permit number or a code still needs the keyword."},
+  hybrid: {label: "Hybrid: keyword plus vector", note: "Both run in parallel and merge with reciprocal rank fusion, so exact terms and meaning both count."}
+};
+
+var CHUNKINGS = {
+  "fixed-untested": "Fixed-size chunks, untested on real documents",
+  "fixed-tested": "Fixed-size chunks, tested on real documents",
+  structure: "Structure-aware chunks, cut where the document says the topic changes"
+};
+
+var CHECKS = [
+  {id: "chk-src-list", group: "Sources", fix: "List every source, with its owner and its current version"},
+  {id: "chk-src-sample", group: "Sources", fix: "Open and read a sample of every source, not just list it"},
+  {id: "chk-src-version", group: "Sources", fix: "Identify the newest version of every source, and get the old versions out of the index"},
+  {id: "chk-chunk-tested", group: "Chunking", fix: "Test the chunk size on real documents, not a blog default"},
+  {id: "chk-chunk-sentences", group: "Chunking", fix: "Keep sentences whole at chunk boundaries, never cut mid-sentence"},
+  {id: "chk-chunk-title", group: "Chunking", fix: "Carry the document title with every chunk"},
+  {id: "chk-ret-topk", group: "Retrieval", fix: "Set the top-k, and write the cut-off down, not left at a default"},
+  {id: "chk-ret-measured", group: "Retrieval", fix: "Measure recall at each stage: after first retrieval, after fusion, and after reranking"},
+  {id: "chk-eval-real", group: "Evaluate", fix: "Build the eval set from real user questions, with hard cases on purpose"},
+  {id: "chk-eval-every-change", group: "Evaluate", fix: "Run the eval on every change to chunking, embeddings, prompts, or models"}
+];
+
+var CHECKLIST = [
+  "Name the one job this pipeline answers.",
+  "List every source, with its owner and its current version.",
+  "Test the chunk size on real documents, not a blog default.",
+  "Keep sentences whole at chunk boundaries, and carry the document title with every chunk.",
+  "Set the overlap so an answer split across two chunks still reads whole.",
+  "Choose hybrid search, and set the top-k the generator actually sees.",
+  "Turn the reranker on, and measure recall before and after it.",
+  "Show the citation with every answer, and check it against the source.",
+  "Build the eval set from real user questions, with hard cases on purpose.",
+  "Run the eval on every change, and re-index when a source changes."
+];
+
+var PHASES = [
+  {name: "Name it", share: 0.35, text: "Pick the job, list the sources, and write the questions the eval will ask."},
+  {name: "Chunk it", share: 0.25, text: "Test the chunk size on real documents, set the overlap, and build the index."},
+  {name: "Retrieve it", share: 0.25, text: "Wire hybrid search and the reranker, set the top-k, and measure recall at each stage."},
+  {name: "Prove it", share: 0.15, text: "Run the eval set, check the citations, and hand the re-index schedule to its owner."}
+];
+
+var VERDICTS = ["Ready to build the pipeline", "Close the gaps first", "Chunk it on paper first", "Start with the question, not the chunks"];
+
+var ALLCHECKS = ["chk-src-list", "chk-src-sample", "chk-src-version", "chk-chunk-tested", "chk-chunk-sentences", "chk-chunk-title", "chk-ret-topk", "chk-ret-measured", "chk-eval-real", "chk-eval-every-change"];
+
+var PRESETS = {
+  permits: {useCase: "permits", sourceDocs: 8, chunkStrategy: "structure", overlap: "mid", retrieval: "hybrid", topK: "5-10", reranker: "yes", citations: "checked", evalSet: "scored", freshness: "onchange", checks: ALLCHECKS.slice()},
+  helpdesk: {useCase: "helpdesk", sourceDocs: 3, chunkStrategy: "fixed-tested", overlap: "none", retrieval: "vector", topK: "3", reranker: "no", citations: "shown", evalSet: "small", freshness: "none", checks: ["chk-src-list", "chk-src-sample", "chk-chunk-tested", "chk-ret-topk", "chk-eval-real"]},
+  opendata: {useCase: "opendata", sourceDocs: 0, chunkStrategy: "none", overlap: "none", retrieval: "", topK: "", reranker: "no", citations: "none", evalSet: "none", freshness: "none", checks: []}
+};
+
+var ZERO = {useCase: "none", sourceDocs: 0, chunkStrategy: "none", overlap: "none", retrieval: "", topK: "", reranker: "no", citations: "none", evalSet: "none", freshness: "none", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    sourceDocs: num(el("sourceDocs").value, 0),
+    chunkStrategy: el("chunkStrategy").value,
+    overlap: el("overlap").value,
+    retrieval: el("retrieval").value,
+    topK: el("topK").value,
+    reranker: el("reranker").value,
+    citations: el("citations").value,
+    evalSet: el("evalSet").value,
+    freshness: el("freshness").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("sourceDocs").value = s.sourceDocs;
+  el("chunkStrategy").value = s.chunkStrategy;
+  el("overlap").value = s.overlap;
+  el("retrieval").value = s.retrieval;
+  el("topK").value = s.topK;
+  el("reranker").value = s.reranker;
+  el("citations").value = s.citations;
+  el("evalSet").value = s.evalSet;
+  el("freshness").value = s.freshness;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var srcScore = s.sourceDocs <= 0 ? 0 : s.sourceDocs === 1 ? 5 : s.sourceDocs <= 5 ? 8 : 10;
+  var chunkScore = {none: 0, "fixed-untested": 4, "fixed-tested": 7, structure: 10}[s.chunkStrategy] || 0;
+  var overlapScore = {none: 0, no: 2, mid: 5}[s.overlap] || 0;
+  var sourcesScore = srcScore + chunkScore + overlapScore;
+  var retScore = {keyword: 4, vector: 7, hybrid: 10}[s.retrieval] || 0;
+  var topkScore = {"3": 3, "5-10": 5}[s.topK] || 0;
+  var rerankScore = s.reranker === "yes" ? 5 : 0;
+  var retrievalScore = retScore + topkScore + rerankScore;
+  var citScore = {none: 0, shown: 4, checked: 8}[s.citations] || 0;
+  var evalScore = {none: 0, small: 3, scored: 7}[s.evalSet] || 0;
+  var freshScore = s.freshness === "onchange" ? 5 : 0;
+  var groundingScore = citScore + evalScore + freshScore;
+  var checksScore = s.checks.length * 3;
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    sources: sourcesScore,
+    retrieval: retrievalScore,
+    grounding: groundingScore,
+    checks: checksScore
+  };
+  var score = parts.useCase + parts.sources + parts.retrieval + parts.grounding + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.chunkStrategy === "none" && vi < 2) {
+    vi = 2;
+    capNote = "No chunking strategy is chosen yet, so the index has no shape. The score says ready, but the pipeline cannot be built until the chunks are decided.";
+  } else if (s.evalSet === "none" && vi === 0) {
+    vi = 1;
+    capNote = "No eval set exists yet. The score says ready, but without questions to score against, no one can tell whether the next change made retrieval better or worse.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Pick the one job this pipeline answers", 0.5); }
+  if (s.sourceDocs <= 0) { addGap("List the sources the assistant answers from", 1); }
+  if (s.chunkStrategy === "none") { addGap("Choose a chunking strategy before the index is built", 1); }
+  else if (s.chunkStrategy === "fixed-untested") { addGap("Test the chunk size on real documents before the index is built", 0.5); }
+  if (s.overlap === "none") { addGap("Set the chunk overlap so an answer split across two chunks still reads whole", 0.5); }
+  if (!s.retrieval) { addGap("Choose how the pipeline retrieves: keyword, vector, or hybrid", 1); }
+  else if (s.retrieval === "keyword") { addGap("Add vector search so the assistant finds meaning, not just matching words", 0.5); }
+  else if (s.retrieval === "vector") { addGap("Add keyword search so exact names, codes, and numbers still match", 0.5); }
+  if (!s.topK) { addGap("Set the top-k the generator actually sees", 0.5); }
+  if (s.reranker !== "yes") { addGap("Turn the reranker on, and measure recall before and after it", 0.5); }
+  if (s.citations === "none") { addGap("Show the citation with every answer", 1); }
+  else if (s.citations === "shown") { addGap("Check the citations against the source before the answer ships", 0.5); }
+  if (s.evalSet === "none") { addGap("Build the eval set from real user questions", 1); }
+  else if (s.evalSet === "small") { addGap("Run the eval set, and score it, before the next release", 0.5); }
+  if (s.freshness === "none") { addGap("Set the re-index rule so a changed source reaches the assistant", 0.5); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var uc = USECASES[s.useCase] || USECASES.none;
+  var rt = RETRIEVALS[s.retrieval] || {label: "No retrieval method chosen yet", note: ""};
+  var chunkLine = CHUNKINGS[s.chunkStrategy] || "No chunking strategy chosen yet";
+  var overlapLabel = {none: "Not set", no: "No overlap", mid: "10-20% overlap"}[s.overlap] || "";
+  var topkLabel = {"3": "Top 3", "5-10": "Top 5 to 10"}[s.topK] || "Not set";
+  var citationsLabel = {none: "Not shown", shown: "Shown with the answer", checked: "Shown and checked against the source"}[s.citations] || "";
+  var evalLabel = {none: "No eval set yet", small: "Small set, written but never run", scored: "Scored set, run on every release"}[s.evalSet] || "";
+  var freshnessLabel = {none: "No re-index rule", onchange: "Re-index when a source changes"}[s.freshness] || "";
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    sources: uc.sources,
+    chunkLine: chunkLine,
+    overlapLabel: overlapLabel,
+    retrievalLine: rt.label,
+    retrievalNote: rt.note,
+    topkLabel: topkLabel,
+    reranker: s.reranker,
+    citationsLabel: citationsLabel,
+    evalLabel: evalLabel,
+    freshnessLabel: freshnessLabel,
+    sourceDocs: s.sourceDocs
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The job: <b>" + esc(r.question || "No job named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>Sources and chunking <b>" + r.parts.sources + " / 25</b></li>";
+  html += "<li>Retrieval <b>" + r.parts.retrieval + " / 20</b></li>";
+  html += "<li>Grounding and evaluation <b>" + r.parts.grounding + " / 20</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The pipeline design</h3>";
+  html += "<p><b>" + esc(r.useCaseLabel) + ".</b> " + r.sourceDocs + " source documents" + (r.sources ? " (" + esc(r.sources) + ")" : "") + ".</p>";
+  html += "<p>Chunking: <b>" + esc(r.chunkLine) + ".</b> Overlap: <b>" + esc(r.overlapLabel) + ".</b></p>";
+  html += "<p>Retrieval: <b>" + esc(r.retrievalLine) + ".</b>" + (r.retrievalNote ? " " + esc(r.retrievalNote) : "") + "</p>";
+  html += "<p>Top-k: <b>" + esc(r.topkLabel) + ".</b> Reranker " + (r.reranker === "yes" ? "turned on" : "not turned on yet") + ".</p>";
+  html += "<p>Citations: <b>" + esc(r.citationsLabel) + ".</b> Eval set: <b>" + esc(r.evalLabel) + ".</b> Freshness: <b>" + esc(r.freshnessLabel) + ".</b></p></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The job is named, the sources are counted, the chunking is structure-aware, the overlap is set, retrieval is hybrid with the reranker on, citations are checked, the eval set runs on every release, and all ten checks are ticked. Build the pipeline.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
