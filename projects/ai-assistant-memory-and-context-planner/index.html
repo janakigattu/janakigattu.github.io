@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Memory and Context Planner: a memory that never fades is a liability, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Memory and Context Planner by Janaki Gattu. Name the job, count the memories, set the owners and expiries, and get a score, the memory design, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Memory Design</p>
+  <h1>AI Assistant Memory and Context Planner</h1>
+  <p class="lede"><b>A memory that never fades is not an asset. It is a liability that grows quieter and more confident with age.</b> A supervisor granted a one-time exception to publish a map to the public group. Six months later, the agent still remembered it as the rule. Name the job, count the memories, set who can write and when each memory expires, and get the score, the memory design, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The memory kinds, the Memory Check, and the exception story come from Janaki's article on agent memory, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one an assistant a team actually builds. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="permits">Permit status lookup, ready</button>
+    <button class="preset" type="button" data-preset="helpdesk">GIS helpdesk, half built</button>
+    <button class="preset" type="button" data-preset="opendata">Open data questions, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this assistant remember for?
+        <small>One job, not five. The job decides which memories matter, which exceptions are dangerous, and what a wrong memory costs.</small>
+      </label>
+      <select id="useCase">
+        <option value="permits">Permit status and procedure questions: which permit decision does this assistant remember, and is the memory still true?</option>
+        <option value="helpdesk">GIS helpdesk: which fix does this assistant remember, and does it still work on the current version?</option>
+        <option value="field">Field crew guidance: which field procedure does this assistant remember, and is it the version in force?</option>
+        <option value="planning">Planning document search: which plan does this assistant remember, and is it the adopted version?</option>
+        <option value="opendata">Open data questions: which dataset does this assistant remember, and is it still published?</option>
+        <option value="migration">Migration run assistant: which layer does this assistant remember finishing, and did it really finish?</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The three kinds of memory</h2>
+  <p class="secnote">Working memory lives and dies with the run. Episodic memory is what happened in a specific job. Semantic memory is what is generally true. Each kind needs different handling, and each needs an owner, a source, and an expiry.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="memoryCount">Memories the agent holds
+        <small>How many memories, across all three kinds. A small, deliberate set is good memory. Everything the agent ever read is a landfill, not a memory.</small>
+      </label>
+      <input type="number" id="memoryCount" min="0" max="1000" value="0">
+    </div>
+    <div class="field">
+      <label for="workingMemory">Working memory
+        <small>What the agent holds during a single run: the notes it takes, the plan it follows, the decisions it already made. It should live and die with the run.</small>
+      </label>
+      <select id="workingMemory">
+        <option value="not-designed">Not designed yet</option>
+        <option value="kept">Kept per run, cleared when the run ends</option>
+        <option value="kept-never">Kept, but never cleared</option>
+        <option value="none">No working memory, the agent re-reads everything</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="episodicMemory">Episodic memory
+        <small>What happened in a specific job: the layer it touched, the approval it got, the workaround that saved the run. An exception remembered without its scope becomes a standing rule.</small>
+      </label>
+      <select id="episodicMemory">
+        <option value="not-kept">Not kept</option>
+        <option value="scoped">Exceptions scoped with owner, expiry, and the job they came from</option>
+        <option value="story">Kept with the story, but no expiry</option>
+        <option value="standing">Kept as a standing rule</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="semanticMemory">Semantic memory
+        <small>What is generally true: layer names, field mappings, naming conventions, the team's standards. It goes stale most dangerously, because the world changes and the memory does not.</small>
+      </label>
+      <select id="semanticMemory">
+        <option value="not-kept">Not kept</option>
+        <option value="checked">Checked against the live source before high-stakes actions</option>
+        <option value="reviewed">Reviewed on a schedule</option>
+        <option value="trusted">Trusted as written</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Write control and scope</h2>
+  <p class="secnote">Memory is a write path, and every write path needs access control. If you would not let a stranger edit your production database, do not let an untrusted document write to your agent's memory.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="writeControl">Who can write to the memory
+        <small>A note in a layer description, a comment in a ticket, an instruction buried in a document the agent reads: the agent remembers what it read as if it were told.</small>
+      </label>
+      <select id="writeControl">
+        <option value="reads">Anything the agent reads can write</option>
+        <option value="named">Named people only, documents never write</option>
+        <option value="anyone">Any team member can write</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="scope">Scope
+        <small>Whose memory it is. A preference from one user must not steer another user's work, and an exception from one emergency must not govern the next quarter.</small>
+      </label>
+      <select id="scope">
+        <option value="shared">One shared pool</option>
+        <option value="separated">Separated by person, project, and organisation</option>
+        <option value="project">Separated by project only</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="retention">Owner, source, and expiry
+        <small>Every memory needs all three. The owner is the person who can correct it. The source is where it came from. The expiry is when it stops being trusted.</small>
+      </label>
+      <select id="retention">
+        <option value="none">No owner, no expiry</option>
+        <option value="every">Every memory has an owner, a source, and an expiry</option>
+        <option value="some">Some memories have owners and expiries</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="correction">Correcting a memory
+        <small>If you fix the field name in one store and the agent keeps using the old one from another, the correction is theatre.</small>
+      </label>
+      <select id="correction">
+        <option value="cannot">Cannot be corrected or deleted</option>
+        <option value="every-store">Corrected or deleted, and the correction reaches every store</option>
+        <option value="one-store">Corrected in one store only</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. Verify and audit</h2>
+  <p class="secnote">An agent that cannot show what it remembers is an agent whose beliefs cannot be checked, and beliefs that cannot be checked will eventually be wrong in a way that matters.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="verification">Before high-stakes actions
+        <small>Before a publish, a delete, or an overwrite that relies on memory, what does the agent do? Verification is cheap. A public leak of unreleased data is not.</small>
+      </label>
+      <select id="verification">
+        <option value="trusted">Trusted as written</option>
+        <option value="checked">Checked against the live source before every high-stakes action</option>
+        <option value="asked">The user is asked first</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="audit">Listing what the agent remembers
+        <small>Can you list everything the agent remembers, with its source and its date? If the list lives only in a store nobody reads, the memory is not governed.</small>
+      </label>
+      <select id="audit">
+        <option value="cannot-list">Cannot be listed</option>
+        <option value="listed-reviewed">Listed with source and date, reviewed on a schedule</option>
+        <option value="listed">Can be listed but never reviewed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="staleTest">Stale-memory test
+        <small>Deliberately plant an outdated fact, a retired layer name, a changed standard, and watch what the agent does. Where it acts on the stale fact without checking, fix the memory design, not the agent.</small>
+      </label>
+      <select id="staleTest">
+        <option value="never">Never tested</option>
+        <option value="planted">Stale facts planted and watched</option>
+        <option value="planned">Planned, not run yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Design</b>
+      <label><input type="checkbox" id="chk-design-list"> The agent's memories are listed, with the source and date of each</label>
+      <label><input type="checkbox" id="chk-design-sorted"> Every memory is sorted into working, episodic, and semantic, with different handling for each</label>
+      <label><input type="checkbox" id="chk-design-small"> The memory set is small and deliberate, not everything the agent ever read</label>
+      <b>Write</b>
+      <label><input type="checkbox" id="chk-write-named"> Only named people can write to the memory, and documents the agent reads cannot</label>
+      <label><input type="checkbox" id="chk-write-scoped"> Memory is separated by person, project, and organisation</label>
+      <label><input type="checkbox" id="chk-write-expiry"> Every exception carries its scope and its expiry, so a one-time exception cannot become a standing rule</label>
+      <b>Verify</b>
+      <label><input type="checkbox" id="chk-verify-highstakes"> A verification step runs before every high-stakes action that relies on memory: publish, delete, overwrite</label>
+      <label><input type="checkbox" id="chk-verify-current"> High-stakes actions check the current source, not just the remembered fact</label>
+      <b>Audit</b>
+      <label><input type="checkbox" id="chk-audit-owner"> Every memory has an owner who can correct it, and the correction reaches every store</label>
+      <label><input type="checkbox" id="chk-audit-stale"> A stale-memory test has been run: an outdated fact planted on purpose, and the agent's response watched</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my assistant's memory</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How memory is designed</h2>
+  <ol class="steps">
+    <li><b>List what the agent remembers today, with the source and date of each memory.</b> If you cannot produce this list, you do not know what your agent believes, and neither does anyone who will have to defend it.</li>
+    <li><b>Sort it into working, episodic, and semantic memory.</b> Each kind needs different handling, different storage, and different expiry. One store with one policy is how exceptions become rules.</li>
+    <li><b>Give every memory an owner, a source, and an expiry.</b> The owner is the person who can correct it. The source is where it came from. The expiry is when it stops being trusted. A memory without all three is not a memory. It is a guess with a filing system.</li>
+    <li><b>Separate memory by scope: person, project, organisation.</b> A preference from one user must not steer another user's work. An exception from one emergency must not govern the next quarter.</li>
+    <li><b>Put a verification step before every high-stakes action that relies on memory.</b> Before a publish, a delete, or an overwrite, the agent checks the current source, not just the remembered fact.</li>
+    <li><b>Test with stale memories.</b> Plant an outdated field name, a retired layer, a changed standard, and watch what the agent does. Each time it acts on the stale fact without checking, you have found a memory to fix, not an agent to blame.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Janaki Gattu, <a href="https://www.linkedin.com/pulse/memory-why-agent-never-forgets-liability-janaki-gattu-cbyuc/">Memory: Why an Agent That Never Forgets Is a Liability</a> (Agentic AI in Practice, Article 5): the three kinds of memory, the four mistakes teams make, and the Memory Check, six gates with a verifiable answer for each. The RAG pipeline planner designs the retrieval the memory feeds, the knowledge base freshness checker keeps the sources current, the human-in-the-loop checker puts a person before high-stakes actions, and the groundedness checker scores whether answers stay inside the retrieved context.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your assistant's memory.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the memory count, and the score, or <a href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Memory%20and%20Context">book a session</a> to design it together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. This planner is an independent planning tool, not a vendor publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  permits: {label: "Permit status and procedure questions", question: "Which permit decision does this assistant remember, and is the memory still true?", memories: "Permit decisions, applicant preferences, procedure versions"},
+  helpdesk: {label: "GIS helpdesk", question: "Which fix does this assistant remember, and does it still work on the current version?", memories: "Fixes that worked, tickets it has seen, runbook versions"},
+  field: {label: "Field crew guidance", question: "Which field procedure does this assistant remember, and is it the version in force?", memories: "Field procedures, crew preferences, equipment notes"},
+  planning: {label: "Planning document search", question: "Which plan does this assistant remember, and is it the adopted version?", memories: "Plan versions, council decisions, report dates"},
+  opendata: {label: "Open data questions", question: "Which dataset does this assistant remember, and is it still published?", memories: "Dataset descriptions, publication dates, schema versions"},
+  migration: {label: "Migration run assistant", question: "Which layer does this assistant remember finishing, and did it really finish?", memories: "Layers done, layers failed, approvals already given"},
+  none: {label: "No use case named yet", question: "", memories: ""}
+};
+
+var WORKINGS = {
+  kept: {label: "Kept per run, cleared when the run ends", note: "The scratchpad is trusted because it is fresh."},
+  "kept-never": {label: "Kept, but never cleared", note: "Last run's notes steer this run, and nobody checks them first."},
+  none: {label: "No working memory, the agent re-reads everything", note: "Every step re-reads the world, so the agent repeats work it already finished."},
+  "not-designed": {label: "Not designed yet", note: "Nobody has said what the agent holds during a run."}
+};
+
+var EPISODICS = {
+  scoped: {label: "Exceptions scoped with owner, expiry, and the job they came from", note: "The exception ends when the emergency ends."},
+  story: {label: "Kept with the story, but no expiry", note: "The story stays true long after the situation ended."},
+  standing: {label: "Kept as a standing rule", note: "A one-time exception is now a policy nobody approved."},
+  "not-kept": {label: "Not kept", note: "The agent cannot learn from a job it has already done."}
+};
+
+var SEMANTICS = {
+  checked: {label: "Checked against the live source before high-stakes actions", note: "The remembered schema is checked against the current schema before it is used."},
+  reviewed: {label: "Reviewed on a schedule", note: "Stale facts are caught at review time, not at use time."},
+  trusted: {label: "Trusted as written", note: "The memory was correct when it was written, and wrong every day since."},
+  "not-kept": {label: "Not kept", note: "The agent asks the same question every time."}
+};
+
+var CHECKS = [
+  {id: "chk-design-list", group: "Design", fix: "List the agent's memories, with the source and date of each"},
+  {id: "chk-design-sorted", group: "Design", fix: "Sort every memory into working, episodic, and semantic, with different handling for each"},
+  {id: "chk-design-small", group: "Design", fix: "Cut the memory set down to what the agent needs, and give the rest an expiry"},
+  {id: "chk-write-named", group: "Write", fix: "Lock the write path to named people, and stop documents the agent reads from writing"},
+  {id: "chk-write-scoped", group: "Write", fix: "Separate memory by person, project, and organisation"},
+  {id: "chk-write-expiry", group: "Write", fix: "Give every exception its scope and its expiry, so a one-time exception cannot become a standing rule"},
+  {id: "chk-verify-highstakes", group: "Verify", fix: "Put a verification step before every high-stakes action that relies on memory"},
+  {id: "chk-verify-current", group: "Verify", fix: "Check the current source before high-stakes actions, not just the remembered fact"},
+  {id: "chk-audit-owner", group: "Audit", fix: "Give every memory an owner who can correct it, and make the correction reach every store"},
+  {id: "chk-audit-stale", group: "Audit", fix: "Run the stale-memory test: plant an outdated fact and watch what the agent does"}
+];
+
+var CHECKLIST = [
+  "Name the one job this assistant remembers for.",
+  "List what the agent remembers today, with the source and date of each memory.",
+  "Sort the memories into working, episodic, and semantic, with different handling for each.",
+  "Give every memory an owner, a source, and an expiry.",
+  "Separate memory by person, project, and organisation.",
+  "Lock the write path to named people; documents the agent reads never write.",
+  "Scope every exception: who granted it, why, for which job, and when it stops applying.",
+  "Put a verification step before every publish, delete, and overwrite that relies on memory.",
+  "Plant a stale fact on purpose and watch what the agent does with it.",
+  "Audit the memory on a schedule, the way the logs are audited."
+];
+
+var PHASES = [
+  {name: "Audit it", share: 0.35, text: "List what the agent remembers today, with the source and date of each, and sort it into working, episodic, and semantic."},
+  {name: "Design it", share: 0.25, text: "Give every memory an owner, a source, and an expiry, and separate it by person, project, and organisation."},
+  {name: "Control it", share: 0.25, text: "Lock the write path to named people, and put a verification step before every high-stakes action."},
+  {name: "Prove it", share: 0.15, text: "Plant stale facts and watch, then audit the memory on a schedule."}
+];
+
+var VERDICTS = ["Ready to give the agent a memory", "Close the gaps first", "Design it on paper first", "Start with the audit, not the store"];
+
+var ALLCHECKS = ["chk-design-list", "chk-design-sorted", "chk-design-small", "chk-write-named", "chk-write-scoped", "chk-write-expiry", "chk-verify-highstakes", "chk-verify-current", "chk-audit-owner", "chk-audit-stale"];
+
+var PRESETS = {
+  permits: {useCase: "permits", memoryCount: 8, workingMemory: "kept", episodicMemory: "scoped", semanticMemory: "checked", writeControl: "named", scope: "separated", retention: "every", correction: "every-store", verification: "checked", audit: "listed-reviewed", staleTest: "planted", checks: ALLCHECKS.slice()},
+  helpdesk: {useCase: "helpdesk", memoryCount: 25, workingMemory: "kept-never", episodicMemory: "story", semanticMemory: "reviewed", writeControl: "anyone", scope: "project", retention: "some", correction: "one-store", verification: "asked", audit: "listed", staleTest: "planned", checks: ["chk-design-list", "chk-design-sorted", "chk-write-scoped", "chk-verify-highstakes", "chk-audit-owner"]},
+  opendata: {useCase: "opendata", memoryCount: 0, workingMemory: "not-designed", episodicMemory: "not-kept", semanticMemory: "not-kept", writeControl: "reads", scope: "shared", retention: "none", correction: "cannot", verification: "trusted", audit: "cannot-list", staleTest: "never", checks: []}
+};
+
+var ZERO = {useCase: "none", memoryCount: 0, workingMemory: "not-designed", episodicMemory: "not-kept", semanticMemory: "not-kept", writeControl: "reads", scope: "shared", retention: "none", correction: "cannot", verification: "trusted", audit: "cannot-list", staleTest: "never", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    memoryCount: num(el("memoryCount").value, 0),
+    workingMemory: el("workingMemory").value,
+    episodicMemory: el("episodicMemory").value,
+    semanticMemory: el("semanticMemory").value,
+    writeControl: el("writeControl").value,
+    scope: el("scope").value,
+    retention: el("retention").value,
+    correction: el("correction").value,
+    verification: el("verification").value,
+    audit: el("audit").value,
+    staleTest: el("staleTest").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("memoryCount").value = s.memoryCount;
+  el("workingMemory").value = s.workingMemory;
+  el("episodicMemory").value = s.episodicMemory;
+  el("semanticMemory").value = s.semanticMemory;
+  el("writeControl").value = s.writeControl;
+  el("scope").value = s.scope;
+  el("retention").value = s.retention;
+  el("correction").value = s.correction;
+  el("verification").value = s.verification;
+  el("audit").value = s.audit;
+  el("staleTest").value = s.staleTest;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function countScore(n) {
+  if (n <= 0) { return 0; }
+  if (n <= 10) { return 10; }
+  if (n <= 50) { return 7; }
+  return 3;
+}
+
+function compute(s) {
+  var workingScore = {kept: 5, "kept-never": 3, none: 1, "not-designed": 0}[s.workingMemory] || 0;
+  var episodicScore = {scoped: 5, story: 3, standing: 1, "not-kept": 0}[s.episodicMemory] || 0;
+  var semanticScore = {checked: 5, reviewed: 3, trusted: 1, "not-kept": 0}[s.semanticMemory] || 0;
+  var kindsScore = workingScore + episodicScore + semanticScore + countScore(s.memoryCount);
+  var writeScore = {named: 5, anyone: 3, reads: 0}[s.writeControl] || 0;
+  var scopeScore = {separated: 5, project: 3, shared: 0}[s.scope] || 0;
+  var retentionScore = {every: 5, some: 3, none: 0}[s.retention] || 0;
+  var correctionScore = {"every-store": 5, "one-store": 3, cannot: 0}[s.correction] || 0;
+  var writeTotal = writeScore + scopeScore + retentionScore + correctionScore;
+  var verificationScore = {checked: 8, asked: 4, trusted: 0}[s.verification] || 0;
+  var auditScore = {"listed-reviewed": 7, listed: 3, "cannot-list": 0}[s.audit] || 0;
+  var staleScore = {planted: 5, planned: 2, never: 0}[s.staleTest] || 0;
+  var verifyTotal = verificationScore + auditScore + staleScore;
+  var checksScore = s.checks.length * 3;
+  var parts = {
+    useCase: s.useCase !== "none" ? 5 : 0,
+    kinds: kindsScore,
+    write: writeTotal,
+    verify: verifyTotal,
+    checks: checksScore
+  };
+  var score = parts.useCase + parts.kinds + parts.write + parts.verify + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.retention === "none" && vi < 2) {
+    vi = 2;
+    capNote = "No memory has an owner or an expiry. A memory with no owner is a rumour, and a memory with no expiry is a trap, so the verdict stops at Design it on paper first.";
+  } else if (s.verification === "trusted" && vi === 0) {
+    vi = 1;
+    capNote = "The agent trusts what it remembers without checking. Before a publish, a delete, or an overwrite, the agent must check the current source, not just the remembered fact.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Pick the one job this assistant remembers for", 0.5); }
+  if (s.memoryCount <= 0) { addGap("List what the agent remembers today, with the source and date of each", 1); }
+  else if (s.memoryCount <= 10) { /* a small, deliberate set: no gap */ }
+  else if (s.memoryCount <= 50) { addGap("Cut the memory set down to what the agent needs, and give the rest an expiry", 0.5); }
+  else { addGap("Audit the memory store: most of it is landfill, not memory", 1); }
+  if (s.workingMemory === "kept-never") { addGap("Clear working memory when the run ends, so the next run starts clean", 0.5); }
+  else if (s.workingMemory === "none") { addGap("Give the agent working memory for the run: what is done, what failed, what was already approved", 1); }
+  else if (s.workingMemory === "not-designed") { addGap("Design the working memory before the next run", 1); }
+  if (s.episodicMemory === "story") { addGap("Give every episodic memory its scope and its expiry", 0.5); }
+  else if (s.episodicMemory === "standing") { addGap("Scope the exceptions: who granted it, why, for which job, and when it stops applying", 1); }
+  else if (s.episodicMemory === "not-kept") { addGap("Keep episodic memory for the jobs that repeat, scoped to the job they came from", 0.5); }
+  if (s.semanticMemory === "reviewed") { addGap("Check semantic memory against the live source before high-stakes actions", 0.5); }
+  else if (s.semanticMemory === "trusted") { addGap("Stop trusting semantic memory as written: check the current schema, the current standard, the current policy", 1); }
+  else if (s.semanticMemory === "not-kept") { addGap("Keep semantic memory for what is generally true: names, mappings, standards", 0.5); }
+  if (s.writeControl === "anyone") { addGap("Lock the write path to named people", 0.5); }
+  else if (s.writeControl === "reads") { addGap("Stop untrusted documents writing to the memory: a note in a layer description is not an approval", 1); }
+  if (s.scope === "project") { addGap("Separate memory by person and organisation too, not just by project", 0.5); }
+  else if (s.scope === "shared") { addGap("Separate the memory by person, project, and organisation, so one user's preference never steers another's work", 1); }
+  if (s.retention === "some") { addGap("Give every memory an owner, a source, and an expiry", 0.5); }
+  else if (s.retention === "none") { addGap("Give every memory an owner, a source, and an expiry, starting with the ones the agent acts on", 1); }
+  if (s.correction === "one-store") { addGap("Make corrections reach every store the memory is used from", 0.5); }
+  else if (s.correction === "cannot") { addGap("Make every memory correctable and deletable", 1); }
+  if (s.verification === "asked") { addGap("Check the live source before high-stakes actions, instead of asking the user to re-check the agent", 0.5); }
+  else if (s.verification === "trusted") { addGap("Put a verification step before every publish, delete, and overwrite that relies on memory", 1); }
+  if (s.audit === "listed") { addGap("Review the memory list on a schedule, the way the logs are reviewed", 0.5); }
+  else if (s.audit === "cannot-list") { addGap("Make the agent list everything it remembers, with source and date", 1); }
+  if (s.staleTest === "planned") { addGap("Run the stale-memory test: plant an outdated fact and watch what the agent does", 0.5); }
+  else if (s.staleTest === "never") { addGap("Test the agent with a stale memory before it ships, not after an incident", 1); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var uc = USECASES[s.useCase] || USECASES.none;
+  var wk = WORKINGS[s.workingMemory] || {label: "Not designed yet", note: ""};
+  var ep = EPISODICS[s.episodicMemory] || {label: "Not kept", note: ""};
+  var sm = SEMANTICS[s.semanticMemory] || {label: "Not kept", note: ""};
+  var writeLabel = {named: "Named people only, documents never write", anyone: "Any team member can write", reads: "Anything the agent reads can write"}[s.writeControl] || "";
+  var scopeLabel = {separated: "Separated by person, project, and organisation", project: "Separated by project only", shared: "One shared pool"}[s.scope] || "";
+  var retentionLabel = {every: "Every memory has an owner, a source, and an expiry", some: "Some memories have owners and expiries", none: "No owner, no expiry"}[s.retention] || "";
+  var correctionLabel = {"every-store": "Corrected or deleted, and the correction reaches every store", "one-store": "Corrected in one store only", cannot: "Cannot be corrected or deleted"}[s.correction] || "";
+  var verificationLabel = {checked: "Checked against the live source before every high-stakes action", asked: "The user is asked first", trusted: "Trusted as written"}[s.verification] || "";
+  var auditLabel = {"listed-reviewed": "Listed with source and date, reviewed on a schedule", listed: "Can be listed but never reviewed", "cannot-list": "Cannot be listed"}[s.audit] || "";
+  var staleLabel = {planted: "Stale facts planted and watched", planned: "Planned, not run yet", never: "Never tested"}[s.staleTest] || "";
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    memories: uc.memories,
+    workingLabel: wk.label,
+    workingNote: wk.note,
+    episodicLabel: ep.label,
+    episodicNote: ep.note,
+    semanticLabel: sm.label,
+    semanticNote: sm.note,
+    writeLabel: writeLabel,
+    scopeLabel: scopeLabel,
+    retentionLabel: retentionLabel,
+    correctionLabel: correctionLabel,
+    verificationLabel: verificationLabel,
+    auditLabel: auditLabel,
+    staleLabel: staleLabel,
+    memoryCount: s.memoryCount
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The job: <b>" + esc(r.question || "No job named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.useCase + " / 5</b></li>";
+  html += "<li>The three kinds of memory <b>" + r.parts.kinds + " / 25</b></li>";
+  html += "<li>Write control and scope <b>" + r.parts.write + " / 20</b></li>";
+  html += "<li>Verify and audit <b>" + r.parts.verify + " / 20</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The memory design</h3>";
+  html += "<p><b>" + esc(r.useCaseLabel) + ".</b> " + r.memoryCount + " memories" + (r.memories ? " (" + esc(r.memories) + ")" : "") + ".</p>";
+  html += "<p>Working memory: <b>" + esc(r.workingLabel) + ".</b>" + (r.workingNote ? " " + esc(r.workingNote) : "") + "</p>";
+  html += "<p>Episodic memory: <b>" + esc(r.episodicLabel) + ".</b>" + (r.episodicNote ? " " + esc(r.episodicNote) : "") + "</p>";
+  html += "<p>Semantic memory: <b>" + esc(r.semanticLabel) + ".</b>" + (r.semanticNote ? " " + esc(r.semanticNote) : "") + "</p>";
+  html += "<p>Write control: <b>" + esc(r.writeLabel) + ".</b> Scope: <b>" + esc(r.scopeLabel) + ".</b></p>";
+  html += "<p>Retention: <b>" + esc(r.retentionLabel) + ".</b> Correction: <b>" + esc(r.correctionLabel) + ".</b></p>";
+  html += "<p>Verification: <b>" + esc(r.verificationLabel) + ".</b> Audit: <b>" + esc(r.auditLabel) + ".</b> Stale-memory test: <b>" + esc(r.staleLabel) + ".</b></p></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The job is named, the memory set is small, working memory clears with the run, exceptions are scoped with an expiry, semantic memory is checked against the live source, only named people can write, memory is separated by person, project, and organisation, every memory has an owner, a source, and an expiry, corrections reach every store, verification runs before every high-stakes action, the memory is listed and reviewed, and stale facts have been planted and watched. Give the agent its memory.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
