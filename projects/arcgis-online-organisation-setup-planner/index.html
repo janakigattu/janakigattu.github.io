@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Online Organisation Setup Planner: size the setup before you switch it on, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Online Organisation Setup Planner by Janaki Gattu. Enter your users, content, groups, and security choices and get a setup readiness score, the annual credit allowance, a phased setup plan, and a person-day estimate. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field label{display:block;font-weight:700;font-size:1rem;margin-bottom:2px}
+  .field .hint{color:var(--muted);font-size:.88rem;margin-bottom:10px}
+  .field .hint b{color:#d4d4d4}
+  .field input,.field select{width:100%;background:var(--bg2);border:1px solid #404040;color:var(--text);border-radius:8px;padding:10px 12px;font-size:1rem;font-family:inherit}
+  .field input:focus,.field select:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+  .field .rate{color:var(--faint);font-size:.85rem;margin-top:8px}
+  .radio-row{display:flex;flex-direction:column;gap:10px}
+  .radio-row label{display:flex;gap:10px;align-items:flex-start;font-weight:400;cursor:pointer}
+  .radio-row input{width:auto;margin-top:5px;accent-color:var(--accent)}
+  .radio-row b{display:block}
+  .radio-row span{color:var(--muted);font-size:.9rem}
+  .check-row{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .check-row:last-child{border-bottom:0}
+  .check-row input{width:20px;height:20px;margin-top:3px;accent-color:var(--accent);flex-shrink:0}
+  .check-row b{display:block}
+  .check-row span{color:var(--muted);font-size:.9rem}
+  .actions{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;background:var(--accent);color:#052e16;border:0;cursor:pointer}
+  .btn-dark{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;background:var(--text);color:#0a0a0a;border:0;cursor:pointer}
+  .btn-outline{display:inline-block;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 26px;font-size:1rem;border:1px solid #525252;color:var(--text);background:none;cursor:pointer}
+  .result{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;margin-top:28px}
+  .result h2{margin-top:0}
+  .pill{display:inline-block;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+  .pill.green{background:#14532d;color:#bbf7d0}
+  .pill.amber{background:#451a03;color:#fde68a}
+  .pill.red{background:#450a0a;color:#fecaca}
+  .big{font-size:2.2rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .big small{font-size:1rem;color:var(--muted);font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0 6px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat .k{color:var(--faint);font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+  .stat .v{font-size:1.35rem;font-weight:800;margin-top:2px}
+  .stat .s{color:var(--muted);font-size:.88rem}
+  table{width:100%;border-collapse:collapse;margin-top:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);font-size:.95rem}
+  th{color:var(--faint);text-transform:uppercase;letter-spacing:.06em;font-size:.8rem}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  .result h3{margin:24px 0 8px;font-size:1.1rem}
+  .result p{color:var(--muted)}
+  .result ul,.result ol{margin-left:20px;color:#d4d4d4}
+  .result li{margin-bottom:6px}
+  .result .cta{margin-top:24px}
+  .phase{margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .phase h4{font-size:1rem;margin-bottom:2px}
+  .phase h4 span{color:var(--accent);font-weight:800}
+  .phase p{font-size:.92rem}
+  .phase ul{margin-top:8px}
+  .warn{color:var(--amber);font-weight:700}
+  .sources{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .sources p{font-size:.92rem}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--faint);font-size:.92rem}
+  footer a{color:var(--muted);text-decoration:none}
+  @media print{
+    body{background:#fff;color:#000}
+    .noprint{display:none !important}
+    .result,.field,.stat,.phase{background:#fff;border-color:#ccc;color:#000}
+    .result p,.secnote,.lede{color:#333}
+    a{color:#000}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu&rsquo;s portfolio</a>
+    <p class="eyebrow">Working planner &middot; Live demo</p>
+    <h1>ArcGIS Online Organisation Setup Planner</h1>
+    <p class="lede">Set up ArcGIS Online in a hurry and you spend the first year cleaning it up. <b>Size the users, the content, the groups, and the security first, then switch it on.</b> This planner scores your readiness, works out the credit allowance for your user types, and builds the phased setup plan with a person-day estimate.</p>
+    <p class="honest"><b>How this planner works, honestly:</b> it runs entirely in your browser. There is no server, no API key, no account, and nothing you enter leaves this page. Credit allowances per user type are Esri&rsquo;s published numbers, checked 4 December 2026. The readiness score and the person-day estimate use planning rules from practice, not Esri numbers, and they are labelled as such below. Treat the plan as a starting point for the real setup, not a quote.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <h2>Start from a preset, or enter your own numbers</h2>
+    <p class="secnote">The presets are typical organisations, not promises. Change any number and the plan follows.</p>
+    <div class="presets noprint">
+      <button type="button" class="preset" id="preset-small">Small team</button>
+      <button type="button" class="preset" id="preset-department">Department</button>
+      <button type="button" class="preset" id="preset-enterprise">Enterprise</button>
+      <button type="button" class="preset" id="preset-clear">Clear all</button>
+    </div>
+
+    <h2>Named users, by user type</h2>
+    <p class="secnote">Count the people, not the logins you hope to buy later. The credit allowance below comes from these counts.</p>
+    <div class="grid">
+      <div class="field">
+        <label for="uCreator">Creator</label>
+        <p class="hint">Builds maps and apps, manages content and members. <b>Every organisation needs at least one.</b></p>
+        <input type="number" id="uCreator" min="0" step="1" value="0">
+        <p class="rate">500 credits per Creator per year</p>
+      </div>
+      <div class="field">
+        <label for="uContributor">Contributor</label>
+        <p class="hint">Edits data and reviews content quality, without building the apps.</p>
+        <input type="number" id="uContributor" min="0" step="1" value="0">
+        <p class="rate">250 credits per Contributor per year</p>
+      </div>
+      <div class="field">
+        <label for="uMobile">Mobile Worker</label>
+        <p class="hint">Field staff collecting and updating data with Field Maps and Workforce.</p>
+        <input type="number" id="uMobile" min="0" step="1" value="0">
+        <p class="rate">250 credits per Mobile Worker per year</p>
+      </div>
+      <div class="field">
+        <label for="uViewer">Viewer</label>
+        <p class="hint">Reads maps and dashboards, makes decisions, creates nothing. Usually the biggest group once the maps are live.</p>
+        <input type="number" id="uViewer" min="0" step="1" value="0">
+        <p class="rate">No credits included with Viewer</p>
+      </div>
+      <div class="field">
+        <label for="uEditor">Editor</label>
+        <p class="hint">An editing user type offered in older subscriptions. New organisations usually use Contributor instead.</p>
+        <input type="number" id="uEditor" min="0" step="1" value="0">
+        <p class="rate">250 credits per Editor per year, where offered</p>
+      </div>
+    </div>
+
+    <h2>Content to bring in</h2>
+    <p class="secnote">What moves into the new organisation on day one. Web AppBuilder apps cannot move as they are, they are rebuilt in Experience Builder, so they cost the most time.</p>
+    <div class="grid">
+      <div class="field">
+        <label for="cServices">Hosted feature services</label>
+        <p class="hint">Layers published from files, spreadsheets, or ArcGIS Pro.</p>
+        <input type="number" id="cServices" min="0" step="1" value="0">
+        <p class="rate">Planning rule: half a day each to publish, check, and share</p>
+      </div>
+      <div class="field">
+        <label for="cMaps">Web maps</label>
+        <p class="hint">Maps built in Map Viewer from the hosted layers.</p>
+        <input type="number" id="cMaps" min="0" step="1" value="0">
+        <p class="rate">Planning rule: a quarter day each</p>
+      </div>
+      <div class="field">
+        <label for="cExp">Experience Builder apps</label>
+        <p class="hint">New apps built in ArcGIS Experience Builder.</p>
+        <input type="number" id="cExp" min="0" step="1" value="0">
+        <p class="rate">Planning rule: one day each</p>
+      </div>
+      <div class="field">
+        <label for="cDash">Dashboards</label>
+        <p class="hint">ArcGIS Dashboards built on the hosted layers.</p>
+        <input type="number" id="cDash" min="0" step="1" value="0">
+        <p class="rate">Planning rule: half a day each</p>
+      </div>
+      <div class="field">
+        <label for="cStory">StoryMaps</label>
+        <p class="hint">ArcGIS StoryMaps built for the launch content.</p>
+        <input type="number" id="cStory" min="0" step="1" value="0">
+        <p class="rate">Planning rule: half a day each</p>
+      </div>
+      <div class="field">
+        <label for="cWab">Web AppBuilder apps to rebuild</label>
+        <p class="hint">Existing Web AppBuilder apps, rebuilt in Experience Builder. Count each app once.</p>
+        <input type="number" id="cWab" min="0" step="1" value="0">
+        <p class="rate">Planning rule: one and a half days each</p>
+      </div>
+      <div class="field">
+        <label for="cFiles">Files</label>
+        <p class="hint">Documents, spreadsheets, images, and packages uploaded as items.</p>
+        <input type="number" id="cFiles" min="0" step="1" value="0">
+        <p class="rate">Planning rule: a tenth of a day each</p>
+      </div>
+      <div class="field">
+        <label for="cNotebooks">ArcGIS Notebooks</label>
+        <p class="hint">Notebooks set up for automation and scheduled checks.</p>
+        <input type="number" id="cNotebooks" min="0" step="1" value="0">
+        <p class="rate">Planning rule: half a day each</p>
+      </div>
+    </div>
+
+    <h2>Groups and sharing model</h2>
+    <p class="secnote">Groups are how sharing stays organised. Esri&rsquo;s own guide puts groups before members: decide the groups, then add the people to them.</p>
+    <div class="grid">
+      <div class="field">
+        <label for="nGroups">Groups to create</label>
+        <p class="hint">One per team is the usual starting point, plus one group for all staff and one for administrators.</p>
+        <input type="number" id="nGroups" min="0" step="1" value="0">
+        <p class="rate">Planning rule: a quarter day per group to set up and fill</p>
+      </div>
+      <div class="field">
+        <label>Sharing model</label>
+        <p class="hint">The rule that decides who sees what. Pick one before the first member joins.</p>
+        <div class="radio-row">
+          <label><input type="radio" name="sharingModel" value="teams"><span><b>Groups by team</b>Content starts in a team group and only moves wider when someone asks for it.</span></label>
+          <label><input type="radio" name="sharingModel" value="private"><span><b>Private by default</b>Nothing leaves a group until an admin shares it. Slowest to leak, most admin work.</span></label>
+          <label><input type="radio" name="sharingModel" value="open"><span><b>Open organisation</b>Every member can see organisation content. Fastest to start, hardest to govern.</span></label>
+        </div>
+      </div>
+    </div>
+
+    <h2>Security</h2>
+    <p class="secnote">Decide the logins and the sharing rules before members join. Changing login types later means touching every member.</p>
+    <div class="grid">
+      <div class="field">
+        <label for="sSaml">Enterprise logins (SAML)</label>
+        <p class="hint">Sign in with your organisation&rsquo;s own identity provider instead of separate ArcGIS logins. Esri supports SAML 2.0.</p>
+        <select id="sSaml">
+          <option value="no">Not planned</option>
+          <option value="planned">Planned, not configured</option>
+          <option value="yes">Yes, using enterprise logins</option>
+        </select>
+        <p class="rate">Planning rule: one day to configure with your identity provider</p>
+      </div>
+      <div class="field">
+        <label for="sMfa">Multifactor authentication (MFA)</label>
+        <p class="hint">A second factor at sign-in. MFA settings apply to ArcGIS logins; for SAML logins, MFA is set at your identity provider.</p>
+        <select id="sMfa">
+          <option value="no">Not switched on</option>
+          <option value="planned">Planned, not switched on</option>
+          <option value="enabled">Enabled for the organisation</option>
+          <option value="enforced">Enforced for all ArcGIS logins</option>
+        </select>
+        <p class="rate">Planning rule: half a day to enable and roll out</p>
+      </div>
+      <div class="field">
+        <label for="secSharing">Sharing defaults set</label>
+        <p class="hint">Tick this if the default sharing level is already decided and set in the organisation settings.</p>
+        <div class="check-row"><input type="checkbox" id="secSharing"><span><b>Sharing defaults are set</b><span>Members cannot share outside the organisation unless the settings allow it.</span></span></div>
+      </div>
+      <div class="field">
+        <label for="secCredit">Credit allocation set</label>
+        <p class="hint">Tick this if credit limits are already assigned to the members who run the heavy tools.</p>
+        <div class="check-row"><input type="checkbox" id="secCredit"><span><b>Credit allocation is set</b><span>One job cannot spend the month in an afternoon.</span></span></div>
+      </div>
+    </div>
+
+    <h2>Readiness: five questions to answer first</h2>
+    <p class="secnote">Each one is worth 10 points of the readiness score. Answer honestly, the plan is only as good as the answers.</p>
+    <div class="field">
+      <div class="check-row"><input type="checkbox" id="rOwner"><span><b>A named owner</b><span>One person owns the organisation, answers for the settings, and signs off the sharing rules.</span></span></div>
+      <div class="check-row"><input type="checkbox" id="rAudit"><span><b>Content audit done</b><span>The services, maps, and apps coming in are listed, with owners and a keep or drop call on each one.</span></span></div>
+      <div class="check-row"><input type="checkbox" id="rNaming"><span><b>Naming standard agreed</b><span>One naming standard for items and groups, agreed before the first item is published.</span></span></div>
+      <div class="check-row"><input type="checkbox" id="rRules"><span><b>Sharing rules agreed</b><span>Written down: who can share what, and to whom, before the first member joins.</span></span></div>
+      <div class="check-row"><input type="checkbox" id="rTraining"><span><b>Training planned</b><span>At least one short session per user type, scheduled before go live.</span></span></div>
+    </div>
+
+    <div class="actions noprint">
+      <button type="button" class="btn" id="calcBtn">Plan my setup</button>
+      <button type="button" class="btn-dark" id="printBtn">Print this plan</button>
+      <button type="button" class="btn-outline" id="resetBtn">Start over</button>
+    </div>
+
+    <div id="result" class="result" style="display:none"></div>
+
+    <div class="sources">
+      <h2>Sources</h2>
+      <p>Credit allowances per user type are Esri&rsquo;s published numbers: Creator 500, Contributor 250, Mobile Worker 250, Viewer 0, from the <a href="https://www.arcgis.com/features/plans/pricing.html" target="_blank" rel="noopener">ArcGIS Online pricing page</a> and the <a href="https://www.esri.com/en-us/arcgis/products/credits/overview?pi_content=12dcf5f833037ff8eb427e9c3f4dd499ff26234bfcf1f4e879feefab0eaf94d2" target="_blank" rel="noopener">ArcGIS Online credits overview</a>, checked 4 December 2026. Editor carries 250 credits in subscriptions that still offer it. Setup steps follow Esri&rsquo;s <a href="https://assets.esri.com/content/dam/esrisites/media/pdf/implementation-guides/implement-arcgis-online.pdf" target="_blank" rel="noopener">ArcGIS Online Implementation Guide</a> (activate the subscription, configure organisation settings, create groups, add members, create content) and <a href="https://doc.arcgis.com/en/arcgis-online/administer/" target="_blank" rel="noopener">Get started with administration</a>. Enterprise logins follow <a href="https://doc.esri.com/en/arcgis-online/latest/administer/saml-logins.html" target="_blank" rel="noopener">Set up SAML logins</a> (SAML 2.0, organisation-specific logins) and MFA follows <a href="https://doc.esri.com/en/arcgis-online/latest/administer/configure-security.html" target="_blank" rel="noopener">Configure security settings</a> and Esri&rsquo;s <a href="https://www.esri.com/arcgis-blog/products/arcgis-online/administration/configure-multifactor-authentication" target="_blank" rel="noopener">guide to configuring MFA for ArcGIS logins</a>. The tutorial <a href="http://learn.arcgis.com/en/projects/set-up-an-arcgis-organization/" target="_blank" rel="noopener">Set up an ArcGIS organization</a> walks through activation step by step.</p>
+      <p style="margin-top:8px"><b>Planning rules from practice, not Esri numbers:</b> the readiness score bands, the per-item day rates shown beside each field, the two-day base setup, and the training day. Your real effort depends on the size of the content and how much of it already exists in a clean state. If a number here disagrees with Esri&rsquo;s documentation, the documentation wins.</p>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>ArcGIS Online Organisation Setup Planner, a working tool by <a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">Janaki Gattu</a>, Enterprise GIS Consultant &amp; GIS Solutions Architect. Setting up a new organisation, or untangling one that was set up in a hurry? <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Online%20organisation%20setup">Email gjanaki360@gmail.com</a> with your user count and your readiness score, or <a href="https://janakigattu.github.io/#book">book a session</a> and bring the plan this page built.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var CREDIT = {creator: 500, contributor: 250, mobile: 250, viewer: 0, editor: 250};
+
+  var READY = [
+    {key: "owner", label: "No named owner", fix: "Name one person who owns the organisation. Without an owner, settings drift and nobody answers for sharing."},
+    {key: "audit", label: "No content audit", fix: "List what is coming in before you build. An audit stops duplicate layers and dead maps from being rebuilt."},
+    {key: "naming", label: "No naming standard agreed", fix: "Agree the naming standard for items and groups first. Renaming a hundred items after launch is the cleanup job."},
+    {key: "sharingRules", label: "No sharing rules agreed", fix: "Write down who can share what, and to whom, before the first member joins."},
+    {key: "training", label: "No training planned", fix: "Plan one short session per user type. Untrained Creators are how an organisation fills with private copies."}
+  ];
+
+  var PRESETS = {
+    small: {
+      creator: 2, contributor: 3, mobile: 0, viewer: 5, editor: 0,
+      featureServices: 3, webMaps: 5, expBuilder: 1, dashboards: 1, storyMaps: 1, wabRebuild: 0, files: 10, notebooks: 0,
+      groups: 3, sharingModel: "teams",
+      saml: "no", mfa: "enabled", sharingDefaults: true, creditAlloc: true,
+      owner: true, audit: true, naming: true, sharingRules: true, training: false
+    },
+    department: {
+      creator: 5, contributor: 10, mobile: 5, viewer: 20, editor: 2,
+      featureServices: 12, webMaps: 20, expBuilder: 4, dashboards: 5, storyMaps: 3, wabRebuild: 2, files: 40, notebooks: 2,
+      groups: 8, sharingModel: "teams",
+      saml: "yes", mfa: "enforced", sharingDefaults: true, creditAlloc: true,
+      owner: true, audit: true, naming: true, sharingRules: true, training: true
+    },
+    enterprise: {
+      creator: 15, contributor: 40, mobile: 25, viewer: 100, editor: 5,
+      featureServices: 40, webMaps: 80, expBuilder: 12, dashboards: 15, storyMaps: 8, wabRebuild: 6, files: 150, notebooks: 6,
+      groups: 20, sharingModel: "private",
+      saml: "yes", mfa: "enforced", sharingDefaults: true, creditAlloc: true,
+      owner: true, audit: false, naming: true, sharingRules: true, training: true
+    }
+  };
+
+  var ZERO = {
+    creator: 0, contributor: 0, mobile: 0, viewer: 0, editor: 0,
+    featureServices: 0, webMaps: 0, expBuilder: 0, dashboards: 0, storyMaps: 0, wabRebuild: 0, files: 0, notebooks: 0,
+    groups: 0, sharingModel: "",
+    saml: "no", mfa: "no", sharingDefaults: false, creditAlloc: false,
+    owner: false, audit: false, naming: false, sharingRules: false, training: false
+  };
+
+  function num(v){
+    var n = parseFloat(v);
+    return (isNaN(n) || n < 0) ? 0 : n;
+  }
+
+  function roundHalf(n){ return Math.round(n * 2) / 2; }
+  function round1(n){ return Math.round(n * 10) / 10; }
+
+  function fmt(n){
+    var r = Math.round(n * 100) / 100;
+    return r.toLocaleString("en-US", {maximumFractionDigits: 2});
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function sharingText(model){
+    if (model === "teams") return "Groups by team: one group per team, one group for all staff, and one for administrators. Content starts in a team group and only moves wider when someone asks for it.";
+    if (model === "private") return "Private by default: items stay private until they are shared to a group. Slowest to leak, most admin work. Use it when the data is sensitive.";
+    if (model === "open") return "Open organisation: every member can see organisation content. Fastest to start and hardest to govern. Use it only when every member is trusted with the full catalogue.";
+    return "No sharing model chosen yet. Groups by team is the recommended starting point for most organisations: one group per team, one group for all staff, and one for administrators.";
+  }
+
+  function compute(s){
+    var users = s.creator + s.contributor + s.mobile + s.viewer + s.editor;
+    var contentTotal = s.featureServices + s.webMaps + s.expBuilder + s.dashboards + s.storyMaps + s.wabRebuild + s.files + s.notebooks;
+    var nonzeroCats = 0;
+    [s.featureServices, s.webMaps, s.expBuilder, s.dashboards, s.storyMaps, s.wabRebuild, s.files, s.notebooks].forEach(function(v){ if (v > 0) nonzeroCats++; });
+    var credits = s.creator * CREDIT.creator + s.contributor * CREDIT.contributor + s.mobile * CREDIT.mobile + s.viewer * CREDIT.viewer + s.editor * CREDIT.editor;
+
+    var score = 0;
+    var readyCount = 0;
+    READY.forEach(function(q){ if (s[q.key]) { score += 10; readyCount++; } });
+    if (s.saml === "yes") score += 10;
+    else if (s.saml === "planned") score += 5;
+    if (s.mfa === "enforced") score += 10;
+    else if (s.mfa === "enabled") score += 7;
+    else if (s.mfa === "planned") score += 3;
+    if (s.sharingDefaults) score += 5;
+    if (s.creditAlloc) score += 5;
+    if (s.creator >= 1) score += 5;
+    if (s.groups > 0) score += 5;
+    if (s.sharingModel === "teams" || s.sharingModel === "private") score += 5;
+    else if (s.sharingModel === "open") score += 3;
+    if (contentTotal > 0) score += 5;
+
+    var verdict, verdictClass;
+    if (score >= 80){ verdict = "Ready to set up"; verdictClass = "green"; }
+    else if (score >= 50){ verdict = "Set up with gaps"; verdictClass = "amber"; }
+    else { verdict = "Fix the foundations first"; verdictClass = "red"; }
+
+    var p1 = 2;
+    var p2 = users * 0.05 + s.groups * 0.25;
+    var p3 = s.featureServices * 0.5 + s.webMaps * 0.25 + s.expBuilder * 1 + s.dashboards * 0.5 + s.storyMaps * 0.5 + s.wabRebuild * 1.5 + s.files * 0.1 + s.notebooks * 0.5;
+    var p4 = (s.saml !== "no" ? 1 : 0) + (s.mfa !== "no" ? 0.5 : 0) + (!s.sharingDefaults ? 0.5 : 0) + (!s.creditAlloc ? 0.25 : 0);
+    var p5 = s.training ? 1 : 1.5;
+    var rawDays = p1 + p2 + p3 + p4 + p5;
+    var days = roundHalf(rawDays);
+    var weeksSolo = round1(days / 5);
+    var weeksTeam = round1(days / 10);
+
+    var gaps = [];
+    if (s.creator < 1) gaps.push({label: "No Creator in the user mix", fix: "Add at least one Creator. An organisation needs a Creator to administer content, manage members, and own the setup."});
+    READY.forEach(function(q){
+      if (!s[q.key]) gaps.push({label: q.label, fix: q.fix});
+    });
+    if (s.saml === "no") gaps.push({label: "No enterprise logins planned", fix: "Decide now: ArcGIS logins or your own identity provider with SAML. Changing login types later means touching every member."});
+    if (s.mfa === "no") gaps.push({label: "MFA not switched on", fix: "Turn on multifactor authentication for ArcGIS logins and enforce it once every member has set it up."});
+    if (!s.sharingDefaults) gaps.push({label: "Sharing defaults not set", fix: "Set the default sharing level before members join, so nothing goes public by accident."});
+    if (!s.creditAlloc) gaps.push({label: "Credit allocation not set", fix: "Assign a credit limit to the members who run the heavy tools, so one job cannot spend the month in an afternoon."});
+    if (s.groups === 0) gaps.push({label: "No groups planned", fix: "Plan at least one group per team. Groups are how sharing stays organised."});
+    if (contentTotal === 0) gaps.push({label: "No content listed", fix: "List the services, maps, and apps coming in. A setup with no content plan is a guess."});
+    if (s.sharingModel === "") gaps.push({label: "No sharing model chosen", fix: "Pick one: groups by team for most organisations, private by default for sensitive data."});
+    if (s.sharingModel === "open") gaps.push({label: "Open sharing model chosen", fix: "Open sharing is fast to start and hard to govern. Confirm every member is trusted with the full catalogue."});
+    gaps = gaps.slice(0, 5);
+
+    var phases = [];
+    phases.push({name: "Phase 1: Activate and configure", days: p1, tasks: [
+      "Activate the subscription and set the organisation name and short name",
+      "Name at least two administrators",
+      "Configure the home page, logo, and banner",
+      "Set the default map, basemap, and extent"
+    ]});
+    var p2tasks = ["Add members and assign user types and roles"];
+    if (s.groups > 0) p2tasks.push("Create the " + s.groups + " groups, one per team, plus one for all staff and one for administrators");
+    p2tasks.push("Invite members and confirm each one can sign in");
+    phases.push({name: "Phase 2: Members and groups", days: p2, tasks: p2tasks});
+    var p3tasks = [];
+    if (s.featureServices > 0) p3tasks.push("Publish the " + s.featureServices + " hosted feature services, then check and share each one");
+    if (s.webMaps > 0) p3tasks.push("Build the " + s.webMaps + " web maps from the hosted layers");
+    if (s.expBuilder > 0) p3tasks.push("Build the " + s.expBuilder + " Experience Builder apps");
+    if (s.dashboards > 0) p3tasks.push("Build the " + s.dashboards + " dashboards");
+    if (s.storyMaps > 0) p3tasks.push("Build the " + s.storyMaps + " StoryMaps");
+    if (s.wabRebuild > 0) p3tasks.push("Rebuild the " + s.wabRebuild + " Web AppBuilder apps in Experience Builder");
+    if (s.files > 0) p3tasks.push("Upload the " + s.files + " files and set their sharing");
+    if (s.notebooks > 0) p3tasks.push("Set up the " + s.notebooks + " ArcGIS Notebooks");
+    phases.push({name: "Phase 3: Content and apps", days: p3, tasks: p3tasks});
+    var p4tasks = [];
+    if (s.saml !== "no") p4tasks.push("Configure enterprise logins (SAML) with your identity provider");
+    if (s.mfa !== "no") p4tasks.push("Enable multifactor authentication and plan enforcement");
+    p4tasks.push("Set the default sharing level");
+    p4tasks.push("Set the credit allocation per member");
+    phases.push({name: "Phase 4: Security and sharing", days: p4, tasks: p4tasks});
+    phases.push({name: "Phase 5: Training and go live", days: p5, tasks: [
+      "Deliver the training session for each user type",
+      "Test sharing as a Viewer before go live",
+      "Publish the go-live announcement to the organisation"
+    ]});
+
+    var checklist = [];
+    phases.forEach(function(ph){ ph.tasks.forEach(function(t){ checklist.push(t); }); });
+
+    var mixNote;
+    if (s.creator < 1) mixNote = "No Creator in the mix yet. Add at least one Creator before you activate the organisation, or nobody can administer it.";
+    else if (s.editor > 0) mixNote = "Editor is a user type from older subscriptions. If your subscription offers it, it carries 250 credits each. New organisations usually give that editing work to a Contributor instead.";
+    else if (users > 0 && s.viewer === 0) mixNote = "Nobody is on Viewer yet. Most organisations end up with more Viewers than Creators once the maps are live, so add Viewers as readers ask for access.";
+    else if (users > 0) mixNote = "The mix covers the work: Creators build, Contributors and Mobile Workers edit and collect, Viewers read.";
+    else mixNote = "No users entered yet. Start with the people who will build the first maps, then add the readers.";
+
+    return {
+      score: score, readyCount: readyCount, verdict: verdict, verdictClass: verdictClass,
+      users: users, credits: credits, contentTotal: contentTotal, nonzeroCats: nonzeroCats,
+      days: days, rawDays: rawDays, weeksSolo: weeksSolo, weeksTeam: weeksTeam,
+      phases: phases, gaps: gaps, checklist: checklist,
+      sharingText: sharingText(s.sharingModel), mixNote: mixNote
+    };
+  }
+
+  function readState(){
+    function v(id){ return num(document.getElementById(id).value); }
+    function c(id){ return !!document.getElementById(id).checked; }
+    var picked = document.querySelector('input[name="sharingModel"]:checked');
+    return {
+      creator: v("uCreator"), contributor: v("uContributor"), mobile: v("uMobile"), viewer: v("uViewer"), editor: v("uEditor"),
+      featureServices: v("cServices"), webMaps: v("cMaps"), expBuilder: v("cExp"), dashboards: v("cDash"), storyMaps: v("cStory"), wabRebuild: v("cWab"), files: v("cFiles"), notebooks: v("cNotebooks"),
+      groups: v("nGroups"), sharingModel: picked ? picked.value : "",
+      saml: document.getElementById("sSaml").value, mfa: document.getElementById("sMfa").value,
+      sharingDefaults: c("secSharing"), creditAlloc: c("secCredit"),
+      owner: c("rOwner"), audit: c("rAudit"), naming: c("rNaming"), sharingRules: c("rRules"), training: c("rTraining")
+    };
+  }
+
+  function applyState(s){
+    function setNum(id, val){ var el = document.getElementById(id); if (el) el.value = val; }
+    function setCheck(id, val){ var el = document.getElementById(id); if (el) el.checked = !!val; }
+    setNum("uCreator", s.creator); setNum("uContributor", s.contributor); setNum("uMobile", s.mobile); setNum("uViewer", s.viewer); setNum("uEditor", s.editor);
+    setNum("cServices", s.featureServices); setNum("cMaps", s.webMaps); setNum("cExp", s.expBuilder); setNum("cDash", s.dashboards); setNum("cStory", s.storyMaps); setNum("cWab", s.wabRebuild); setNum("cFiles", s.files); setNum("cNotebooks", s.notebooks);
+    setNum("nGroups", s.groups);
+    var radios = document.querySelectorAll('input[name="sharingModel"]');
+    radios.forEach(function(r){ r.checked = (r.value === s.sharingModel); });
+    setNum("sSaml", s.saml); setNum("sMfa", s.mfa);
+    setCheck("secSharing", s.sharingDefaults); setCheck("secCredit", s.creditAlloc);
+    setCheck("rOwner", s.owner); setCheck("rAudit", s.audit); setCheck("rNaming", s.naming); setCheck("rRules", s.sharingRules); setCheck("rTraining", s.training);
+  }
+
+  function calculate(){
+    var res = compute(readState());
+    var box = document.getElementById("result");
+    var s = readState();
+
+    var html = "<h2>Your setup plan</h2>";
+    html += '<span class="pill ' + res.verdictClass + '">' + esc(res.verdict) + "</span>";
+    html += '<p class="big">' + res.score + ' <small>out of 100 readiness</small></p>';
+    html += "<p>" + res.readyCount + " of 5 readiness questions answered yes. " + (res.score >= 80 ? "The foundations are in place. Work the plan below in order and switch the organisation on." : res.score >= 50 ? "The setup can go ahead, but close the gaps below first, or they become the cleanup job." : "Do not switch the organisation on yet. Fix the foundations below first, then run this planner again.") + "</p>";
+    html += '<div class="stats">';
+    html += '<div class="stat"><div class="k">Annual credit allowance</div><div class="v">' + fmt(res.credits) + '</div><div class="s">credits per year from your user types</div></div>';
+    html += '<div class="stat"><div class="k">Named users</div><div class="v">' + fmt(res.users) + '</div><div class="s">' + fmt(s.creator) + " Creators, " + fmt(s.contributor) + " Contributors, " + fmt(s.mobile) + " Mobile Workers, " + fmt(s.viewer) + " Viewers, " + fmt(s.editor) + " Editors</div></div>";
+    html += '<div class="stat"><div class="k">Setup effort</div><div class="v">' + fmt(res.days) + ' days</div><div class="s">planning rule estimate, not an Esri number</div></div>';
+    html += '<div class="stat"><div class="k">Calendar time</div><div class="v">' + fmt(res.weeksSolo) + ' weeks</div><div class="s">one person, or ' + fmt(res.weeksTeam) + " weeks with a team of two</div></div>";
+    html += "</div>";
+
+    html += "<h3>User-type mix and credits</h3>";
+    html += '<table><thead><tr><th>User type</th><th class="num">People</th><th class="num">Credits each</th><th class="num">Credits</th></tr></thead><tbody>';
+    [["Creator", s.creator, CREDIT.creator], ["Contributor", s.contributor, CREDIT.contributor], ["Mobile Worker", s.mobile, CREDIT.mobile], ["Viewer", s.viewer, CREDIT.viewer], ["Editor", s.editor, CREDIT.editor]].forEach(function(row){
+      html += "<tr><td>" + row[0] + '</td><td class="num">' + fmt(row[1]) + '</td><td class="num">' + fmt(row[2]) + '</td><td class="num">' + fmt(row[1] * row[2]) + "</td></tr>";
+    });
+    html += '<tr><td><b>Annual allowance</b></td><td class="num"><b>' + fmt(res.users) + '</b></td><td class="num"></td><td class="num"><b>' + fmt(res.credits) + "</b></td></tr>";
+    html += "</tbody></table>";
+    html += "<p>" + esc(res.mixNote) + " Additional credits can be bought in blocks of 1,000 if the allowance runs short.</p>";
+
+    html += "<h3>Sharing model</h3>";
+    html += "<p>" + esc(res.sharingText) + "</p>";
+
+    html += "<h3>Phased setup plan</h3>";
+    html += "<p>Five phases, in order. Work them in sequence: the later phases depend on the earlier ones.</p>";
+    res.phases.forEach(function(ph){
+      html += '<div class="phase"><h4>' + esc(ph.name) + ' <span>' + fmt(round1(ph.days)) + ' days</span></h4>';
+      if (ph.tasks.length){
+        html += "<ul>";
+        ph.tasks.forEach(function(t){ html += "<li>" + esc(t) + "</li>"; });
+        html += "</ul>";
+      } else {
+        html += "<p>Nothing to build in this phase for the numbers entered.</p>";
+      }
+      html += "</div>";
+    });
+
+    if (res.gaps.length){
+      html += "<h3>Top gaps to close first</h3><ol>";
+      res.gaps.forEach(function(g){
+        html += "<li><b>" + esc(g.label) + ":</b> " + esc(g.fix) + "</li>";
+      });
+      html += "</ol>";
+    }
+
+    html += "<h3>Printable checklist</h3>";
+    html += "<p>" + res.checklist.length + " steps, in setup order. Print this page and tick them off as you go.</p><ol>";
+    res.checklist.forEach(function(t){ html += "<li>" + esc(t) + "</li>"; });
+    html += "</ol>";
+
+    html += '<div class="cta noprint"><a class="btn" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Online%20organisation%20setup%20plan">Email Janaki my plan</a> <a class="btn-dark" href="https://janakigattu.github.io/#book">Book a session</a></div>';
+    html += '<p style="margin-top:14px">Email Janaki with your user count and your readiness score, and she will tell you whether the plan holds up, what to change, and what to do first.</p>';
+    box.innerHTML = html;
+    box.style.display = "block";
+    box.scrollIntoView({behavior: "smooth", block: "start"});
+  }
+
+  function applyPreset(name){
+    var p = PRESETS[name];
+    if (!p) return;
+    applyState(JSON.parse(JSON.stringify(p)));
+    document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+    var btn = document.getElementById("preset-" + name);
+    if (btn) btn.classList.add("active");
+    calculate();
+  }
+
+  function clearAll(){
+    applyState(JSON.parse(JSON.stringify(ZERO)));
+    document.querySelectorAll(".preset").forEach(function(b){ b.classList.remove("active"); });
+    var box = document.getElementById("result");
+    box.style.display = "none";
+    box.innerHTML = "";
+    window.scrollTo({top: 0, behavior: "smooth"});
+  }
+
+  document.getElementById("calcBtn").addEventListener("click", calculate);
+  document.getElementById("printBtn").addEventListener("click", function(){ calculate(); window.print(); });
+  document.getElementById("resetBtn").addEventListener("click", clearAll);
+  document.getElementById("preset-small").addEventListener("click", function(){ applyPreset("small"); });
+  document.getElementById("preset-department").addEventListener("click", function(){ applyPreset("department"); });
+  document.getElementById("preset-enterprise").addEventListener("click", function(){ applyPreset("enterprise"); });
+  document.getElementById("preset-clear").addEventListener("click", clearAll);
+
+  window.ArcGISOnlineSetupPlanner = {compute: compute, PRESETS: PRESETS, ZERO: ZERO, applyState: applyState, readState: readState, calculate: calculate};
+})();
+</script>
+</body>
+</html>
