@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Observability and Tracing Planner: an agent you cannot watch is an agent you cannot trust, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Observability and Tracing Planner by Janaki Gattu. Design the record every run leaves behind, run the 2 a.m. test, and get a score, the Morning-After Check, and the work to make the run explainable. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .pass{color:var(--accent);font-weight:800}
+  .fail{color:var(--red);font-weight:800}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Observability</p>
+  <h1>AI Assistant Observability and Tracing Planner</h1>
+  <p class="lede"><b>On a Monday morning at 8:12, a county GIS team opened its queue and found it empty. That was the problem.</b> A plat recorded on Friday had never appeared, the agent had run without errors, and nobody could say what it had looked at. The failure that morning was not the missed plat. It was that a system running every night, touching the system of record, left no record of its own work that a person could read. This planner designs the record that turns a failure into a fix: the four records every run should leave behind, the 2 a.m. test, and the Morning-After Check.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The four records, the 2 a.m. test, and the Morning-After Check come from Janaki's article on observability, cited below. The sampling guidance comes from OpenTelemetry tracing practice.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a record a team actually keeps, or does not. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="helpdesk">GIS helpdesk, fully observed</button>
+    <button class="preset" type="button" data-preset="permits">Permit status, half built</button>
+    <button class="preset" type="button" data-preset="opendata">Open data questions, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What does this assistant do?
+        <small>One job, not five. The job decides what the record has to explain, and whose question it has to answer at 2 a.m.</small>
+      </label>
+      <select id="useCase">
+        <option value="helpdesk">GIS helpdesk: what can this assistant edit in the production layers, and what stays read-only?</option>
+        <option value="permits">Permit status and procedure questions: what can this assistant change about a permit, and who checks it before it goes out?</option>
+        <option value="field">Field crew support: what can this assistant change in the field data, and what must wait for review?</option>
+        <option value="opendata">Open data questions: what can this assistant share with the public, and what must stay internal?</option>
+        <option value="outage">Service outage updates: what can this assistant tell the public about an outage, and what needs a person first?</option>
+        <option value="internal">Internal IT help: what can this assistant change in staff accounts and systems, and what stays with IT?</option>
+        <option value="none">No use case named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The four records</h2>
+  <p class="secnote">Every run should leave four records, tied to the run by one identifier, in a form a person can read. Hand them to a colleague who was not in the room, and ask them to explain the run. If they can, the record is good.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="asked">What the agent was asked
+        <small>The request, as it arrived, not as the agent understood it. The exact instruction, who sent it, and when.</small>
+      </label>
+      <select id="asked">
+        <option value="full">Kept in full: the request, word for word</option>
+        <option value="partial">Kept in part: the request, summarised</option>
+        <option value="missing">Not kept at all</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="saw">What the agent saw
+        <small>The context the agent worked from, with the sources and the versions named. Which layer, which edit date, which cached copy.</small>
+      </label>
+      <select id="saw">
+        <option value="full">Kept in full: every source, named with its version</option>
+        <option value="partial">Kept in part: some sources named, versions missing</option>
+        <option value="missing">Not kept at all</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="did">What the agent did
+        <small>The tool calls, in order, with the inputs and the outputs. Not a summary, and not a count.</small>
+      </label>
+      <select id="did">
+        <option value="full">Kept in full: every tool call, in order</option>
+        <option value="partial">Kept in part: tool calls counted, not listed</option>
+        <option value="missing">Not kept at all</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="decided">What the agent decided, and why
+        <small>The choice at each fork, and the reason in plain language. The reason does not have to be elegant. It has to be readable.</small>
+      </label>
+      <select id="decided">
+        <option value="full">Kept in full: every fork, with the reason</option>
+        <option value="partial">Kept in part: the choices, without the reasons</option>
+        <option value="missing">Not kept at all</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. The 2 a.m. test, and the cost</h2>
+  <p class="secnote">It is 2 a.m. A job has failed. The person on call is not the person who built the agent. They have the run identifier, a phone, and twenty minutes. Cost and duration ride along with the four records, not instead of them.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="twoAm">Has the 2 a.m. test been run?
+        <small>Pick a run from last week, hand its identifier to a colleague, and time them. Four questions, twenty minutes.</small>
+      </label>
+      <select id="twoAm">
+        <option value="passed">Yes, run and passed in twenty minutes</option>
+        <option value="slow">Yes, run, but it took longer than twenty minutes</option>
+        <option value="never">Never run</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cost">Is the cost recorded per run?
+        <small>Time, tool calls, and money, per run, not just per month. A monthly total hides the run that looped.</small>
+      </label>
+      <select id="cost">
+        <option value="perrun">Yes: time, tool calls, and money, per run</option>
+        <option value="monthly">A monthly total only</option>
+        <option value="none">Cost is not tracked</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. Retention, and the slowest question</h2>
+  <p class="secnote">Retention is part of observability, and the right retention period is set by the slowest question, not the cheapest storage. If a decision can be questioned six months later, the record has to live six months.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="retention">How long are the records kept?
+        <small>Logs that roll over after thirty days are gone before the complaint arrives in month three.</small>
+      </label>
+      <select id="retention">
+        <option value="1y">A year or more</option>
+        <option value="6mo">Six months</option>
+        <option value="90d">Ninety days</option>
+        <option value="30d">Thirty days</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="slowest">What is the slowest question the record has to answer?
+        <small>The complaint, the audit, the manager asking about March in September. Name it, then keep the record that long.</small>
+      </label>
+      <select id="slowest">
+        <option value="complaint">A complaint, within three months</option>
+        <option value="audit">An audit, up to six months later</option>
+        <option value="decision">A decision questioned up to a year later</option>
+        <option value="none">Not named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Identity and sampling</h2>
+  <p class="secnote">One identifier ties the four records to the run. Sampling is the discipline that decides which traces are kept: head sampling decides at the start, before the outcome is known, and tail sampling decides after the trace is complete.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="identifier">Does every run have one identifier?
+        <small>One identifier, one request, one start time. Find an output from last week and trace it back to its run.</small>
+      </label>
+      <select id="identifier">
+        <option value="full">Yes: one identifier, on every record</option>
+        <option value="partial">An identifier exists, but not on every record</option>
+        <option value="none">No run identifier</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sampling">What is kept, and what is dropped?
+        <small>Storing every span of every request is not feasible at scale, and logging everything is the same as logging nothing.</small>
+      </label>
+      <select id="sampling">
+        <option value="tail">Tail sampling: every error and slow run, plus a baseline of normal runs</option>
+        <option value="head">Head sampling: a fixed percent of runs, decided at the start</option>
+        <option value="everything">Everything is kept, undifferentiated</option>
+        <option value="none">No sampling decision</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>6. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Name</b>
+      <label><input type="checkbox" id="chk-name-id"> The run identifier is on every record, so the run can be found in minutes</label>
+      <label><input type="checkbox" id="chk-name-request"> The request is kept in the words it arrived in, not as the agent understood it</label>
+      <label><input type="checkbox" id="chk-name-versions"> The context sources and versions are named on the record</label>
+      <b>Record</b>
+      <label><input type="checkbox" id="chk-record-tools"> The tool calls are recorded in order, with inputs and outputs</label>
+      <label><input type="checkbox" id="chk-record-forks"> The choice at each fork is recorded, with the reason in plain language</label>
+      <label><input type="checkbox" id="chk-record-cost"> Time, tool calls, and money are recorded per run</label>
+      <b>Find</b>
+      <label><input type="checkbox" id="chk-find-colleague"> A colleague who was not in the room can explain a run from the record</label>
+      <label><input type="checkbox" id="chk-find-search"> The record is searchable by run identifier in under a minute</label>
+      <b>Keep</b>
+      <label><input type="checkbox" id="chk-keep-retention"> Retention is set by the slowest question, not by storage cost</label>
+      <label><input type="checkbox" id="chk-keep-review"> One run is reviewed as a team every week, not the failures only</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Score my observability</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How observability is built</h2>
+  <ol class="steps">
+    <li><b>Start with one run, not a platform.</b> Pick the agent that touches the system of record, the one whose mistakes cost the most to fix. For one week, write the four records by hand if you have to. A shared document is fine. A spreadsheet is fine.</li>
+    <li><b>Write the four records for that run.</b> The request as it arrived, what the agent saw with versions named, what it did in order, and the choice at each fork with the reason. Learn what the record needs to contain before you automate anything.</li>
+    <li><b>Give the run one identifier, and put it on every record.</b> One identifier ties the four records together. Without it, the run that produced an output cannot be found when it matters.</li>
+    <li><b>Run the 2 a.m. test on a real run from last week.</b> Hand the identifier to a colleague who did not build the agent, and time them. Twenty minutes, four questions: which run failed and what was it asked to do, which step failed and what did it receive, what did the agent see that made it choose that step, and what is the safe thing to do now.</li>
+    <li><b>Make the record a gate.</b> A run that leaves no record does not ship, the same way a run with no guardrails does not ship. Once the record is a gate, it stops being documentation and becomes part of the system.</li>
+    <li><b>Review one run a week as a team.</b> Not the failures only. A normal run, picked at random, read aloud, explained by someone who did not build it. The week the review catches a stale layer before the surveyor does is the week the team stops seeing observability as overhead.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Janaki Gattu, Observability: The Records That Turn a Failure Into a Fix (Agentic AI in Practice, Article 10, the series finale): the four records every run should leave behind, the 2 a.m. test, the five ways the record goes missing, and the Morning-After Check. Head sampling decides at the start of a trace, before the outcome is known; tail sampling decides after the trace is complete, so errors and slow runs are always kept: <a href="https://thenewstack.io/distributed-tracing-sampling-opentelemetry/">The New Stack, Sampling: the philosopher's stone of distributed tracing</a>, and <a href="https://montelli.dev/en/blog/verificare/observability/05-management/">OpenTelemetry in Production: Tail Sampling and Retention</a>. The monitoring dashboard shows the numbers live, the incident response playbook responds after an incident starts, and the fallback planner designs what the assistant does when it fails; this one designs the record that lets the team judge all three after the fact.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your assistant's observability.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the use case, the Morning-After Check score, and the record that is thinnest, or <a href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20observability">book a session</a> to design the record together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. This planner is an independent planning tool, not a vendor publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  helpdesk: {label: "GIS helpdesk", question: "What can this assistant edit in the production layers, and what stays read-only?", scope: "Staff and public questions about maps, layers, and data"},
+  permits: {label: "Permit status lookup", question: "What can this assistant say about a permit, and who checks it before it goes out?", scope: "Residents and applicants asking where a permit stands"},
+  field: {label: "Field crew support", question: "What can this assistant change in the field data, and what must wait for review?", scope: "Crews in the field asking about assets, work orders, and maps"},
+  opendata: {label: "Open data questions", question: "What can this assistant share with the public, and what must stay internal?", scope: "Public questions about published data and maps"},
+  outage: {label: "Service outage updates", question: "What can this assistant tell the public about an outage, and what needs a person first?", scope: "Residents asking what is down and when it comes back"},
+  internal: {label: "Internal IT help", question: "What can this assistant change in staff accounts and systems, and what stays with IT?", scope: "Staff questions about accounts, access, and systems"},
+  none: {label: "No use case named yet", question: "", scope: ""}
+};
+
+var RECORDLEVELS = {
+  asked: {
+    full: {label: "The request, word for word", note: "The exact instruction, who sent it, and when it arrived. The most common cause of a wrong outcome is a wrong request."},
+    partial: {label: "The request, summarised", note: "A summary hides the wording, and the wording is often where the request went wrong."},
+    missing: {label: "The request is not kept", note: "The team can see what the agent produced, but not what it was asked to produce."}
+  },
+  saw: {
+    full: {label: "Every source, named with its version", note: "Which parcel layer, which edit date, which cached copy. When the context is wrong, the reasoning can be perfect and the answer still wrong."},
+    partial: {label: "Some sources named, versions missing", note: "An agent that read a stale layer and one that read the current layer can produce the same output for entirely different reasons."},
+    missing: {label: "What the agent saw is not kept", note: "The record teams skip most often, because the context feels like plumbing. It is the evidence."}
+  },
+  did: {
+    full: {label: "Every tool call, in order", note: "Which tool, called with what, returning what, at what time. A failure almost always lives in one step, not in the whole run."},
+    partial: {label: "Tool calls counted, not listed", note: "A count says the agent called a tool forty times. It does not say why."},
+    missing: {label: "The tool calls are not kept", note: "Without the sequence, a failure has no address. The team cannot say which step to fix."}
+  },
+  decided: {
+    full: {label: "Every fork, with the reason", note: "The agent had two candidate parcels and picked one, and the reason is in plain language a colleague can read."},
+    partial: {label: "The choices, without the reasons", note: "A record that shows the choice but not the reason leaves the team guessing at the agent's judgment."},
+    missing: {label: "The decisions are not kept", note: "The reasoning never left the model. When the choice turns out wrong, the fix the team chooses is a guess."}
+  }
+};
+
+var TWOAM = {
+  passed: {label: "Run and passed in twenty minutes", note: "The person on call found the run, read the step, and made the call: retry, roll back, or wait for morning."},
+  slow: {label: "Run, but took longer than twenty minutes", note: "Twenty minutes is the clock that matters. Longer than that, and the failure starts costing real money."},
+  never: {label: "Never run", note: "Run the test on paper before the failure arrives. Pick a run from last week, hand its identifier to a colleague, and time them."}
+};
+
+var COST = {
+  perrun: {label: "Time, tool calls, and money, per run", note: "Per-run cost is how the team spots the run that looped and the batch that quietly doubled its bill."},
+  monthly: {label: "A monthly total only", note: "A cost report tells you the month was expensive, not which run spent the money."},
+  none: {label: "Cost is not tracked", note: "Cost and duration ride along with the four records, not instead of them."}
+};
+
+var RETENTION = {
+  "1y": {label: "A year or more", note: "Longer than the slowest question. The record is still there when the audit asks about March in September."},
+  "6mo": {label: "Six months", note: "Long enough for the audit, not for a decision questioned a year later."},
+  "90d": {label: "Ninety days", note: "Long enough for the complaint, not for the audit."},
+  "30d": {label: "Thirty days", note: "The record is gone before anyone needs it. The complaint arrives in month three."}
+};
+
+var SLOWEST = {
+  complaint: {label: "A complaint, within three months", note: "The resident at the counter, the letter the agent sent, the question nobody in the office can answer."},
+  audit: {label: "An audit, up to six months later", note: "Six months later, the auditor asks for the record of a decision the agent made in March."},
+  decision: {label: "A decision questioned up to a year later", note: "The manager asking about March in September, and the record has to be there."},
+  none: {label: "Not named yet", note: "Retention was set by storage cost, not by the slowest question. Name the question first."}
+};
+
+var IDENTIFIER = {
+  full: {label: "One identifier, on every record", note: "One identifier ties the four records to the run, and the team can find the run in minutes."},
+  partial: {label: "An identifier exists, but not on every record", note: "A record without the identifier is a page torn out of the file. It cannot be found when it matters."},
+  none: {label: "No run identifier", note: "If the team cannot point to the run that produced a given output, there is nothing to observe."}
+};
+
+var SAMPLING = {
+  tail: {label: "Tail sampling: errors, slow runs, and a baseline", note: "The decision is made after the trace is complete, so the traces that fail are never the ones that disappear."},
+  head: {label: "Head sampling: a fixed percent", note: "The decision is made before the outcome is known. If the error was in the discarded share, it is gone for good."},
+  everything: {label: "Everything is kept, undifferentiated", note: "Volume is not observability. A record you cannot find in twenty minutes at 2 a.m. is a record you do not have."},
+  none: {label: "No sampling decision", note: "Decide what to keep, or the default decides for you, and the default keeps the wrong traces."}
+};
+
+var CHECKS = [
+  {id: "chk-name-id", group: "Name", fix: "Put the run identifier on every record, so the run can be found in minutes"},
+  {id: "chk-name-request", group: "Name", fix: "Keep the request in the words it arrived in, not as the agent understood it"},
+  {id: "chk-name-versions", group: "Name", fix: "Name the context sources and versions on the record"},
+  {id: "chk-record-tools", group: "Record", fix: "Record the tool calls in order, with inputs and outputs"},
+  {id: "chk-record-forks", group: "Record", fix: "Write the choice at each fork, with the reason in plain language"},
+  {id: "chk-record-cost", group: "Record", fix: "Record time, tool calls, and money per run"},
+  {id: "chk-find-colleague", group: "Find", fix: "Check that a colleague who was not in the room can explain a run from the record"},
+  {id: "chk-find-search", group: "Find", fix: "Make the record searchable by run identifier in under a minute"},
+  {id: "chk-keep-retention", group: "Keep", fix: "Set retention by the slowest question, not by storage cost"},
+  {id: "chk-keep-review", group: "Keep", fix: "Review one run a week as a team, not the failures only"}
+];
+
+var CHECKLIST = [
+  {id: "chk-name-id", text: "Give every run one identifier, and put it on every record."},
+  {id: "chk-name-request", text: "Keep the request in the words it arrived in."},
+  {id: "chk-name-versions", text: "Name the context sources and versions on the record."},
+  {id: "chk-record-tools", text: "Record the tool calls in order, with inputs and outputs."},
+  {id: "chk-record-forks", text: "Write the choice at each fork, with the reason in plain language."},
+  {id: "chk-record-cost", text: "Record time, tool calls, and money per run."},
+  {id: "chk-find-colleague", text: "Check a colleague who was not in the room can explain a run from the record."},
+  {id: "chk-find-search", text: "Make the record searchable by run identifier in under a minute."},
+  {id: "chk-keep-retention", text: "Set retention by the slowest question, not by storage cost."},
+  {id: "chk-keep-review", text: "Review one run a week as a team."}
+];
+
+var PHASES = [
+  {name: "Name it", text: "Give every run one identifier, name the slowest question, and write down the four records the run must leave behind."},
+  {name: "Record it", text: "Put the identifier on every record, complete the four records, and record time, tool calls, and money per run."},
+  {name: "Find it", text: "Make the record searchable by run identifier, and run the 2 a.m. test on a real run from last week."},
+  {name: "Keep it", text: "Set retention by the slowest question, review one run a week as a team, and make the record a gate: a run that leaves no record does not ship."}
+];
+
+var VERDICTS = ["Ready to trust the record", "Close the gaps first", "Build the record first", "Start with one run, not a platform"];
+
+var ALLCHECKS = ["chk-name-id", "chk-name-request", "chk-name-versions", "chk-record-tools", "chk-record-forks", "chk-record-cost", "chk-find-colleague", "chk-find-search", "chk-keep-retention", "chk-keep-review"];
+
+var PRESETS = {
+  helpdesk: {useCase: "helpdesk", asked: "full", saw: "full", did: "full", decided: "full", twoAm: "passed", cost: "perrun", retention: "1y", slowest: "decision", identifier: "full", sampling: "tail", checks: ALLCHECKS.slice()},
+  permits: {useCase: "permits", asked: "full", saw: "partial", did: "full", decided: "partial", twoAm: "slow", cost: "monthly", retention: "90d", slowest: "audit", identifier: "partial", sampling: "head", checks: ["chk-name-request", "chk-record-tools", "chk-find-colleague", "chk-find-search", "chk-keep-review"]},
+  opendata: {useCase: "opendata", asked: "missing", saw: "missing", did: "missing", decided: "missing", twoAm: "never", cost: "none", retention: "30d", slowest: "none", identifier: "none", sampling: "none", checks: []}
+};
+
+var ZERO = {useCase: "none", asked: "missing", saw: "missing", did: "missing", decided: "missing", twoAm: "never", cost: "none", retention: "30d", slowest: "none", identifier: "none", sampling: "none", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function recordPoints(v) { return v === "full" ? 10 : v === "partial" ? 5 : 0; }
+function retentionMonths(v) { return v === "1y" ? 12 : v === "6mo" ? 6 : v === "90d" ? 3 : 1; }
+function slowestMonths(v) { return v === "decision" ? 12 : v === "audit" ? 6 : v === "complaint" ? 3 : 0; }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    asked: el("asked").value,
+    saw: el("saw").value,
+    did: el("did").value,
+    decided: el("decided").value,
+    twoAm: el("twoAm").value,
+    cost: el("cost").value,
+    retention: el("retention").value,
+    slowest: el("slowest").value,
+    identifier: el("identifier").value,
+    sampling: el("sampling").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("asked").value = s.asked;
+  el("saw").value = s.saw;
+  el("did").value = s.did;
+  el("decided").value = s.decided;
+  el("twoAm").value = s.twoAm;
+  el("cost").value = s.cost;
+  el("retention").value = s.retention;
+  el("slowest").value = s.slowest;
+  el("identifier").value = s.identifier;
+  el("sampling").value = s.sampling;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var parts = {
+    job: s.useCase !== "none" ? 5 : 0,
+    records: recordPoints(s.asked) + recordPoints(s.saw) + recordPoints(s.did) + recordPoints(s.decided),
+    twoAm: s.twoAm === "passed" ? 15 : s.twoAm === "slow" ? 7 : 0,
+    retention: s.retention === "1y" ? 10 : s.retention === "6mo" ? 7 : s.retention === "90d" ? 3 : 0,
+    cost: s.cost === "perrun" ? 10 : s.cost === "monthly" ? 5 : 0,
+    identity: (s.identifier === "full" ? 5 : s.identifier === "partial" ? 2 : 0) + (s.sampling === "tail" ? 5 : s.sampling === "head" ? 3 : 0),
+    checks: s.checks.length
+  };
+  var score = parts.job + parts.records + parts.twoAm + parts.retention + parts.cost + parts.identity + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  var retMo = retentionMonths(s.retention);
+  var slowMo = slowestMonths(s.slowest);
+  if (s.identifier === "none" && vi < 2) {
+    vi = 2;
+    capNote = "No run identifier, so the run cannot be named. The Morning-After Check starts with naming the run, and without it the other four questions have nothing to attach to. Give every run one identifier, and put it on every record, before anything else.";
+  } else if (slowMo > 0 && retMo < slowMo && vi === 0) {
+    vi = 1;
+    capNote = "The records roll over before the slowest question arrives. The logs are gone before the audit asks about March in September. Extend retention to cover the slowest question before calling the record ready.";
+  }
+  var allFull = s.asked === "full" && s.saw === "full" && s.did === "full" && s.decided === "full";
+  var gates = [
+    {name: "Can you name the run?", pass: s.identifier === "full", reason: s.identifier === "full" ? "One identifier, one request, one start time. Find an output from last week and trace it back to its run in minutes." : "Without one identifier on every record, the run that produced an output cannot be found, and there is nothing to observe."},
+    {name: "Can you replay the decision?", pass: allFull, reason: allFull ? "The request, the context with versions, the tool calls in order, the choice at each fork. The run can be reconstructed without re-running it." : "The record is missing a piece, so the reconstruction needs a re-run, and the re-run will see different data."},
+    {name: "Can you find the fork?", pass: s.decided === "full", reason: s.decided === "full" ? "The step where the run went wrong, and what the agent chose there instead. The fork is the line the fix will be written on." : "The record shows the whole run but hides the decision point. A transcript is not an explanation."},
+    {name: "Can you show the cost?", pass: s.cost === "perrun", reason: s.cost === "perrun" ? "Time, tool calls, and money, per run. That is how the team spots the run that looped or the batch that quietly doubled its bill." : "A monthly total hides the run that looped and the agent that called a tool forty times for a one-call job."},
+    {name: "Can you keep the record long enough?", pass: slowMo > 0 && retMo >= slowMo, reason: slowMo > 0 && retMo >= slowMo ? "Retention is set by the slowest question, so the record is still there when the complaint, the audit, or the manager asking about March arrives." : "The logs roll over before the slowest question arrives. If a decision can be questioned six months later, the record has to live six months."}
+  ];
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Name the one job this record covers", 0.5); }
+  if (s.asked === "partial") { addGap("Complete the request record: keep the instruction in the words it arrived in", 1); }
+  else if (s.asked === "missing") { addGap("Start keeping the request: the exact instruction, who sent it, and when it arrived", 2); }
+  if (s.saw === "partial") { addGap("Complete the context record: name every source and its version", 1); }
+  else if (s.saw === "missing") { addGap("Start keeping what the agent saw: every source, named with its version", 2); }
+  if (s.did === "partial") { addGap("Complete the action record: every tool call in order, with inputs and outputs", 1); }
+  else if (s.did === "missing") { addGap("Start keeping what the agent did: every tool call in order, with inputs and outputs", 2); }
+  if (s.decided === "partial") { addGap("Complete the decision record: the choice at each fork, with the reason", 1); }
+  else if (s.decided === "missing") { addGap("Start keeping what the agent decided, and why, in plain language", 2); }
+  if (s.twoAm === "slow") { addGap("Fix what slowed the 2 a.m. test past twenty minutes", 1); }
+  else if (s.twoAm === "never") { addGap("Run the 2 a.m. test on a real run from last week", 0.5); }
+  if (slowMo > 0 && retMo < slowMo) { addGap("Extend retention to cover the slowest question", 1); }
+  else if (slowMo === 0) { addGap("Name the slowest question, then set retention by it", 0.5); }
+  if (s.cost === "monthly") { addGap("Record time, tool calls, and money per run, not per month", 0.5); }
+  else if (s.cost === "none") { addGap("Start recording time, tool calls, and money per run", 1); }
+  if (s.identifier === "partial") { addGap("Put the run identifier on every record", 0.5); }
+  else if (s.identifier === "none") { addGap("Give every run one identifier, and put it on every record", 1); }
+  if (s.sampling === "head") { addGap("Move sampling to the tail: keep every error and slow run, plus a baseline of normal runs", 1); }
+  else if (s.sampling === "everything") { addGap("Structure the record. Logging everything is the same as logging nothing", 1); }
+  else if (s.sampling === "none") { addGap("Decide what to keep: every error, every slow run, and a baseline of normal runs", 0.5); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var uc = USECASES[s.useCase] || USECASES.none;
+  var checklist = [];
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    checklist.push({text: CHECKLIST[c].text, done: s.checks.indexOf(CHECKLIST[c].id) !== -1});
+  }
+  var checklistDone = 0;
+  for (var d = 0; d < checklist.length; d++) { if (checklist[d].done) { checklistDone++; } }
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gates: gates,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    scope: uc.scope,
+    askedLabel: RECORDLEVELS.asked[s.asked].label,
+    askedNote: RECORDLEVELS.asked[s.asked].note,
+    sawLabel: RECORDLEVELS.saw[s.saw].label,
+    sawNote: RECORDLEVELS.saw[s.saw].note,
+    didLabel: RECORDLEVELS.did[s.did].label,
+    didNote: RECORDLEVELS.did[s.did].note,
+    decidedLabel: RECORDLEVELS.decided[s.decided].label,
+    decidedNote: RECORDLEVELS.decided[s.decided].note,
+    twoAmLabel: TWOAM[s.twoAm].label,
+    twoAmNote: TWOAM[s.twoAm].note,
+    costLabel: COST[s.cost].label,
+    costNote: COST[s.cost].note,
+    retentionLabel: RETENTION[s.retention].label,
+    retentionNote: RETENTION[s.retention].note,
+    slowestLabel: SLOWEST[s.slowest].label,
+    slowestNote: SLOWEST[s.slowest].note,
+    identifierLabel: IDENTIFIER[s.identifier].label,
+    identifierNote: IDENTIFIER[s.identifier].note,
+    samplingLabel: SAMPLING[s.sampling].label,
+    samplingNote: SAMPLING[s.sampling].note,
+    checklist: checklist,
+    checklistDone: checklistDone
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The job: <b>" + esc(r.question || "No job named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.job + " / 5</b></li>";
+  html += "<li>The four records <b>" + r.parts.records + " / 40</b></li>";
+  html += "<li>The 2 a.m. test <b>" + r.parts.twoAm + " / 15</b></li>";
+  html += "<li>Retention <b>" + r.parts.retention + " / 10</b></li>";
+  html += "<li>Cost per run <b>" + r.parts.cost + " / 10</b></li>";
+  html += "<li>Identity and sampling <b>" + r.parts.identity + " / 10</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 10</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The record design</h3><table><tr><th>Part</th><th>What you have</th><th>What it means</th></tr>";
+  html += "<tr><td><b>What the agent was asked</b></td><td><b>" + esc(r.askedLabel) + "</b></td><td>" + esc(r.askedNote) + "</td></tr>";
+  html += "<tr><td><b>What the agent saw</b></td><td><b>" + esc(r.sawLabel) + "</b></td><td>" + esc(r.sawNote) + "</td></tr>";
+  html += "<tr><td><b>What the agent did</b></td><td><b>" + esc(r.didLabel) + "</b></td><td>" + esc(r.didNote) + "</td></tr>";
+  html += "<tr><td><b>What the agent decided, and why</b></td><td><b>" + esc(r.decidedLabel) + "</b></td><td>" + esc(r.decidedNote) + "</td></tr>";
+  html += "<tr><td><b>The 2 a.m. test</b></td><td><b>" + esc(r.twoAmLabel) + "</b></td><td>" + esc(r.twoAmNote) + "</td></tr>";
+  html += "<tr><td><b>Cost per run</b></td><td><b>" + esc(r.costLabel) + "</b></td><td>" + esc(r.costNote) + "</td></tr>";
+  html += "<tr><td><b>Run identifier</b></td><td><b>" + esc(r.identifierLabel) + "</b></td><td>" + esc(r.identifierNote) + "</td></tr>";
+  html += "<tr><td><b>Sampling</b></td><td><b>" + esc(r.samplingLabel) + "</b></td><td>" + esc(r.samplingNote) + "</td></tr>";
+  html += "<tr><td><b>Retention</b></td><td><b>" + esc(r.retentionLabel) + "</b></td><td>" + esc(r.retentionNote) + "</td></tr>";
+  html += "<tr><td><b>Slowest question</b></td><td><b>" + esc(r.slowestLabel) + "</b></td><td>" + esc(r.slowestNote) + "</td></tr>";
+  html += "</table></div>";
+  html += "<div class=\"panel\"><h3>The Morning-After Check: five questions</h3><table><tr><th>Question</th><th>Result</th><th>Why</th></tr>";
+  for (var gi = 0; gi < r.gates.length; gi++) {
+    html += "<tr><td><b>" + esc(r.gates[gi].name) + "</b></td><td class=\"" + (r.gates[gi].pass ? "pass" : "fail") + "\">" + (r.gates[gi].pass ? "Pass" : "Fail") + "</td><td>" + esc(r.gates[gi].reason) + "</td></tr>";
+  }
+  html += "</table></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The job is named, all four records are kept in full, the 2 a.m. test passed in twenty minutes, cost is recorded per run, every run has one identifier on every record, tail sampling keeps every error and slow run, retention covers the slowest question, and all ten checks are ticked. The record is ready. Keep reviewing one run a week.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist: " + r.checklistDone + " of 10 done</h3><ul>";
+  for (var c = 0; c < r.checklist.length; c++) {
+    html += "<li><b>" + (r.checklist[c].done ? "Done" : "To do") + ":</b> " + esc(r.checklist[c].text) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
