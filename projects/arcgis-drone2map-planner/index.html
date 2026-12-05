@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Drone2Map Planner: the ortho is made before takeoff, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Drone2Map Planner by Janaki Gattu. Answer twelve questions about the flight, the ground control, the imagery, the processing, and the readiness, and get a readiness score, the products your flight can actually produce, and a plan sized to the work. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">GIS &middot; Imagery</p>
+  <h1>ArcGIS Drone2Map Planner</h1>
+  <p class="lede">The drone flight is the easy part. The ortho is made or lost before takeoff, in the overlap, the ground control, and the licence. Answer twelve questions about the flight, the ground control, the imagery, the processing, and the readiness, and this planner names <b>the readiness score, the products your flight can actually produce, and the fixes that matter most</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The processing times and storage figures are planning estimates from practice, not vendor promises. Nothing you type is sent or stored anywhere. Answer honestly, and answer No when you do not know, because a flight plan you have not checked is a flight you will repeat.</p>
+</header>
+<main>
+  <h2>What are you flying for?</h2>
+  <p class="secnote">Pick the one closest to your job. It names the job under review; the twelve questions are the same for all of them.</p>
+  <div class="pickrow" id="usecaseRow">
+    <button class="pick" type="button" data-usecase="construction">Construction site progress<small>Weekly flights over the same site, so the ortho shows what moved since last week.</small></button>
+    <button class="pick" type="button" data-usecase="stockpile">Stockpile volumes<small>Measure gravel, coal, or wood chips from the surface model, and price the pile.</small></button>
+    <button class="pick" type="button" data-usecase="inspection">Infrastructure inspection<small>Close-range images of a bridge, a roof, or a tower that nobody can safely reach.</small></button>
+    <button class="pick" type="button" data-usecase="damage">Damage survey after flood or fire<small>Map what changed across a wide area, fast, while the ground is still closed.</small></button>
+    <button class="pick" type="button" data-usecase="agriculture">Crop and field mapping<small>Field health and drainage across many acres, flown the same way every time.</small></button>
+    <button class="pick" type="button" data-usecase="quarry">Quarry or landfill survey<small>Volumes in and volumes out, with a surface model that stands up to an audit.</small></button>
+  </div>
+
+  <h2>Start with a preset, or answer your own flight</h2>
+  <p class="secnote">A preset fills in all twelve answers so you can see how the plan works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="ready">Construction site, ready to fly<small>75 percent forward overlap, authorised airspace, five ground control points spread across the site, RTK, and the Advanced licence. Score 100, Ready to fly, 0 gaps.</small></button>
+    <button class="pick" type="button" data-preset="halfbuilt">Stockpile survey, half built<small>Overlap at 60 to 70 percent, a few control points unevenly spread, standard GPS, and the Standard licence. Score 55, Close the gaps first, 9 gaps, 10.5 days of fixes.</small></button>
+    <button class="pick" type="button" data-preset="scratch">Damage survey, starting from scratch<small>Overlap under 60 percent, airspace unchecked, no control points, and no licence yet. Score 4, Start with the site, not the drone, 12 gaps, 12.5 days of fixes.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>The site: how big, and how many images?</h2>
+  <p class="secnote">Two numbers size the processing time and the storage. Leave them at zero if you do not know them yet.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="area">Site area <span>(acres)</span></label>
+      <input id="area" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q">
+      <label for="images">Images in the flight <span>(count)</span></label>
+      <input id="images" type="number" min="0" step="1" value="0">
+    </div>
+  </div>
+
+  <h2>Flight: can the images stitch into an ortho?</h2>
+  <p class="secnote">Overlap is what the software has to work with. Under 60 percent forward overlap, the block adjustment has too little to hold onto.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="overlap">Image overlap <span>(10 points)</span></label>
+      <select id="overlap"><option value="under60">Under 60 percent forward overlap</option><option value="60to70">60 to 70 percent forward overlap</option><option value="75plus">75 percent forward and 65 percent side overlap, or better</option></select>
+    </div>
+    <div class="q">
+      <label for="airspace">Airspace authorisation <span>(10 points)</span></label>
+      <select id="airspace"><option value="unchecked">Not checked</option><option value="waiting">Checked, still waiting on authorisation</option><option value="authorised">Authorised, rules and waivers in hand</option></select>
+    </div>
+  </div>
+
+  <h2>Ground control: will the ortho line up with your other data?</h2>
+  <p class="secnote">Without control points, the ortho measures well but sits where the drone thinks it sits. With them, it lines up with everything else you own.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="gcp">Ground control points <span>(10 points)</span></label>
+      <select id="gcp"><option value="none">None</option><option value="few">A few, unevenly spread</option><option value="spread">Five or more, spread across the site, plus check points</option></select>
+    </div>
+    <div class="q">
+      <label for="positioning">Drone positioning <span>(10 points)</span></label>
+      <select id="positioning"><option value="gps">Standard GPS on the drone</option><option value="rtk">RTK or PPK</option></select>
+    </div>
+  </div>
+
+  <h2>Imagery: are the frames good enough to process?</h2>
+  <p class="secnote">The software needs GPS metadata and known camera parameters, and even light. Glare, cloud shadow, and snow all show up in the ortho.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="metadata">Image metadata <span>(10 points)</span></label>
+      <select id="metadata"><option value="unsure">Not sure the images carry GPS and camera data</option><option value="known">GPS metadata present, camera parameters known</option></select>
+    </div>
+    <div class="q">
+      <label for="conditions">Light and conditions <span>(10 points)</span></label>
+      <select id="conditions"><option value="poor">Clouds, glare, or snow in the frames</option><option value="mixed">Mixed light, some shadows</option><option value="good">Even light, no glare, no snow</option></select>
+    </div>
+  </div>
+
+  <h2>Processing: does the licence match the products?</h2>
+  <p class="secnote">Standard makes the 2D products. Advanced adds the 3D ones. A licence that does not match the products you promised is a second flight.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="licence">Drone2Map licence <span>(10 points)</span></label>
+      <select id="licence"><option value="none">No Drone2Map licence yet</option><option value="standard">Standard, 2D products only</option><option value="advanced">Advanced, 2D and 3D products</option></select>
+    </div>
+    <div class="q">
+      <label for="machine">Processing machine <span>(10 points)</span></label>
+      <select id="machine"><option value="laptop">Laptop, untested</option><option value="workstation">Workstation, storage checked</option><option value="gpu">Workstation with a GPU, storage and a backup</option></select>
+    </div>
+  </div>
+
+  <h2>Readiness: is the flight a plan, or a hope?</h2>
+  <p class="secnote">Four yes-or-no questions. A flight with no sharing destination, no accuracy check, no repeat plan, and nobody named is a flight you will repeat.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="sharing">Sharing destination decided <span>(5 points)</span></label>
+      <select id="sharing"><option value="no">No</option><option value="yes">Yes, ArcGIS Online or Enterprise 10.9.1 or later</option></select>
+    </div>
+    <div class="q">
+      <label for="accuracy">Accuracy check planned, with check points held back <span>(5 points)</span></label>
+      <select id="accuracy"><option value="no">No</option><option value="yes">Yes</option></select>
+    </div>
+    <div class="q">
+      <label for="repeat">Repeat flights planned on the same flight plan <span>(5 points)</span></label>
+      <select id="repeat"><option value="no">No</option><option value="yes">Yes</option></select>
+    </div>
+    <div class="q">
+      <label for="staff">Pilot, processor, and QA reviewer named <span>(5 points)</span></label>
+      <select id="staff"><option value="no">No</option><option value="yes">Yes</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my drone flight</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the plan is scored</h3>
+    <ol>
+      <li><b>Twelve inputs, weighted by group.</b> Flight 20, ground control 20, imagery 20, processing 20, readiness 20. That adds up to 100.</li>
+      <li><b>Every input scores what it is worth, not what you wish it was.</b> Overlap at 60 to 70 percent scores half the overlap points. A few control points unevenly spread score half the control points.</li>
+      <li><b>Overlap under 60 percent caps the verdict at Plan it on paper first.</b> No overlap, no ortho, whatever the rest of the plan says.</li>
+      <li><b>No control points and standard GPS caps a Ready verdict at Close the gaps first.</b> The ortho will measure well and sit in the wrong place, and nobody will have checked it.</li>
+      <li><b>The products follow the licence and the inputs, not the wish list.</b> 2D products need overlap of 60 percent or better and known metadata. 3D products need the Advanced licence on top of that.</li>
+      <li><b>Processing time and storage are planning rules from practice, not vendor numbers.</b> About 2 minutes per image for 2D products and 4 minutes per image for 3D products on a workstation, about 15 MB of raw storage per image, and outputs about three times the raw size.</li>
+      <li><b>ArcGIS Drone2Map comes in two licence levels.</b> Standard makes 2D products: true orthos, digital surface models, and digital terrain models. Advanced adds 3D products: point clouds and textured meshes. Ground control points give absolute accuracy, so the ortho lines up with other data. A drone with RTK or PPK can produce spatially accurate output without ground control, but the control points should still be used as check points. Products can be shared through ArcGIS Online or ArcGIS Enterprise 10.9.1 or later. The weights, verdict bands, cap rules, day rates, and fix wording are planning rules from practice, not Esri numbers.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: Esri, <a href="https://doc.arcgis.com/en/imagery/workflows/resources/creating-drone-imagery-products-drone2map.htm">Create drone imagery products using ArcGIS Drone2Map</a> (2D products are orthorectified mosaics and digital surface models, 3D products are point clouds and textured meshes, ground control points ensure horizontal and vertical accuracy, RTK or PPK drones produce spatially accurate output without ground control, products publish through ArcGIS Online or ArcGIS Enterprise 10.9.1 or later). Esri, <a href="https://www.esri.com/arcgis-blog/products/drone2map/imagery/introducing-arcgis-drone2map-standard-and-advanced">Introducing ArcGIS Drone2Map Standard and Advanced</a> (Standard and Advanced licence levels, true orthos, digital surface models and digital terrain models, point clouds and textured meshes, ground control for absolute accuracy, relative accuracy without control points). Esri, <a href="https://pro.arcgis.com/en/pro-app/3.4/help/data/imagery/tutorial-create-drone-imagery-products-in-arcgis-pro-ortho-mapping.htm">Create drone imagery products using ArcGIS Pro Ortho mapping</a> (camera self-calibration needs in-strip overlap above 60 percent and cross-strip overlap above 30 percent). The <a href="https://janakigattu.github.io/projects/arcgis-imagery-management-planner/">ArcGIS Imagery Management Planner</a> covers what happens to the ortho once it exists, and the <a href="https://janakigattu.github.io/projects/field-data-collection-planner/">Field Data Collection Planner</a> covers the crew on the ground.</p>
+</main>
+<footer>
+  <h2>Fly the plan, not the hope</h2>
+  <p>A drone flight is cheapest on a quiet day, before the crew is on site and the airspace clock is running. The work that follows, a test flight over a small area, a control survey before the first real flight, and a re-run of this planner after every licence or drone change, is what keeps the score from sliding back. <b>Email Janaki with your score and the product you need most</b>, and she will scope the flight plan around them.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Drone2Map%20Flight%20Plan">Email Janaki</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Book a session</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+// --- PURE LOGIC (extracted and tested in Node; no DOM below this line is used by tests) ---
+var INPUTS = [
+  {id: "overlap", group: "Flight", question: "Image overlap", fix: "Re-fly the flight plan at 75 percent forward and 65 percent side overlap, and check the overlap on the first ten images before the full flight.", effort: 1, options: [
+    {value: "under60", label: "Under 60 percent forward overlap", points: 0},
+    {value: "60to70", label: "60 to 70 percent forward overlap", points: 5},
+    {value: "75plus", label: "75 percent forward and 65 percent side overlap, or better", points: 10}]},
+  {id: "airspace", group: "Flight", question: "Airspace authorisation", fix: "Check the airspace, file for the authorisation or waiver, and put the approval in the flight plan.", effort: 0.5, options: [
+    {value: "unchecked", label: "Not checked", points: 0},
+    {value: "waiting", label: "Checked, still waiting on authorisation", points: 5},
+    {value: "authorised", label: "Authorised, rules and waivers in hand", points: 10}]},
+  {id: "gcp", group: "Ground control", question: "Ground control points", fix: "Survey five or more control points spread across the site, and hold two back as check points.", effort: 1.5, options: [
+    {value: "none", label: "None", points: 0},
+    {value: "few", label: "A few, unevenly spread", points: 5},
+    {value: "spread", label: "Five or more, spread across the site, plus check points", points: 10}]},
+  {id: "positioning", group: "Ground control", question: "Drone positioning", fix: "Fly with RTK or PPK, or add control points so the standard GPS positions can be checked.", effort: 3, options: [
+    {value: "gps", label: "Standard GPS on the drone", points: 4},
+    {value: "rtk", label: "RTK or PPK", points: 10}]},
+  {id: "metadata", group: "Imagery", question: "Image metadata", fix: "Check the first ten images for GPS metadata and camera parameters before the full flight, and fix the camera settings if they are missing.", effort: 1, options: [
+    {value: "unsure", label: "Not sure the images carry GPS and camera data", points: 0},
+    {value: "known", label: "GPS metadata present, camera parameters known", points: 10}]},
+  {id: "conditions", group: "Imagery", question: "Light and conditions", fix: "Re-fly in even light: no cloud shadow, no glare off water or glass, no snow.", effort: 0.5, options: [
+    {value: "poor", label: "Clouds, glare, or snow in the frames", points: 0},
+    {value: "mixed", label: "Mixed light, some shadows", points: 5},
+    {value: "good", label: "Even light, no glare, no snow", points: 10}]},
+  {id: "licence", group: "Processing", question: "Drone2Map licence", fix: "Get the licence that matches the products: Standard for 2D, Advanced for 3D.", effort: 2, options: [
+    {value: "none", label: "No Drone2Map licence yet", points: 0},
+    {value: "standard", label: "Standard, 2D products only", points: 6},
+    {value: "advanced", label: "Advanced, 2D and 3D products", points: 10}]},
+  {id: "machine", group: "Processing", question: "Processing machine", fix: "Move processing to a workstation with a GPU, check the storage, and set up a backup.", effort: 1, options: [
+    {value: "laptop", label: "Laptop, untested", points: 0},
+    {value: "workstation", label: "Workstation, storage checked", points: 5},
+    {value: "gpu", label: "Workstation with a GPU, storage and a backup", points: 10}]},
+  {id: "sharing", group: "Readiness", question: "Sharing destination decided", fix: "Name the destination: ArcGIS Online, or ArcGIS Enterprise 10.9.1 or later.", effort: 0.5, options: [
+    {value: "no", label: "No", points: 0},
+    {value: "yes", label: "Yes, ArcGIS Online or Enterprise 10.9.1 or later", points: 5}]},
+  {id: "accuracy", group: "Readiness", question: "Accuracy check planned, with check points held back", fix: "Hold two control points back as check points, and report the error after processing.", effort: 0.5, options: [
+    {value: "no", label: "No", points: 0},
+    {value: "yes", label: "Yes", points: 5}]},
+  {id: "repeat", group: "Readiness", question: "Repeat flights planned on the same flight plan", fix: "Save the flight plan with the altitude, overlap, and lines, so the next flight matches this one.", effort: 0.5, options: [
+    {value: "no", label: "No", points: 0},
+    {value: "yes", label: "Yes", points: 5}]},
+  {id: "staff", group: "Readiness", question: "Pilot, processor, and QA reviewer named", fix: "Name the pilot, the processor, and the reviewer who signs the ortho before it is shared.", effort: 0.5, options: [
+    {value: "no", label: "No", points: 0},
+    {value: "yes", label: "Yes", points: 5}]}
+];
+var USECASES = {
+  construction: {label: "Construction site progress", scope: "Weekly flights over the same site, so the ortho shows what moved since last week."},
+  stockpile: {label: "Stockpile volumes", scope: "Measure gravel, coal, or wood chips from the surface model, and price the pile."},
+  inspection: {label: "Infrastructure inspection", scope: "Close-range images of a bridge, a roof, or a tower that nobody can safely reach."},
+  damage: {label: "Damage survey after flood or fire", scope: "Map what changed across a wide area, fast, while the ground is still closed."},
+  agriculture: {label: "Crop and field mapping", scope: "Field health and drainage across many acres, flown the same way every time."},
+  quarry: {label: "Quarry or landfill survey", scope: "Volumes in and volumes out, with a surface model that stands up to an audit."}
+};
+var VERDICTS = [
+  {label: "Start with the site, not the drone", cls: "red"},
+  {label: "Plan it on paper first", cls: "red"},
+  {label: "Close the gaps first", cls: "amber"},
+  {label: "Ready to fly", cls: "green"}
+];
+function maxPoints(inp) {
+  return Math.max.apply(null, inp.options.map(function (o) { return o.points; }));
+}
+function pointsFor(inp, value) {
+  var hit = inp.options.filter(function (o) { return o.value === value; })[0];
+  return hit ? hit.points : 0;
+}
+function round1(x) { return Math.round(x * 10) / 10; }
+function accuracyFor(s) {
+  if (s.gcp === "spread") { return "Absolute accuracy: the ortho lines up with your other data."; }
+  if (s.positioning === "rtk" && s.gcp === "few") { return "Absolute accuracy is likely, but the control is thin: add check points."; }
+  if (s.positioning === "rtk") { return "Spatially accurate from the drone, untested against the ground."; }
+  return "Relative accuracy only: distances and areas measure well, positions may shift.";
+}
+function productsFor(s) {
+  var twoD = s.overlap !== "under60" && s.metadata === "known";
+  var threeD = twoD && s.licence === "advanced";
+  return [
+    {name: "True ortho", ok: twoD, why: twoD ? "Overlap of 60 percent or better, and known metadata." : "Needs overlap of 60 percent or better and known metadata."},
+    {name: "Digital surface model and digital terrain model", ok: twoD, why: twoD ? "Made with the ortho, from the same images." : "Needs overlap of 60 percent or better and known metadata."},
+    {name: "Volume measurement from the surface model", ok: twoD, why: twoD ? "The surface model carries the heights the volume needs." : "Needs a surface model first."},
+    {name: "Point cloud", ok: threeD, why: threeD ? "Advanced licence, and the inputs are in shape." : "Needs the Advanced licence, plus overlap of 60 percent or better and known metadata."},
+    {name: "Textured mesh", ok: threeD, why: threeD ? "Advanced licence, and the inputs are in shape." : "Needs the Advanced licence, plus overlap of 60 percent or better and known metadata."},
+    {name: "Inspection images", ok: true, why: "Close-range review needs no processing: the images are the product."}
+  ];
+}
+function planDrone(state) {
+  var score = 0, gaps = [];
+  INPUTS.forEach(function (inp) {
+    var p = pointsFor(inp, state[inp.id]);
+    var m = maxPoints(inp);
+    score += p;
+    if (p < m) { gaps.push({id: inp.id, group: inp.group, question: inp.question, fix: inp.fix, effort: inp.effort, lost: m - p}); }
+  });
+  gaps.sort(function (a, b) { return (b.lost - a.lost) || (a.effort - b.effort); });
+  var band = score >= 75 ? 3 : (score >= 50 ? 2 : (score >= 25 ? 1 : 0));
+  var capNotes = [];
+  if (state.overlap === "under60" && band > 1) { band = 1; capNotes.push("Overlap under 60 percent caps the verdict at Plan it on paper first: no overlap, no ortho."); }
+  if (state.gcp === "none" && state.positioning === "gps" && band > 2) { band = 2; capNotes.push("No control points and standard GPS caps a Ready verdict at Close the gaps first: the ortho will measure well and sit in the wrong place."); }
+  var effort = round1(gaps.reduce(function (a, g) { return a + g.effort; }, 0));
+  var weeksOne = round1(effort / 5);
+  var weeksTwo = round1(effort / 10);
+  var phases = [round1(effort * 0.35), round1(effort * 0.25), round1(effort * 0.25), round1(effort * 0.15)];
+  var images = Math.max(0, parseInt(state.images, 10) || 0);
+  var area = Math.max(0, parseFloat(state.area) || 0);
+  var processingHours = null;
+  if (state.licence === "advanced") { processingHours = round1(images * 4 / 60); }
+  if (state.licence === "standard") { processingHours = round1(images * 2 / 60); }
+  var rawGB = round1(images * 15 / 1000);
+  var outGB = round1(rawGB * 3);
+  return {score: score, verdict: VERDICTS[band].label, verdictCls: VERDICTS[band].cls, band: band, capNotes: capNotes, accuracy: accuracyFor(state), products: productsFor(state), gaps: gaps, topFixes: gaps.slice(0, 3), effortDays: effort, weeksOne: weeksOne, weeksTwo: weeksTwo, phases: phases, area: area, images: images, processingHours: processingHours, rawGB: rawGB, outGB: outGB};
+}
+function scoreCls(score) { return score >= 75 ? "green" : (score >= 50 ? "amber" : "red"); }
+// --- DOM BELOW ---
+var selectedUseCase = null;
+function ans(id) { return document.getElementById(id).value; }
+var PRESETS = {
+  ready: {area: 40, images: 400, overlap: "75plus", airspace: "authorised", gcp: "spread", positioning: "rtk", metadata: "known", conditions: "good", licence: "advanced", machine: "gpu", sharing: "yes", accuracy: "yes", repeat: "yes", staff: "yes"},
+  halfbuilt: {area: 12, images: 250, overlap: "60to70", airspace: "waiting", gcp: "few", positioning: "gps", metadata: "known", conditions: "mixed", licence: "standard", machine: "workstation", sharing: "yes", accuracy: "no", repeat: "yes", staff: "no"},
+  scratch: {area: 25, images: 120, overlap: "under60", airspace: "unchecked", gcp: "none", positioning: "gps", metadata: "unsure", conditions: "poor", licence: "none", machine: "laptop", sharing: "no", accuracy: "no", repeat: "no", staff: "no"}
+};
+function applyState(state) {
+  INPUTS.forEach(function (inp) { document.getElementById(inp.id).value = state[inp.id] || ""; });
+  document.getElementById("area").value = state.area;
+  document.getElementById("images").value = state.images;
+}
+function readState() {
+  var state = {area: ans("area"), images: ans("images")};
+  INPUTS.forEach(function (inp) { state[inp.id] = ans(inp.id); });
+  return state;
+}
+function fill(p) {
+  applyState(p);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+document.querySelectorAll("#usecaseRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll("#usecaseRow .pick").forEach(function (x) { x.classList.remove("active"); });
+    b.classList.add("active");
+    selectedUseCase = b.getAttribute("data-usecase");
+    document.getElementById("msg").textContent = "";
+  });
+});
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fill(PRESETS[b.getAttribute("data-preset")]);
+    runPlan();
+  });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  INPUTS.forEach(function (inp) { document.getElementById(inp.id).value = ""; });
+  document.getElementById("area").value = 0;
+  document.getElementById("images").value = 0;
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    return '<div class="card cause"><h3>' + g.question + ' <span class="pill amber">' + g.lost + ' points open</span></h3><p>' + g.fix + ' About ' + g.effort + ' person-days.</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every input is covered. Keep it that way with a test flight over a small area before the first real flight, and a re-run of this planner after every licence or drone change.</p></div>';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.lost + " points open): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var prodHtml = '<div class="card"><h3>What this flight can actually produce</h3><table><tr><th>Product</th><th>Ready</th><th>Why</th></tr>' + r.products.map(function (p) { return "<tr><td><b>" + p.name + "</b></td><td><span class=\"pill " + (p.ok ? "green" : "red") + "\">" + (p.ok ? "Available" : "Not yet") + "</span></td><td>" + p.why + "</td></tr>"; }).join("") + '</table></div>';
+  var phaseHtml = '<div class="card"><h3>The plan, in four phases</h3><table><tr><th>Phase</th><th>Work</th><th>Days</th></tr>' +
+    '<tr><td><b>1. Fix the flight</b></td><td>Overlap, airspace, and the flight plan, checked on the first ten images.</td><td>' + r.phases[0] + '</td></tr>' +
+    '<tr><td><b>2. Fix the ground</b></td><td>Control points surveyed, check points held back, and the licence matched to the products.</td><td>' + r.phases[1] + '</td></tr>' +
+    '<tr><td><b>3. Fly and process</b></td><td>The flight, the processing, and the accuracy check against the held-back points.</td><td>' + r.phases[2] + '</td></tr>' +
+    '<tr><td><b>4. Share and repeat</b></td><td>Publish to the destination, save the flight plan, and set the repeat schedule.</td><td>' + r.phases[3] + '</td></tr></table></div>';
+  var useHtml = selectedUseCase ? '<p>Job under review: <b>' + USECASES[selectedUseCase].label + '</b></p>' : '';
+  var sizeHtml = r.images > 0 ? '<p>Flight size: <b>' + r.area + ' acres, ' + r.images + ' images</b>. Processing: <b>' + (r.processingHours === null ? "no licence, no processing yet" : "about " + r.processingHours + " hours") + '</b>. Storage: <b>' + r.rawGB + ' GB raw, about ' + r.outGB + ' GB of outputs</b>.</p>' : '';
+  var capHtml = r.capNotes.length ? '<p><b>' + r.capNotes.join(" ") + '</b></p>' : '';
+  out.innerHTML =
+    '<div class="scorecard"><p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>' +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    useHtml +
+    '<p>Accuracy: <b>' + r.accuracy + '</b></p>' +
+    sizeHtml +
+    '<p>Your plan leaves <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>, worth <b>' + r.effortDays + ' person-days</b> to fix (' + r.weeksOne + ' weeks for one person, ' + r.weeksTwo + ' for a team of two).</p>' +
+    capHtml + '</div>' +
+    topHtml + prodHtml + phaseHtml + gapsHtml +
+    '<div class="card gate"><h3>Before the flight: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    '<li><label><input type="checkbox"> Checked the airspace and have the authorisation in hand</label></li>' +
+    '<li><label><input type="checkbox"> Set the overlap: 75 percent forward, 65 percent side</label></li>' +
+    '<li><label><input type="checkbox"> Surveyed five or more control points, spread across the site</label></li>' +
+    '<li><label><input type="checkbox"> Held two control points back as check points</label></li>' +
+    '<li><label><input type="checkbox"> Checked the first ten images for GPS metadata and camera parameters</label></li>' +
+    '<li><label><input type="checkbox"> Confirmed the licence matches the products: Standard for 2D, Advanced for 3D</label></li>' +
+    '<li><label><input type="checkbox"> Checked the workstation storage and the backup</label></li>' +
+    '<li><label><input type="checkbox"> Named the sharing destination: ArcGIS Online, or Enterprise 10.9.1 or later</label></li>' +
+    '<li><label><input type="checkbox"> Saved the flight plan so the next flight matches this one</label></li>' +
+    '<li><label><input type="checkbox"> Named the pilot, the processor, and the reviewer who signs the ortho</label></li>' +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runPlan() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var r = planDrone(readState());
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runPlan);
+</script>
+</body>
+</html>
