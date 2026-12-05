@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Disaster Recovery Planner: the assistant will go down, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Disaster Recovery Planner by Janaki Gattu. Answer twelve questions about the provider, the knowledge base, the human fallback, and the readiness, and get a recovery score, a recovery time and a recovery point, the six failure scenarios, and a printable runbook. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Disaster Recovery</p>
+  <h1>AI Assistant Disaster Recovery Planner</h1>
+  <p class="lede">The assistant will go down. The question is whether anyone knows what to do in the first ten minutes. Answer twelve questions about the provider, the knowledge base, the human fallback, and the readiness, and this planner names <b>the recovery score, the recovery time and the recovery point, the six failure scenarios, and the fixes that matter most</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The recovery time and the recovery point are planning estimates from practice, not vendor promises. Nothing you type is sent or stored anywhere. Answer honestly, and answer No when you do not know, because a plan you have not tested is not a plan.</p>
+</header>
+<main>
+  <h2>Which assistant are you planning for?</h2>
+  <p class="secnote">Pick the one closest to yours. It names the assistant under review; the twelve questions are the same for all of them.</p>
+  <div class="pickrow" id="usecaseRow">
+    <button class="pick" type="button" data-usecase="permits">Permit questions, public<small>Residents ask about permits, fees, and timelines. If the assistant is down, the phones take the load.</small></button>
+    <button class="pick" type="button" data-usecase="opendata">Open data questions, public<small>Anyone can ask what the data says. The audience is the whole public, so the recovery bar is the public bar.</small></button>
+    <button class="pick" type="button" data-usecase="helpdesk">GIS helpdesk, internal staff<small>Staff ask where the data lives and how to use the tools. A down assistant means a queue of tickets.</small></button>
+    <button class="pick" type="button" data-usecase="intake">Document intake, public<small>Residents submit forms and documents through the assistant. A down assistant is a service that cannot be reached.</small></button>
+    <button class="pick" type="button" data-usecase="field">Field crew assistant, staff<small>Crews ask questions from a phone, in the field. The fallback is a radio call or a supervisor, not a web page.</small></button>
+    <button class="pick" type="button" data-usecase="phone311">Resident services phone line<small>Residents phone in and the assistant answers first. When it fails, a person must pick up.</small></button>
+  </div>
+
+  <h2>Start with a preset, or answer your own assistant</h2>
+  <p class="secnote">A preset fills in all twelve answers so you can see how the plan works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="wellrun">Well-run public assistant<small>Two providers with a rules-based fallback, daily snapshots, a tested restore, and a staffed channel around the clock. Score 100, Recoverable, recovery under 1 hour.</small></button>
+    <button class="pick" type="button" data-preset="typical">Typical internal assistant<small>One provider, weekly snapshots, a documented restore, and the phones in business hours. Score 47, At risk, 9 gaps, 13.5 days of fixes.</small></button>
+    <button class="pick" type="button" data-preset="boltedon">Chat widget bolted on, no plan<small>One provider, no snapshots, no fallback, nothing written down. Score 4, No plan yet, 12 gaps, 16 days of fixes.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>Provider: can the assistant survive its provider going down?</h2>
+  <p class="secnote">The provider is a single point of failure until a second one exists. A fallback you have never switched to is a hope, not a plan.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="provider">Model provider setup <span>(20 points)</span></label>
+      <select id="provider"><option value="single">One provider, no fallback</option><option value="two-manual">Two providers, switch by hand</option><option value="two-auto">Two providers, automatic failover</option><option value="provider-plus">Provider plus a self-hosted or rules-based fallback</option></select>
+    </div>
+  </div>
+
+  <h2>Knowledge base: can you rebuild what it answers from?</h2>
+  <p class="secnote">The answers come from the documents. If the documents are gone, the assistant has nothing true to say.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="kbSnapshot">Knowledge base snapshots <span>(10 points)</span></label>
+      <select id="kbSnapshot"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="never">Never taken</option></select>
+    </div>
+    <div class="q">
+      <label for="kbRestore">Restore from a snapshot tested <span>(10 points)</span></label>
+      <select id="kbRestore"><option value="tested">Yes, restored in the last 6 months</option><option value="documented">Documented, never tested</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>Human fallback: who answers when the assistant cannot?</h2>
+  <p class="secnote">Every outage ends the same way: a person answers the phone. The question is whether anyone is there, and whether they know what to say.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="fallbackHours">Staffed fallback channel <span>(10 points)</span></label>
+      <select id="fallbackHours"><option value="none">No staffed channel</option><option value="business">Business hours</option><option value="extended">Extended hours, evenings and Saturdays</option><option value="allhours">24 hours a day, 7 days a week</option></select>
+    </div>
+    <div class="q">
+      <label for="handoff">Handoff to a person tested end to end <span>(10 points)</span></label>
+      <select id="handoff"><option value="tested">Yes, tested end to end</option><option value="documented">Documented, never tested</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>Data and logs: what survives, and what is protected?</h2>
+  <p class="secnote">After an incident, the logs are the evidence. After a bad answer, they are the only way to know who was told what.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="logs">Conversation logs <span>(8 points)</span></label>
+      <select id="logs"><option value="backedup">Retained and backed up</option><option value="retained">Retained, no backup</option><option value="no">Not retained</option></select>
+    </div>
+    <div class="q">
+      <label for="pii">Personal data in the logs handled and documented <span>(7 points)</span></label>
+      <select id="pii"><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>Readiness: is the plan written, drilled, and owned?</h2>
+  <p class="secnote">Five yes-or-no questions. A plan that is not written, not drilled, and not owned is a plan that does not exist.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="runbook">Recovery runbook written <span>(5 points)</span></label>
+      <select id="runbook"><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="drill">Restore drill run in the last 6 months <span>(5 points)</span></label>
+      <select id="drill"><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="rto">Recovery time and recovery point set in writing <span>(5 points)</span></label>
+      <select id="rto"><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="oncall">On-call person named, with a backup <span>(5 points)</span></label>
+      <select id="oncall"><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="comms">Public notice template ready for each scenario <span>(5 points)</span></label>
+      <select id="comms"><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my recovery</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the plan is scored</h3>
+    <ol>
+      <li><b>Twelve inputs, weighted by group.</b> Provider 20, knowledge base 20, human fallback 20, data and logs 15, readiness 25. That adds up to 100.</li>
+      <li><b>Every input scores what it is worth, not what you wish it was.</b> A fallback that is documented but never tested scores half. A snapshot that is never taken scores nothing.</li>
+      <li><b>One provider and nobody to answer the phone drops the verdict a full band.</b> A score of 54 with no fallback is not Partly covered. The verdict bands are 75 and above Recoverable, 50 to 74 Partly covered, 25 to 49 At risk, and below 25 No plan yet.</li>
+      <li><b>The recovery time and the recovery point come from your answers, not from a promise.</b> The recovery time follows the provider setup and the tested handoff; the recovery point follows the snapshot cadence.</li>
+      <li><b>The Manage function of the NIST AI Risk Management Framework 1.0, January 2023, covers incident response, recovery, and communication.</b> MANAGE 4.1 and 4.3 cover post-deployment monitoring, incident response, and communicating incidents; MANAGE 2.4 covers a mechanism to disengage a system that behaves badly. Recovery time objective and recovery point objective are business continuity terms, ISO 22301. The weights, verdict bands, day rates, and fix wording are planning rules from practice, not NIST numbers.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: NIST, Artificial Intelligence Risk Management Framework 1.0 (NIST AI 100-1), January 2023 (the four functions Govern, Map, Measure, and Manage; Manage covers incident response, recovery, and communication, MANAGE 4.1 and 4.3, and a mechanism to disengage a system that behaves badly, MANAGE 2.4). ISO 22301 business continuity: the recovery time objective and the recovery point objective. Janaki Gattu, <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering: The Discipline That Separates Production AI Agents from Demos</a>, LinkedIn article (the third failed call falls back to a person). The <a href="https://janakigattu.github.io/projects/ai-assistant-incident-response-playbook/">AI Assistant Incident Response Playbook</a> covers the first hour of an incident, the <a href="https://janakigattu.github.io/projects/ai-assistant-fallback-degradation-planner/">AI Assistant Fallback and Degradation Planner</a> covers what happens inside a conversation when a call fails, and the <a href="https://janakigattu.github.io/projects/webgisdr-backup-recovery-planner/">WebGISDR Backup and Recovery Planner</a> covers the same question for ArcGIS Enterprise.</p>
+</main>
+<footer>
+  <h2>Write the plan before the outage writes it for you</h2>
+  <p>A recovery plan is cheapest on a quiet day. The work that follows, a drill every six months, a restore test after every knowledge base change, and a re-run of this planner after every provider or model change, is what keeps the score from sliding back. <b>Email Janaki with your score and the scenario that worries you most</b>, and she will scope the recovery plan around them.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Disaster%20Recovery%20Plan">Email Janaki</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Book a session</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+// --- PURE LOGIC (extracted and tested in Node; no DOM below this line is used by tests) ---
+var INPUTS = [
+  {id: "provider", group: "Provider", question: "Model provider setup", fix: "Add a second provider with a manual switch, and a rules-based fallback for the questions that cannot wait.", effort: 5, options: [
+    {value: "single", label: "One provider, no fallback", points: 4},
+    {value: "two-manual", label: "Two providers, switch by hand", points: 12},
+    {value: "two-auto", label: "Two providers, automatic failover", points: 16},
+    {value: "provider-plus", label: "Provider plus a self-hosted or rules-based fallback", points: 20}]},
+  {id: "kbSnapshot", group: "Knowledge base", question: "Knowledge base snapshots", fix: "Take a snapshot of the knowledge base every day, and keep the last 30.", effort: 1, options: [
+    {value: "daily", label: "Daily", points: 10},
+    {value: "weekly", label: "Weekly", points: 6},
+    {value: "monthly", label: "Monthly", points: 3},
+    {value: "never", label: "Never taken", points: 0}]},
+  {id: "kbRestore", group: "Knowledge base", question: "Restore from a snapshot tested", fix: "Restore the knowledge base from a snapshot on a test system, and time it.", effort: 1, options: [
+    {value: "tested", label: "Yes, restored in the last 6 months", points: 10},
+    {value: "documented", label: "Documented, never tested", points: 5},
+    {value: "no", label: "No", points: 0}]},
+  {id: "fallbackHours", group: "Human fallback", question: "Staffed fallback channel", fix: "Staff a fallback channel for the hours the assistant serves, and publish the number.", effort: 3, options: [
+    {value: "none", label: "No staffed channel", points: 0},
+    {value: "business", label: "Business hours", points: 6},
+    {value: "extended", label: "Extended hours, evenings and Saturdays", points: 8},
+    {value: "allhours", label: "24 hours a day, 7 days a week", points: 10}]},
+  {id: "handoff", group: "Human fallback", question: "Handoff to a person tested end to end", fix: "Test the handoff end to end: a real question, a real person, a real answer.", effort: 0.5, options: [
+    {value: "tested", label: "Yes, tested end to end", points: 10},
+    {value: "documented", label: "Documented, never tested", points: 5},
+    {value: "no", label: "No", points: 0}]},
+  {id: "logs", group: "Data and logs", question: "Conversation logs", fix: "Back up the conversation logs with the rest of the system, and check the backup restores.", effort: 1, options: [
+    {value: "backedup", label: "Retained and backed up", points: 8},
+    {value: "retained", label: "Retained, no backup", points: 4},
+    {value: "no", label: "Not retained", points: 0}]},
+  {id: "pii", group: "Data and logs", question: "Personal data in the logs handled and documented", fix: "Write down what personal data the logs hold, who can see it, and when it is deleted.", effort: 1, options: [
+    {value: "yes", label: "Yes", points: 7},
+    {value: "no", label: "No", points: 0}]},
+  {id: "runbook", group: "Readiness", question: "Recovery runbook written", fix: "Write the runbook: who is called, what is switched off, what the public is told.", effort: 1, options: [
+    {value: "yes", label: "Yes", points: 5},
+    {value: "no", label: "No", points: 0}]},
+  {id: "drill", group: "Readiness", question: "Restore drill run in the last 6 months", fix: "Run a restore drill: switch the provider off on purpose, and time the recovery.", effort: 1, options: [
+    {value: "yes", label: "Yes", points: 5},
+    {value: "no", label: "No", points: 0}]},
+  {id: "rto", group: "Readiness", question: "Recovery time and recovery point set in writing", fix: "Set the recovery time and the recovery point in writing, and get the service owner to sign them.", effort: 0.5, options: [
+    {value: "yes", label: "Yes", points: 5},
+    {value: "no", label: "No", points: 0}]},
+  {id: "oncall", group: "Readiness", question: "On-call person named, with a backup", fix: "Name one on-call person, with a backup, and a way to reach them out of hours.", effort: 0.5, options: [
+    {value: "yes", label: "Yes", points: 5},
+    {value: "no", label: "No", points: 0}]},
+  {id: "comms", group: "Readiness", question: "Public notice template ready for each scenario", fix: "Write the public notice now: what happened, what still works, when the next update comes.", effort: 0.5, options: [
+    {value: "yes", label: "Yes", points: 5},
+    {value: "no", label: "No", points: 0}]}
+];
+var USECASES = {
+  permits: {label: "Permit questions, public", scope: "Residents ask about permits, fees, and timelines. If the assistant is down, the phones take the load."},
+  opendata: {label: "Open data questions, public", scope: "Anyone can ask what the data says. The audience is the whole public, so the recovery bar is the public bar."},
+  helpdesk: {label: "GIS helpdesk, internal staff", scope: "Staff ask where the data lives and how to use the tools. A down assistant means a queue of tickets."},
+  intake: {label: "Document intake, public", scope: "Residents submit forms and documents through the assistant. A down assistant is a service that cannot be reached."},
+  field: {label: "Field crew assistant, staff", scope: "Crews ask questions from a phone, in the field. The fallback is a radio call or a supervisor, not a web page."},
+  phone311: {label: "Resident services phone line", scope: "Residents phone in and the assistant answers first. When it fails, a person must pick up."}
+};
+var VERDICTS = [
+  {label: "No plan yet", cls: "red"},
+  {label: "At risk", cls: "red"},
+  {label: "Partly covered", cls: "amber"},
+  {label: "Recoverable", cls: "green"}
+];
+var SCENARIOS = [
+  {id: "provider-outage", name: "The model provider is down", breaks: "Every answer stops. The assistant cannot reply at all.", action: "Switch to the fallback provider or the rules-based fallback, and post the service notice.", owner: "On-call engineer"},
+  {id: "model-withdrawn", name: "The model is withdrawn or replaced", breaks: "The pinned model version disappears, or the new version answers differently.", action: "Pin the replacement version, re-run the eval set, and compare answers before relaunch.", owner: "Assistant owner"},
+  {id: "kb-corrupt", name: "The knowledge base is corrupted or wrong", breaks: "Answers quote the wrong document, or the retrieval returns nothing.", action: "Restore the last good snapshot, then re-check the five most-asked questions.", owner: "Knowledge base owner"},
+  {id: "injection", name: "Prompt injection or poisoned content", breaks: "A crafted question makes the assistant reveal instructions or repeat a planted document.", action: "Take the affected answers offline, remove the poisoned source, and re-run the injection test set.", owner: "Security lead"},
+  {id: "channel-down", name: "The channel is down", breaks: "The website, the chat widget, or the phone line fails, and nobody can reach the assistant.", action: "Move the service notice to the working channel and route questions to the staffed fallback.", owner: "Service owner"},
+  {id: "cost-spike", name: "A cost spike or rate limit", breaks: "Usage jumps, the bill jumps with it, or the provider throttles the assistant mid-conversation.", action: "Cap the spend, switch the heavy traffic to the cheaper model, and check the usage log for the cause.", owner: "Assistant owner"}
+];
+function maxPoints(inp) {
+  return Math.max.apply(null, inp.options.map(function (o) { return o.points; }));
+}
+function pointsFor(inp, value) {
+  var hit = inp.options.filter(function (o) { return o.value === value; })[0];
+  return hit ? hit.points : 0;
+}
+function rtoFor(s) {
+  if ((s.provider === "two-auto" || s.provider === "provider-plus") && s.handoff === "tested") { return "Under 1 hour"; }
+  if (s.provider === "two-auto" || s.provider === "provider-plus") { return "1 to 4 hours, if the switch works when it is needed"; }
+  if (s.provider === "two-manual" && s.fallbackHours !== "none") { return "1 to 4 hours, degraded service on the phones"; }
+  if (s.provider === "two-manual") { return "1 to 4 hours if someone is there to make the switch"; }
+  if (s.fallbackHours !== "none") { return "Hours, set by the provider, with the phones as the service"; }
+  return "Undefined: the service is down until the provider recovers";
+}
+function rpoFor(s) {
+  if (s.kbSnapshot === "daily") { return "Up to 24 hours of knowledge base changes"; }
+  if (s.kbSnapshot === "weekly") { return "Up to 7 days of knowledge base changes"; }
+  if (s.kbSnapshot === "monthly") { return "Up to 30 days of knowledge base changes"; }
+  return "The whole knowledge base, if it can be rebuilt at all";
+}
+function scenarioRecovery(id, s) {
+  if (id === "provider-outage") { return "Recovery time: " + rtoFor(s) + "."; }
+  if (id === "kb-corrupt") { return "Restore the last good snapshot, then re-check the five most-asked questions. Recovery point: " + rpoFor(s) + "."; }
+  if (id === "model-withdrawn") { return "1 to 2 days: the eval set decides whether it is a swap or a rebuild."; }
+  if (id === "injection") { return "Hours to a day, once the poisoned source is found."; }
+  if (id === "channel-down") { return "Set by the channel, not the assistant. The fallback channel carries the service."; }
+  return "Same day, once the cap and the cheaper route are set.";
+}
+function planRecovery(state) {
+  var score = 0, gaps = [];
+  INPUTS.forEach(function (inp) {
+    var p = pointsFor(inp, state[inp.id]);
+    var m = maxPoints(inp);
+    score += p;
+    if (p < m) { gaps.push({id: inp.id, group: inp.group, question: inp.question, fix: inp.fix, effort: inp.effort, lost: m - p}); }
+  });
+  gaps.sort(function (a, b) { return (b.lost - a.lost) || (a.effort - b.effort); });
+  var band = score >= 75 ? 3 : (score >= 50 ? 2 : (score >= 25 ? 1 : 0));
+  var downgraded = false;
+  if (state.provider === "single" && state.fallbackHours === "none" && band > 0) { band -= 1; downgraded = true; }
+  var effort = Math.round(gaps.reduce(function (a, g) { return a + g.effort; }, 0) * 10) / 10;
+  var weeksOne = Math.round(effort / 5 * 10) / 10;
+  var weeksTwo = Math.round(effort / 10 * 10) / 10;
+  var scenarios = SCENARIOS.map(function (sc) {
+    return {name: sc.name, breaks: sc.breaks, action: sc.action, owner: sc.owner, recovery: scenarioRecovery(sc.id, state)};
+  });
+  return {score: score, verdict: VERDICTS[band].label, verdictCls: VERDICTS[band].cls, band: band, downgraded: downgraded, rto: rtoFor(state), rpo: rpoFor(state), gaps: gaps, topFixes: gaps.slice(0, 3), effortDays: effort, weeksOne: weeksOne, weeksTwo: weeksTwo, scenarios: scenarios};
+}
+function scoreCls(score) { return score >= 75 ? "green" : (score >= 50 ? "amber" : "red"); }
+// --- DOM BELOW ---
+var selectedUseCase = null;
+function ans(id) { return document.getElementById(id).value; }
+var PRESETS = {
+  wellrun: {provider: "provider-plus", kbSnapshot: "daily", kbRestore: "tested", fallbackHours: "allhours", handoff: "tested", logs: "backedup", pii: "yes", runbook: "yes", drill: "yes", rto: "yes", oncall: "yes", comms: "yes"},
+  typical: {provider: "single", kbSnapshot: "weekly", kbRestore: "documented", fallbackHours: "business", handoff: "documented", logs: "retained", pii: "yes", runbook: "yes", drill: "no", rto: "no", oncall: "yes", comms: "no"},
+  boltedon: {provider: "single", kbSnapshot: "never", kbRestore: "no", fallbackHours: "none", handoff: "no", logs: "no", pii: "no", runbook: "no", drill: "no", rto: "no", oncall: "no", comms: "no"}
+};
+function applyState(state) {
+  INPUTS.forEach(function (inp) { document.getElementById(inp.id).value = state[inp.id] || ""; });
+}
+function readState() {
+  var state = {};
+  INPUTS.forEach(function (inp) { state[inp.id] = ans(inp.id); });
+  return state;
+}
+function fill(p) {
+  applyState(p);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+document.querySelectorAll("#usecaseRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll("#usecaseRow .pick").forEach(function (x) { x.classList.remove("active"); });
+    b.classList.add("active");
+    selectedUseCase = b.getAttribute("data-usecase");
+    document.getElementById("msg").textContent = "";
+  });
+});
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fill(PRESETS[b.getAttribute("data-preset")]);
+    runPlan();
+  });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  INPUTS.forEach(function (inp) { document.getElementById(inp.id).value = ""; });
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    return '<div class="card cause"><h3>' + g.question + ' <span class="pill amber">' + g.lost + ' points open</span></h3><p>' + g.fix + ' About ' + g.effort + ' person-days.</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every input is covered. Keep it that way with a drill every six months and a restore test after every knowledge base change.</p></div>';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.lost + " points open): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var scenHtml = '<div class="card"><h3>Six failure scenarios, and what happens in each</h3><table><tr><th>Scenario</th><th>What breaks</th><th>First action</th><th>Who</th><th>Recovery</th></tr>' + r.scenarios.map(function (sc) { return "<tr><td><b>" + sc.name + "</b></td><td>" + sc.breaks + "</td><td>" + sc.action + "</td><td>" + sc.owner + "</td><td>" + sc.recovery + "</td></tr>"; }).join("") + '</table></div>';
+  var useHtml = selectedUseCase ? '<p>Assistant under review: <b>' + USECASES[selectedUseCase].label + '</b></p>' : '';
+  out.innerHTML =
+    '<div class="scorecard"><p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>' +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    useHtml +
+    '<p>Recovery time: <b>' + r.rto + '</b></p>' +
+    '<p>Recovery point: <b>' + r.rpo + '</b></p>' +
+    '<p>Your plan leaves <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>, worth <b>' + r.effortDays + ' person-days</b> to fix (' + r.weeksOne + ' weeks for one person, ' + r.weeksTwo + ' for a team of two).' +
+    (r.downgraded ? ' <b>One provider and nobody to answer the phone drops the verdict a full band whatever the score says.</b>' : '') + '</p></div>' +
+    topHtml + scenHtml + gapsHtml +
+    '<div class="card gate"><h3>After the plan: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    '<li><label><input type="checkbox"> Switched the provider off on purpose and timed the recovery</label></li>' +
+    '<li><label><input type="checkbox"> Restored the knowledge base from a snapshot on a test system</label></li>' +
+    '<li><label><input type="checkbox"> Tested the handoff with a real question, a real person, and a real answer</label></li>' +
+    '<li><label><input type="checkbox"> Wrote the runbook: who is called, what is switched off, what the public is told</label></li>' +
+    '<li><label><input type="checkbox"> Set the recovery time and the recovery point in writing, with the service owner</label></li>' +
+    '<li><label><input type="checkbox"> Named one on-call person, with a backup, and a way to reach them out of hours</label></li>' +
+    '<li><label><input type="checkbox"> Wrote the public notice for each of the six scenarios</label></li>' +
+    '<li><label><input type="checkbox"> Capped the spend, and named the cheaper model for heavy traffic</label></li>' +
+    '<li><label><input type="checkbox"> Backed up the conversation logs, and checked the backup restores</label></li>' +
+    '<li><label><input type="checkbox"> Put the plan on a six-month schedule, and after every provider or model change</label></li>' +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runPlan() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var r = planRecovery(readState());
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runPlan);
+</script>
+</body>
+</html>
