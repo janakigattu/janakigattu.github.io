@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Privacy Impact Assessment Builder: answer twelve questions and get the DPIA determination, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Privacy Impact Assessment Builder by Janaki Gattu. Answer twelve questions about your assistant and get the DPIA determination under GDPR Article 35, the four required contents drafted, and the gaps to close. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=date],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .field select{appearance:none}
+  .check{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px;color:var(--muted);cursor:pointer}
+  .check input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+  .check b{color:var(--text)}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:8px}
+  .panel p b{color:#d4d4d4}
+  .panel table{width:100%;border-collapse:collapse;color:var(--muted);font-size:.95rem;margin-top:6px}
+  .panel th,.panel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .panel th{color:var(--text)}
+  .panel .num{font-weight:800;color:var(--accent)}
+  .draft{border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin-bottom:18px}
+  .draft h4{font-size:1rem;margin-bottom:4px}
+  .draft p{color:var(--muted)}
+  .callout{background:#052e16;border:1px solid #14532d;border-radius:12px;padding:16px 20px;margin-bottom:16px}
+  .callout h3{font-size:1.05rem;margin-bottom:6px}
+  .callout p{color:#bbf7d0}
+  .warn{background:#451a03;border:1px solid #78350f;border-radius:12px;padding:16px 20px;margin-bottom:16px}
+  .warn h3{font-size:1.05rem;margin-bottom:6px;color:#fde68a}
+  .warn p{color:#fde68a}
+  .sources{color:var(--muted);margin:0 0 10px 18px}
+  .sources li{margin-bottom:8px}
+  .cta{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .cta p{color:var(--muted)}
+  .cta p b{color:var(--text)}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--faint);font-size:.9rem}
+  @media print{
+    body{background:#fff;color:#111}
+    .wrap{max-width:100%}
+    header,.btns,.presets,.check,.cta,footer{display:none}
+    .scorecard,.panel,.callout,.warn{border-color:#999;break-inside:avoid}
+    a{color:#111}
+    .scorecard .big,.panel .num{color:#111}
+    .lede,.secnote,.panel p,.panel li,.scorecard p{color:#333}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<a class="back" href="../../index.html">&larr; Janaki Gattu</a>
+<p class="eyebrow">AI Services &middot; Working tool</p>
+<h1>AI Assistant Privacy Impact Assessment Builder</h1>
+<p class="lede">The cheapest privacy problem is the one you find before launch. Answer twelve questions about your assistant and get the DPIA determination, the four required contents drafted, and the gaps to close.</p>
+<p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type is sent anywhere or stored anywhere. This is a planning guide built from the published rules, not legal advice.</p>
+</header>
+<main>
+<h2>Start with a sample, or answer from scratch</h2>
+<p class="secnote">Three sample assistants, all fictional. Pick one to see a finished assessment, then change the answers to match your assistant.</p>
+<div class="presets">
+<button class="preset active" id="preset-small" onclick="applyPreset('small')">Small business internal assistant</button>
+<button class="preset" id="preset-agency" onclick="applyPreset('agency')">Public agency resident assistant</button>
+<button class="preset" id="preset-hiring" onclick="applyPreset('hiring')">Hiring screening assistant</button>
+<button class="preset" onclick="clearAll()">Clear all</button>
+</div>
+
+<h2>The assistant</h2>
+<p class="secnote">The assessment is written about one assistant. Name it, and the draft below uses these details.</p>
+<div class="grid">
+<div class="field"><label>Assistant name<small>What the team calls it.</small></label><input type="text" id="assistant" value="Handbook Helper"></div>
+<div class="field"><label>Organisation<small>The controller, the organisation deciding how the data is used.</small></label><input type="text" id="org" value="Sample small business"></div>
+<div class="field full"><label>What is it for, in one line?<small>The purpose the assessment is judged against.</small></label><input type="text" id="purpose" value="Answer staff questions from the staff handbook."></div>
+<div class="field"><label>Next review date<small>A DPIA is reviewed at least when the risk changes (Article 35(11)).</small></label><input type="date" id="reviewDate" value="2027-06-04"></div>
+</div>
+
+<h2>1. Data types and sensitivity</h2>
+<p class="secnote">What the assistant touches, and whose it is. Sensitive data and vulnerable people raise the risk fast.</p>
+<div class="grid">
+<div class="field"><label>What personal data does the assistant touch?<small>Personal data is any information about an identifiable person.</small></label><select id="dataTypes">
+<option value="names">Names and work email only</option>
+<option value="contact">Names, contact details, and internal documents</option>
+<option value="records">Customer records with financial or location data</option>
+<option value="sensitive">Sensitive data: health, biometric, precise location, or criminal records</option>
+</select></div>
+<div class="field"><label>Whose data is it?<small>Children, patients, and people under assessment count as vulnerable.</small></label><select id="whoseData">
+<option value="staff">Staff and business contacts only</option>
+<option value="public">Customers and members of the public</option>
+<option value="assessed">Job applicants, or employees under assessment</option>
+<option value="vulnerable">A mix including children or other vulnerable people</option>
+</select></div>
+</div>
+
+<h2>2. Decisions and effects</h2>
+<p class="secnote">What the assistant does with the data, and what a wrong answer can do to a person.</p>
+<div class="grid">
+<div class="field"><label>What does the assistant do with the data?<small>Scoring and deciding are the highest-risk uses.</small></label><select id="doesWhat">
+<option value="answers">Answers questions from documents a human already approved</option>
+<option value="drafts">Drafts replies a human reviews before sending</option>
+<option value="ranks">Ranks, scores, or shortlists people</option>
+<option value="decides">Decides who gets a service, benefit, or job</option>
+</select></div>
+<div class="field"><label>Can a person be refused a service or harmed by a wrong answer?<small>The harm a wrong answer can do is the risk the assessment measures.</small></label><select id="harm">
+<option value="informs">No, the assistant only informs</option>
+<option value="wastes">A wrong answer wastes time but changes nothing</option>
+<option value="delays">A wrong answer could delay or misroute a case</option>
+<option value="denies">Yes, a wrong answer can deny or delay a service, benefit, or job</option>
+</select></div>
+</div>
+
+<h2>3. Scale</h2>
+<p class="secnote">How many people, and how long the data is kept. Large scale plus sensitive data is one of the cases where a DPIA is always required.</p>
+<div class="grid">
+<div class="field"><label>How many people does the data cover?<small>Count the people, not the records.</small></label><select id="people">
+<option value="small">Under 100</option>
+<option value="medium">100 to 10,000</option>
+<option value="large">10,000 to 100,000</option>
+<option value="huge">Over 100,000</option>
+</select></div>
+<div class="field"><label>How long is conversation and document data kept?<small>Retention is a risk decision, not a storage decision.</small></label><select id="retention">
+<option value="month">30 days or less, then deleted</option>
+<option value="year">Up to 12 months</option>
+<option value="long">Over 12 months</option>
+<option value="none">No retention rule set</option>
+</select></div>
+</div>
+
+<h2>4. Storage, sharing, and transfers</h2>
+<p class="secnote">Where the data goes once it leaves the person. A provider with no contract, or data used to train models, is the worst answer here.</p>
+<div class="grid">
+<div class="field"><label>Where does the data go?<small>Logging on means the provider keeps a copy of the conversations.</small></label><select id="whereGoes">
+<option value="inside">Stays inside our own systems</option>
+<option value="provider">To a named model provider under contract, logging off</option>
+<option value="logging">To a model provider with logging on, or to a shared drive</option>
+<option value="training">To a provider with no contract, or used to train models</option>
+</select></div>
+<div class="field"><label>Does data leave your country or region?<small>A transfer needs a lawful route: an adequacy decision or standard clauses.</small></label><select id="transfer">
+<option value="no">No</option>
+<option value="adequate">Yes, to a country with an adequacy decision or standard clauses</option>
+<option value="unchecked">Yes, and we have not checked the transfer route</option>
+</select></div>
+</div>
+
+<h2>5. People and process</h2>
+<p class="secnote">Who owns the privacy work, and whether the people whose data it is have been asked.</p>
+<div class="grid">
+<div class="field"><label>Who owns the privacy work?<small>The DPO's advice must be sought where one is designated (Article 35(2)).</small></label><select id="owner">
+<option value="dpo">A named owner, and the DPO has been consulted</option>
+<option value="owner">A named owner, DPO not yet consulted</option>
+<option value="nobody">No named owner</option>
+</select></div>
+<div class="field"><label>Has anyone asked the people whose data it is?<small>Their views should be sought where appropriate (Article 35(9)).</small></label><select id="views">
+<option value="sought">Yes, their views were sought and recorded</option>
+<option value="planned">Planned, not yet done</option>
+<option value="never">No, and no plan to</option>
+</select></div>
+</div>
+
+<h2>6. Safeguards</h2>
+<p class="secnote">What stops the data from spreading, and who is in charge of the decisions that matter.</p>
+<div class="grid">
+<div class="field"><label>Does the assistant only get what it needs, and can only named people read the logs?<small>Data minimisation is a safeguard, not a preference.</small></label><select id="minimisation">
+<option value="tight">Only what it needs, named readers only</option>
+<option value="loose">Mostly, but log access is broad</option>
+<option value="open">Everything goes in, anyone can read the logs</option>
+</select></div>
+<div class="field"><label>Is a human in charge of every decision that matters, and can a person opt out?<small>The human in charge is the first gate of the Harness Readiness Check.</small></label><select id="review">
+<option value="human">A human decides, and people can opt out</option>
+<option value="some">A human checks some outputs, no opt-out yet</option>
+<option value="alone">The assistant decides alone</option>
+</select></div>
+</div>
+
+<h2>The two extra triggers</h2>
+<p class="secnote">Two of the nine high-risk criteria are not covered by the twelve questions. Tick them if they apply to this assistant.</p>
+<label class="check"><input type="checkbox" id="monitoring"> <span><b>Systematic monitoring.</b> The assistant systematically watches people, for example it records calls or tracks behaviour.</span></label>
+<label class="check"><input type="checkbox" id="combining"> <span><b>Matching or combining datasets.</b> The assistant combines datasets from different sources about the same person.</span></label>
+
+<div class="btns">
+<button class="go" onclick="render()">Build my DPIA</button>
+<button class="ghost" onclick="window.print()">Print</button>
+</div>
+<div id="results"></div>
+
+<h2>How the determination works</h2>
+<p class="secnote">The builder applies the rules as they are published, not as a guess. Three checks, in order.</p>
+<div class="panel">
+<h3>1. The three cases where a DPIA is always required (GDPR Article 35(3))</h3>
+<ul>
+<li><b>(a) Systematic and extensive evaluation, including profiling,</b> on which decisions are based that produce legal effects or similarly significantly affect the person. An assistant that scores applicants and shortlists them is this case.</li>
+<li><b>(b) Large-scale processing of special category data</b> (Article 9) or criminal conviction data (Article 10). Sensitive data about more than 10,000 people is this case.</li>
+<li><b>(c) Systematic monitoring of a publicly accessible area on a large scale.</b> Monitoring plus more than 10,000 people is this case.</li>
+</ul>
+</div>
+<div class="panel">
+<h3>2. The nine high-risk criteria (WP248 guidelines, endorsed by the EDPB)</h3>
+<p>Evaluation or scoring; automated decision-making with legal or similar significant effect; systematic monitoring; sensitive data or data of a highly personal nature; data processed on a large scale; matching or combining datasets; data concerning vulnerable data subjects; innovative use of new technology; processing that prevents data subjects from exercising a right or using a service. The guidelines say that in most cases, processing meeting two criteria requires a DPIA, and in some cases one criterion is enough. Every AI assistant meets the new technology criterion, so every assistant starts at one.</p>
+</div>
+<div class="panel">
+<h3>3. The four contents a DPIA must contain (GDPR Article 35(7))</h3>
+<ul>
+<li><b>A systematic description</b> of the processing operations and the purposes.</li>
+<li><b>An assessment of the necessity and proportionality</b> of the processing in relation to the purposes.</li>
+<li><b>An assessment of the risks</b> to the rights and freedoms of natural persons.</li>
+<li><b>The measures envisaged to address the risks,</b> including safeguards, security measures, and mechanisms to ensure the protection of personal data.</li>
+</ul>
+<p>Where the assessment shows a high risk the controller cannot mitigate, Article 36 requires consulting the supervisory authority before processing starts. The DPO's advice must be sought where one is designated, data subjects' views should be sought where appropriate, and the assessment must be reviewed at least when the risk changes.</p>
+</div>
+<div class="panel">
+<h3>California: the CCPA risk assessment and ADMT rules</h3>
+<p>The California Privacy Protection Agency's final regulations were approved on September 23, 2025 and take effect January 1, 2026. Businesses whose processing presents a significant risk to consumers' privacy must conduct a written risk assessment. Businesses that use automated decision-making technology (ADMT) to make a significant decision about a California consumer, affecting finances, housing, education, employment, or health care, must conduct a risk assessment, give pre-use notice, and offer an opt-out, from January 1, 2027. If this assistant scores or decides about people in California, that rule applies to it.</p>
+</div>
+
+<h2>Sources</h2>
+<ul class="sources">
+<li>GDPR Article 35 (data protection impact assessment) and Article 36 (prior consultation). The DPIA must be carried out before processing starts, must contain the four elements in Article 35(7), and must be reviewed at least when the risk changes. <a href="http://gdpr-law.eu/key_issues/gdpr-privacy-impact-assessment/" target="_blank" rel="noopener">gdpr-law.eu: GDPR Privacy Impact Assessment, when Article 35 requires one</a></li>
+<li>Article 29 Working Party Guidelines on Data Protection Impact Assessment (WP248 rev.01): the nine high-risk criteria, and the rule that two criteria mean a DPIA in most cases. Endorsed by the European Data Protection Board.</li>
+<li>California Privacy Protection Agency final CCPA regulations on ADMT, risk assessments, and cybersecurity audits, approved September 23, 2025; risk assessment compliance from January 1, 2026, ADMT compliance from January 1, 2027. <a href="https://www.whitecase.com/insight-alert/cppa-finalizes-rules-admt-risk-assessments-and-cybersecurity-audits-requirements" target="_blank" rel="noopener">White and Case: CPPA finalizes rules on ADMT, risk assessments, and cybersecurity audits</a></li>
+<li>Janaki's Harness Engineering article for the rule behind the safeguards: keep a human in charge of the result, scope write access, and log everything. <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/" target="_blank" rel="noopener">Harness Engineering: the discipline that separates production AI from a demo</a></li>
+<li>Prior and next steps on this site: the AI Acceptable Use Policy Builder writes the policy this assessment sits under, the Enterprise GIS Governance Scorecard Agent scores the governance around it, the AI Assistant Security Reviewer checks the security measures, and the AI Assistant Data Retention Planner sets the retention rule.</li>
+</ul>
+
+<div class="cta">
+<p><b>What to do next.</b> The determination is the starting point, not the assessment. Take the draft below to your DPO, or email Janaki with the assistant name, the score, and the determination, and she will tell you which gap to close first: <a href="mailto:gjanaki360@gmail.com?subject=DPIA%20assessment">gjanaki360@gmail.com</a>. Or <a href="../../index.html#book">book a session</a>.</p>
+</div>
+</main>
+<footer>
+<p><a href="../../index.html">&larr; Back to Janaki Gattu</a> &middot; Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect.</p>
+</footer>
+</div>
+<script>
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function lc(s){return s? s.charAt(0).toLowerCase()+s.slice(1): s;}
+function roundHalf(x){return Math.round(x*2)/2;}
+function short(map,v){return map[v]||"not answered yet";}
+
+var SCORES={
+  dataTypes:{names:10,contact:7,records:4,sensitive:0},
+  whoseData:{staff:10,public:6,assessed:2,vulnerable:0},
+  doesWhat:{answers:12,drafts:9,ranks:3,decides:0},
+  harm:{informs:8,wastes:5,delays:2,denies:0},
+  people:{small:8,medium:5,large:2,huge:0},
+  retention:{month:7,year:4,long:1,none:0},
+  whereGoes:{inside:8,provider:5,logging:2,training:0},
+  transfer:{no:7,adequate:4,unchecked:0},
+  owner:{dpo:8,owner:5,nobody:0},
+  views:{sought:7,planned:3,never:0},
+  minimisation:{tight:8,loose:4,open:0},
+  review:{human:7,some:3,alone:0}
+};
+var SHORT={
+  dataTypes:{names:"names and work email only",contact:"names, contact details, and internal documents",records:"customer records with financial or location data",sensitive:"sensitive data such as health, biometric, precise location, or criminal records"},
+  whoseData:{staff:"staff and business contacts",public:"customers and members of the public",assessed:"job applicants and employees under assessment",vulnerable:"a mix including children and other vulnerable people"},
+  doesWhat:{answers:"answers questions from documents a human already approved",drafts:"drafts replies a human reviews before sending",ranks:"ranks, scores, or shortlists people",decides:"decides who gets a service, benefit, or job"},
+  harm:{informs:"a wrong answer only informs, it cannot refuse or harm anyone",wastes:"a wrong answer wastes time but changes nothing",delays:"a wrong answer could delay or misroute a case",denies:"a wrong answer can deny or delay a service, benefit, or job"},
+  people:{small:"under 100 people",medium:"100 to 10,000 people",large:"10,000 to 100,000 people",huge:"over 100,000 people"},
+  retention:{month:"30 days or less, then deleted",year:"up to 12 months",long:"over 12 months",none:"no retention rule set"},
+  whereGoes:{inside:"inside our own systems",provider:"to a named model provider under contract, logging off",logging:"to a model provider with logging on, or to a shared drive",training:"to a provider with no contract, or used to train models"},
+  transfer:{no:"no data leaves the country or region",adequate:"data leaves to a country with an adequacy decision or standard clauses",unchecked:"data leaves and the transfer route has not been checked"},
+  owner:{dpo:"a named owner, and the DPO has been consulted",owner:"a named owner, DPO not yet consulted",nobody:"no named owner"},
+  views:{sought:"their views were sought and recorded",planned:"their views are planned, not yet sought",never:"their views have not been sought, and there is no plan to"},
+  minimisation:{tight:"only what it needs, with named log readers only",loose:"mostly what it needs, but log access is broad",open:"everything goes in, and anyone can read the logs"},
+  review:{human:"a human decides, and people can opt out",some:"a human checks some outputs, with no opt-out yet",alone:"the assistant decides alone"}
+};
+var AREAS=[
+  {key:"A",name:"Data types and sensitivity",max:20,qs:["dataTypes","whoseData"],fix:"Narrow what the assistant touches. Drop the sensitive fields, or split them into a separate assistant with its own assessment."},
+  {key:"B",name:"Decisions and effects",max:20,qs:["doesWhat","harm"],fix:"Keep a human in charge of the decision. Let the assistant draft and rank, and let a named person decide."},
+  {key:"C",name:"Scale",max:15,qs:["people","retention"],fix:"Shrink the footprint. Shorten retention to 30 days and delete on schedule, and limit the rollout to the people who need it."},
+  {key:"D",name:"Storage, sharing, and transfers",max:15,qs:["whereGoes","transfer"],fix:"Put the data flow under contract. Named provider, logging off, and the transfer route checked before the first real conversation."},
+  {key:"E",name:"People and process",max:15,qs:["owner","views"],fix:"Name the owner and consult the DPO. Record the views of the people whose data it is before the assessment is signed."},
+  {key:"F",name:"Safeguards",max:15,qs:["minimisation","review"],fix:"Tighten the safeguards. Feed the assistant only what it needs, limit log readers by name, and offer an opt-out."}
+];
+var PRESETS={
+  small:{assistant:"Handbook Helper",org:"Sample small business",purpose:"Answer staff questions from the staff handbook.",reviewDate:"2027-06-04",dataTypes:"names",whoseData:"staff",doesWhat:"answers",harm:"informs",people:"small",retention:"month",whereGoes:"inside",transfer:"no",owner:"dpo",views:"sought",minimisation:"tight",review:"human",monitoring:false,combining:false},
+  agency:{assistant:"Resident Helper",org:"Sample public agency",purpose:"Answer residents' questions from case files and guidance.",reviewDate:"2027-06-04",dataTypes:"records",whoseData:"public",doesWhat:"drafts",harm:"delays",people:"large",retention:"year",whereGoes:"provider",transfer:"adequate",owner:"owner",views:"planned",minimisation:"loose",review:"some",monitoring:false,combining:false},
+  hiring:{assistant:"Screening Assistant",org:"Sample employer",purpose:"Score applications and shortlist candidates for interview.",reviewDate:"2027-06-04",dataTypes:"contact",whoseData:"assessed",doesWhat:"ranks",harm:"denies",people:"medium",retention:"year",whereGoes:"provider",transfer:"no",owner:"owner",views:"planned",minimisation:"loose",review:"some",monitoring:false,combining:false}
+};
+
+function verdictFor(score){
+  if(score>=75) return "Ready to document the DPIA";
+  if(score>=50) return "Close the gaps first";
+  return "Not ready yet";
+}
+function criteriaFor(inp){
+  var c=[];
+  if(inp.doesWhat==="ranks"||inp.doesWhat==="decides") c.push("Evaluation or scoring, including profiling");
+  if((inp.doesWhat==="ranks"||inp.doesWhat==="decides")&&inp.harm==="denies") c.push("Automated decision-making with legal or similar significant effect");
+  if(inp.monitoring) c.push("Systematic monitoring");
+  if(inp.dataTypes==="sensitive") c.push("Sensitive data or data of a highly personal nature");
+  if(inp.people==="large"||inp.people==="huge") c.push("Data processed on a large scale");
+  if(inp.combining) c.push("Matching or combining datasets");
+  if(inp.whoseData==="assessed"||inp.whoseData==="vulnerable") c.push("Data concerning vulnerable data subjects");
+  c.push("Innovative use of new technology");
+  if(inp.harm==="denies") c.push("Processing that prevents data subjects from exercising a right or using a service");
+  return c;
+}
+function casesFor(inp){
+  var k=[];
+  if((inp.doesWhat==="ranks"||inp.doesWhat==="decides")&&inp.harm==="denies") k.push("a");
+  if(inp.dataTypes==="sensitive"&&(inp.people==="large"||inp.people==="huge")) k.push("b");
+  if(inp.monitoring&&(inp.people==="large"||inp.people==="huge")) k.push("c");
+  return k;
+}
+function determinationFor(criteria,cases){
+  var names={a:"systematic and extensive evaluation, including profiling, on which decisions with legal or similarly significant effects are based",b:"large-scale processing of special category data",c:"systematic monitoring of a publicly accessible area on a large scale"};
+  if(cases.length){
+    return {level:"always",headline:"DPIA always required",detail:"Article 35(3) names this case outright: "+cases.map(function(x){return "("+x+") "+names[x];}).join("; ")+". Do the assessment before the first real conversation."};
+  }
+  if(criteria.length>=2){
+    return {level:"likely",headline:"DPIA required in most cases",detail:"The processing meets "+criteria.length+" of the 9 high-risk criteria in the WP248 guidelines, and the guidelines say two criteria mean a DPIA in most cases. Do the assessment before launch."};
+  }
+  return {level:"probably-not",headline:"Probably not required",detail:"The processing meets "+criteria.length+" of the 9 high-risk criteria (innovative use of new technology). That alone does not force a DPIA. Write down this reasoning, keep it with the assessment, and re-check it when the data, the scale, or the decisions change."};
+}
+function checklistFor(inp,determination){
+  var items=[
+    {text:"Name the assistant, the organisation, and the purpose in the assessment.",done:!!(inp.assistant&&inp.org&&inp.purpose)},
+    {text:"Record the data types, the people, and the retention rule.",done:inp.retention!=="none"},
+    {text:"Record why the processing is necessary and what less-data alternative was considered.",done:inp.minimisation==="tight"},
+    {text:"List the risks, including the harm a wrong answer can do.",done:inp.harm==="informs"||inp.harm==="wastes"},
+    {text:"Set the measures: minimisation, access by name, human review, and opt-out.",done:inp.minimisation==="tight"&&inp.review==="human"},
+    {text:"Consult the DPO and record the advice.",done:inp.owner==="dpo"},
+    {text:"Seek the views of the people whose data it is, where appropriate.",done:inp.views==="sought"},
+    {text:"Set the review date and the trigger for re-review.",done:!!inp.reviewDate},
+    {text:"Put the data flow under contract: named provider, logging off, transfer route checked.",done:(inp.whereGoes==="inside"||inp.whereGoes==="provider")&&inp.transfer!=="unchecked"},
+    {text:"Set retention to 30 days and delete on schedule.",done:inp.retention==="month"},
+    {text:"Name the owner who signs the assessment.",done:inp.owner!=="nobody"},
+    {text:"Check whether prior consultation with the supervisory authority is needed (Article 36).",done:determination.level==="probably-not"}
+  ];
+  return items;
+}
+function draftDescription(inp){
+  return "The "+(inp.assistant||"assistant")+" at "+(inp.org||"the organisation")+" exists to "+lc(inp.purpose||"answer questions")+" It touches "+short(SHORT.dataTypes,inp.dataTypes)+", about "+short(SHORT.whoseData,inp.whoseData)+". It "+short(SHORT.doesWhat,inp.doesWhat)+". The data covers "+short(SHORT.people,inp.people)+" and is kept "+short(SHORT.retention,inp.retention)+". Data goes "+short(SHORT.whereGoes,inp.whereGoes)+", and transfers: "+short(SHORT.transfer,inp.transfer)+".";
+}
+function draftNecessity(inp){
+  var alt="No less-data alternative was needed: the data is already the minimum for the task.";
+  if(inp.dataTypes==="records"||inp.dataTypes==="sensitive") alt="Consider whether the assistant can run on names and references alone, with the full records opened only by a human.";
+  return "The assistant is necessary because "+lc(inp.purpose||"the team needs answers faster than a human can find them")+" The data is limited to "+short(SHORT.dataTypes,inp.dataTypes)+". "+alt+" Retention is "+short(SHORT.retention,inp.retention)+", which matches the time the team needs to check an answer, not longer.";
+}
+function draftRisks(inp,criteria){
+  var harm="The harm a wrong answer can do: "+short(SHORT.harm,inp.harm)+".";
+  if(criteria.length===1) return harm+" The processing meets one of the 9 high-risk criteria: "+criteria[0]+".";
+  return harm+" The processing meets "+criteria.length+" of the 9 high-risk criteria: "+criteria.join("; ")+".";
+}
+function draftMeasures(inp){
+  return "Minimisation and access: "+short(SHORT.minimisation,inp.minimisation)+". Human review and opt-out: "+short(SHORT.review,inp.review)+". Ownership: "+short(SHORT.owner,inp.owner)+". Views of the people whose data it is: "+short(SHORT.views,inp.views)+". Next review: "+(inp.reviewDate||"not set")+", and sooner if the data, the scale, or the decisions change (Article 35(11)).";
+}
+function compute(inp){
+  var areas=AREAS.map(function(a){
+    var s=0;
+    a.qs.forEach(function(q){s+=(SCORES[q][inp[q]]||0);});
+    return {key:a.key,name:a.name,score:s,max:a.max,shortfall:a.max-s,fix:a.fix};
+  });
+  var score=areas.reduce(function(t,a){return t+a.score;},0);
+  var verdict=verdictFor(score);
+  var criteria=criteriaFor(inp);
+  var cases=casesFor(inp);
+  var determination=determinationFor(criteria,cases);
+  var admt=(inp.doesWhat==="ranks"||inp.doesWhat==="decides")&&inp.harm==="denies";
+  var gaps=areas.filter(function(a){return a.shortfall>0;}).sort(function(x,y){return y.shortfall-x.shortfall;}).slice(0,3);
+  var effort=Math.max(2,roundHalf((100-score)*0.15));
+  var p1=roundHalf(effort*0.25),p2=roundHalf(effort*0.20),p3=roundHalf(effort*0.25);
+  var phases=[
+    {name:"Describe the processing",days:p1},
+    {name:"Assess necessity and proportionality",days:p2},
+    {name:"Name the risks",days:p3},
+    {name:"Set the measures and consult",days:roundHalf(effort-p1-p2-p3)}
+  ];
+  var checklist=checklistFor(inp,determination);
+  var doneCount=checklist.filter(function(i){return i.done;}).length;
+  return {score:score,areas:areas,verdict:verdict,criteria:criteria,cases35:cases,determination:determination,admt:admt,gaps:gaps,effort:effort,phases:phases,checklist:checklist,doneCount:doneCount,
+    draft:{description:draftDescription(inp),necessity:draftNecessity(inp),risks:draftRisks(inp,criteria),measures:draftMeasures(inp)}};
+}
+function readForm(){
+  var inp={};
+  ["assistant","org","purpose","reviewDate","dataTypes","whoseData","doesWhat","harm","people","retention","whereGoes","transfer","owner","views","minimisation","review"].forEach(function(id){
+    var el=document.getElementById(id);
+    inp[id]=el?el.value:"";
+  });
+  var m=document.getElementById("monitoring");
+  var c=document.getElementById("combining");
+  inp.monitoring=m?m.checked:false;
+  inp.combining=c?c.checked:false;
+  return inp;
+}
+function render(){
+  var inp=readForm();
+  var r=compute(inp);
+  var cls=r.score>=75?"":(r.score>=50?" amber":" red");
+  var h="";
+  h+='<div class="scorecard"><div class="big'+cls+'">'+r.score+' / 100</div>';
+  h+='<div class="verdict">'+esc(r.verdict)+'</div>';
+  h+='<p><b>'+esc(r.determination.headline)+'.</b> '+esc(r.determination.detail)+'</p>';
+  h+='<p>High-risk criteria met: <b>'+r.criteria.length+' of 9</b>: '+esc(r.criteria.join("; "))+'.</p>';
+  if(r.cases35.length) h+='<p>Article 35(3) case: <b>('+r.cases35.join(", ")+')</b>.</p>';
+  if(r.admt) h+='<p><b>California:</b> this looks like ADMT for a significant decision. The CPPA rules require a risk assessment, pre-use notice, and opt-out from January 1, 2027.</p>';
+  h+='<p>Effort to finish the assessment: <b>'+r.effort+' person-days</b>. Checklist: <b>'+r.doneCount+' of '+r.checklist.length+' done</b>.</p></div>';
+  h+='<div class="panel"><h3>The four required contents, drafted from your answers</h3>';
+  h+='<div class="draft"><h4>1. Systematic description of the processing (Article 35(7)(a))</h4><p>'+esc(r.draft.description)+'</p></div>';
+  h+='<div class="draft"><h4>2. Necessity and proportionality (Article 35(7)(b))</h4><p>'+esc(r.draft.necessity)+'</p></div>';
+  h+='<div class="draft"><h4>3. Risks to the rights and freedoms of natural persons (Article 35(7)(c))</h4><p>'+esc(r.draft.risks)+'</p></div>';
+  h+='<div class="draft"><h4>4. Measures to address the risks (Article 35(7)(d))</h4><p>'+esc(r.draft.measures)+'</p></div>';
+  h+='<p>Take this draft to your DPO. It is the skeleton of the assessment, not the finished document.</p></div>';
+  if(r.gaps.length){
+    h+='<div class="panel"><h3>The gaps to close first</h3><ul>';
+    r.gaps.forEach(function(g){h+='<li><b>'+esc(g.name)+': '+g.score+' of '+g.max+'.</b> '+esc(g.fix)+'</li>';});
+    h+='</ul></div>';
+  } else {
+    h+='<div class="callout"><h3>No gaps</h3><p>Every area scores full marks. The assessment is ready to document.</p></div>';
+  }
+  h+='<div class="panel"><h3>The plan to finish it: '+r.effort+' person-days</h3><table><tr><th>Phase</th><th>Days</th></tr>';
+  r.phases.forEach(function(p){h+='<tr><td>'+esc(p.name)+'</td><td class="num">'+p.days+'</td></tr>';});
+  h+='</table><p>Phases sum to the effort. One person, or a team of two in half the time.</p></div>';
+  h+='<div class="panel"><h3>Checklist: '+r.doneCount+' of '+r.checklist.length+' done</h3><ul>';
+  r.checklist.forEach(function(i){h+='<li>'+(i.done?"&#10003; ":"&#9633; ")+esc(i.text)+'</li>';});
+  h+='</ul></div>';
+  if(r.determination.level==="always"){
+    h+='<div class="warn"><h3>Do not launch before the assessment</h3><p>A DPIA is always required for this processing, and it must be carried out before processing starts. If the residual risk stays high after the measures, consult the supervisory authority first (Article 36).</p></div>';
+  }
+  h+='<div class="cta"><p><b>What to do next.</b> Email Janaki with the assistant name, the score, and the determination, and she will tell you which gap to close first: <a href="mailto:gjanaki360@gmail.com?subject=DPIA%20assessment">gjanaki360@gmail.com</a>. Or <a href="../../index.html#book">book a session</a>.</p></div>';
+  var el=document.getElementById("results");
+  el.innerHTML=h;
+  el.style.display="block";
+}
+function applyPreset(key){
+  var p=PRESETS[key];
+  if(!p) return;
+  ["assistant","org","purpose","reviewDate","dataTypes","whoseData","doesWhat","harm","people","retention","whereGoes","transfer","owner","views","minimisation","review"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.value=p[id];
+  });
+  var m=document.getElementById("monitoring");
+  var c=document.getElementById("combining");
+  if(m) m.checked=!!p.monitoring;
+  if(c) c.checked=!!p.combining;
+  ["small","agency","hiring"].forEach(function(k){
+    var b=document.getElementById("preset-"+k);
+    if(b){if(k===key){b.classList.add("active");}else{b.classList.remove("active");}}
+  });
+  render();
+}
+function clearAll(){
+  ["assistant","org","purpose","reviewDate"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.value="";
+  });
+  ["dataTypes","whoseData","doesWhat","harm","people","retention","whereGoes","transfer","owner","views","minimisation","review"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.selectedIndex=0;
+  });
+  var m=document.getElementById("monitoring");
+  var c=document.getElementById("combining");
+  if(m) m.checked=false;
+  if(c) c.checked=false;
+  ["small","agency","hiring"].forEach(function(k){
+    var b=document.getElementById("preset-"+k);
+    if(b) b.classList.remove("active");
+  });
+  render();
+}
+applyPreset("small");
+</script>
+</body>
+</html>
