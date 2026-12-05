@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Solutions Deployment Planner: the solution is free, and it deploys in an afternoon, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Solutions Deployment Planner by Janaki Gattu. Pick a solution and a target, say whether the data is ready, and get a deployment score, the compatibility check, the information products, and the plan to deploy it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .pass{color:var(--accent);font-weight:800}
+  .warn{color:var(--amber);font-weight:800}
+  .fail{color:var(--red);font-weight:800}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">ArcGIS Solutions &middot; Deployment</p>
+  <h1>ArcGIS Solutions Deployment Planner</h1>
+  <p class="lede"><b>The solution is free, and it deploys in an afternoon. The data it lands on is neither.</b> ArcGIS Solutions are Esri's free, configurable solutions: the data model, the maps, the apps, and the field workflows for one job, ready to deploy from the ArcGIS Solutions app. This planner checks whether the solution you picked fits the target you picked, whether the data is ready, and what the deployment actually creates, then builds the plan to deploy it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The solution requirements and the information products come from Esri's ArcGIS Solutions documentation, cited below and checked 5 December 2026.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a deployment a team actually attempted. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="waterready">Water utility, Enterprise ready</button>
+    <button class="preset" type="button" data-preset="electricwrong">Electric on Enterprise, wrong target</button>
+    <button class="preset" type="button" data-preset="pipelinezero">Pipeline Referencing, from scratch</button>
+  </div>
+
+  <h2>1. The solution and the target</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="solution">Which solution?
+        <small>One solution, not a shopping list. The requirements, the products, and the effort all follow from it.</small>
+      </label>
+      <select id="solution">
+        <option value="address">Address Data Management: an authoritative address repository</option>
+        <option value="water">Water Distribution Data Management: water assets, office to field</option>
+        <option value="electric">Electric Distribution Data Management: electric assets, office to field</option>
+        <option value="sewer">Sewer Data Management: sewer assets, mapped and edited in the field and the office</option>
+        <option value="gasun">Gas and Pipeline Referencing Utility Network Foundation: gas and hazardous liquid pipelines as one system</option>
+        <option value="pipeline">Pipeline Referencing Foundation: a faster start on Pipeline Referencing</option>
+        <option value="none">No solution picked yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="target">Where does it deploy?
+        <small>ArcGIS Online is the hosted organisation. ArcGIS Enterprise is the deployment you run yourself.</small>
+      </label>
+      <select id="target">
+        <option value="online">ArcGIS Online</option>
+        <option value="enterprise">ArcGIS Enterprise</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="version">Enterprise version
+        <small>Only used when the target is ArcGIS Enterprise. Some solutions document a specific version.</small>
+      </label>
+      <select id="version">
+        <option value="11.1">11.1</option>
+        <option value="11.3">11.3</option>
+        <option value="11.5">11.5</option>
+        <option value="12.0">12.0</option>
+        <option value="12.2">12.2</option>
+        <option value="older">Older than 11.1</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="disconnected">Is the Enterprise deployment disconnected?
+        <small>ArcGIS Online is never disconnected. Before Enterprise 12.2, the Solutions app needs the browser to reach ArcGIS Online.</small>
+      </label>
+      <select id="disconnected">
+        <option value="no">No, it can reach ArcGIS Online</option>
+        <option value="yes">Yes, disconnected</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The data</h2>
+  <p class="secnote">The deploy button takes an afternoon. The data takes the year. Say honestly where the source data stands, because the solution will not fix it for you.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="data">What state is the source data in?
+        <small>Ready means clean, current, and mapped to the solution schema already. Cleanup means it exists and needs work. None means the solution schema is the starting point.</small>
+      </label>
+      <select id="data">
+        <option value="ready">Ready: clean, current, mapped to the schema</option>
+        <option value="cleanup">Exists, needs cleanup before it loads</option>
+        <option value="none">No source data yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="datasets">Source datasets to load
+        <small>Count the datasets, not the rows. Each one needs its fields mapped to the solution schema.</small>
+      </label>
+      <input type="number" id="datasets" min="0" value="0">
+    </div>
+  </div>
+
+  <h2>3. The people</h2>
+  <p class="secnote">A deployment with no named editors is a deployment nobody maintains. Count the people who will use what it creates.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="editors">Editors
+        <small>The people who will maintain the data in ArcGIS Pro and the editor maps.</small>
+      </label>
+      <input type="number" id="editors" min="0" value="0">
+    </div>
+    <div class="field">
+      <label for="viewers">Viewers
+        <small>The people who will read the maps and dashboards, and nothing else.</small>
+      </label>
+      <input type="number" id="viewers" min="0" value="0">
+    </div>
+    <div class="field">
+      <label for="field">Field workers
+        <small>The people who will capture and edit assets in the field, in Field Maps.</small>
+      </label>
+      <input type="number" id="field" min="0" value="0">
+    </div>
+  </div>
+
+  <h2>4. The licences and the network</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="pro">ArcGIS Pro licences
+        <small>Every solution in this planner is configured from ArcGIS Pro. Check the version the solution documents, and count the licences, not the installs.</small>
+      </label>
+      <select id="pro">
+        <option value="enough">Enough licences, at the version the solution needs</option>
+        <option value="some">Some of the team has Pro, not all of it</option>
+        <option value="none">No Pro licences yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="un">Is the Utility Network configured?
+        <small>Only the Utility Network foundations and the Enterprise utility solutions need one. If the solution does not need it, say so.</small>
+      </label>
+      <select id="un">
+        <option value="yes">Yes, configured and validated</option>
+        <option value="inprogress">In progress</option>
+        <option value="no">No, not started</option>
+        <option value="notneeded">Not needed for this solution</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Ten readiness checks</h2>
+  <p class="secnote">Ten checks, in four groups. Each one is half a day of work if it is not done, and a failed deployment if it is skipped.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Deploy</b>
+      <label><input type="checkbox" id="chk-deploy-creator"> A Creator user type is available for the deployment, with publishing privileges</label>
+      <label><input type="checkbox" id="chk-deploy-browser"> The browser that deploys can reach ArcGIS Online, unless the deployment is Enterprise 12.2 disconnected</label>
+      <label><input type="checkbox" id="chk-deploy-sample"> Decided: deploy with the sample data, or deploy without it and load real data</label>
+      <b>Data</b>
+      <label><input type="checkbox" id="chk-data-schema"> The source data is mapped to the solution schema, field by field</label>
+      <label><input type="checkbox" id="chk-data-test"> The data load is tested on a copy before it touches production</label>
+      <label><input type="checkbox" id="chk-data-owners"> A data owner is named for each source dataset</label>
+      <b>People</b>
+      <label><input type="checkbox" id="chk-people-editors"> The editors who will maintain the data are named, with Pro licences</label>
+      <label><input type="checkbox" id="chk-people-field"> The field workers who will use the maps are named, with Field Maps</label>
+      <b>Go live</b>
+      <label><input type="checkbox" id="chk-live-train"> Training is booked for the editors before go live</label>
+      <label><input type="checkbox" id="chk-live-owner"> An owner is named for the deployed solution, for updates and new releases</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Score my deployment</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How a solution deploys</h2>
+  <ol class="steps">
+    <li><b>Pick the solution and the target.</b> The solution decides the requirements: ArcGIS Online or Enterprise, the Pro version, the Utility Network, and the user types. Check the current documentation for that solution, because requirements change with the release.</li>
+    <li><b>Name the people.</b> A Creator user type deploys the solution, with publishing privileges. Editors need Pro and the licences to match. Field workers need Field Maps. Viewers need nothing more than a Viewer user type.</li>
+    <li><b>Ready the data.</b> Map each source field to the solution schema, clean it, and test the load on a copy before it touches production. The deployment creates the schema; it does not clean the data you load into it.</li>
+    <li><b>Deploy from the ArcGIS Solutions app.</b> Sign in, open the app from the app launcher, pick the solution, and deploy it, with the sample data to learn it, or without it and load real data. Check the solution item it creates, which organises the maps, apps, and layers.</li>
+    <li><b>Hand it over.</b> Train the editors, publish the maps and apps to the people who need them, and name an owner for the deployed solution, for updates and new releases. A solution with no owner is a solution that quietly goes stale.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Solutions are included with an ArcGIS Online subscription and ArcGIS Enterprise licensing, at no additional cost, and deploy from the ArcGIS Solutions app with a Creator user type or higher: <a href="https://doc.arcgis.com/en/arcgis-solutions/latest/get-started/faqs.htm">ArcGIS Solutions frequently asked questions</a>, <a href="https://doc.arcgis.com/en/arcgis-solutions/latest/app/requirements-for-deploying-a-solution.htm">Requirements for deploying a solution</a>, <a href="https://doc.arcgis.com/en/arcgis-solutions/latest/app/deploy-an-arcgis-solution.htm">Deploy a solution</a>. Address Data Management needs ArcGIS Online, ArcGIS Pro 3.5 or later, Field Maps, and Survey123 Connect: <a href="https://doc.arcgis.com/en/arcgis-solutions/latest/reference/introduction-to-address-data-management.htm">Introduction to Address Data Management</a>. The Water Distribution Utility Network Foundation needs ArcGIS Enterprise and ArcGIS Pro 2.9 or 3.1: <a href="https://doc.arcgis.com/en/arcgis-solutions/11.1/reference/introduction-to-water-distribution-utility-network-foundation.htm">Introduction to Water Distribution Utility Network Foundation</a>. Sewer Data Management needs ArcGIS Enterprise, ArcGIS Pro 3.4 or later, and Field Maps: <a href="https://doc.arcgis.com/en/arcgis-solutions/12.0/reference/introduction-to-sewer-data-management.htm">Introduction to Sewer Data Management</a>. The Pipeline Referencing Foundation needs ArcGIS Enterprise 11.3 or 11.5, the Pipeline Referencing extension, and ArcGIS Pro 3.3 or 3.5: <a href="https://doc.arcgis.com/en/arcgis-solutions/12.0/reference/introduction-pipeline-referencing-foundation.htm">Introduction to Pipeline Referencing Foundation</a>. The Gas and Pipeline Referencing Utility Network Foundation needs ArcGIS Enterprise and ArcGIS Pro 3.3: <a href="https://doc.arcgis.com/en/arcgis-solutions/11.3/reference/introduction-to-gas-and-pipeline-referencing-utility-network-foundation.htm">Introduction to Gas and Pipeline Referencing Utility Network Foundation</a>. Electric Distribution Data Management is ArcGIS Online only, because its hosted feature services use subtypes that do not work properly in Enterprise and Pro: <a href="https://community.esri.com/en/discussion/1357320/electric-distribution-data-management-solution-for-arcgis-enterprise">Esri Community, Electric Distribution Data Management solution for ArcGIS Enterprise</a>. The 2021 renames, Data Management for ArcGIS Enterprise to Utility Network Foundation: <a href="https://www.esri.com/arcgis-blog/products/arcgis-solutions/water/utility-data-management-arcgis-solutions-update">Utility Data Management ArcGIS Solutions Update</a>. The scoring weights, the verdict bands, and the day rates are planning rules from practice, not Esri numbers. If a number here disagrees with Esri's documentation, the documentation wins.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about deploying an ArcGIS Solution.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the solution, the target, and the deployment score, or <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Solutions%20deployment">book a session</a> to plan the deployment together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. This planner is an independent planning tool, not a vendor publication.</p>
+</footer>
+</div>
+<script>
+var SOLUTIONS = {
+  address: {label: "Address Data Management", what: "An authoritative address repository: road centerlines, site addresses, and mailing addresses, kept clean enough for 911, permitting, and billing.",
+    onlineNote: "Deploys to ArcGIS Online. Requires ArcGIS Pro 3.5 or later, ArcGIS Field Maps, and ArcGIS Survey123 Connect.",
+    enterpriseNote: "Deploys to ArcGIS Enterprise. The deployment uploads an Address Data Management.zip with the Pro project and databases; download it and follow the project tasks to configure Enterprise.",
+    productsOnline: ["Address Data Management Pro project (Professional user type; Data Reviewer add-on optional)", "Addressing Hub site, for the public", "Master Address Locator (Instant Apps), for address validation"],
+    productsEnterprise: ["Address Data Management.zip with the Pro project and databases", "Address Data Management Pro project, with tasks for Enterprise configuration", "Addressing Hub site and Master Address Locator, hosted in the organisation"]},
+  water: {label: "Water Distribution Data Management", what: "Water assets, modelled once and used everywhere: editing in the office, viewing by managers, and capture in the field.",
+    onlineNote: "Deploys to ArcGIS Online as simple features, with instant deployment. Best for a small team starting from no GIS data.",
+    enterpriseNote: "Deploys to ArcGIS Enterprise as the Water Distribution Utility Network Foundation. Requires ArcGIS Pro 2.9 or 3.1 (Standard or Advanced) and a Creator user type with the Utility Network user type extension.",
+    productsOnline: ["Hosted feature layers for water assets, as simple features", "Editor and viewer maps", "A dashboard for managers", "A Field Maps map for field crews"],
+    productsEnterprise: ["Water Distribution Utility Network Foundation Pro project package, with tasks", "A configured Utility Network in a file geodatabase", "Editor and auditor maps", "An asset package geodatabase"]},
+  electric: {label: "Electric Distribution Data Management", what: "Electric assets, modelled once and used everywhere: editing in the office, viewing by managers, and capture in the field.",
+    onlineNote: "Deploys to ArcGIS Online as simple features, with instant deployment. Best for a small team starting from no GIS data.",
+    enterpriseNote: "",
+    enterpriseBlock: "Electric Distribution Data Management is ArcGIS Online only. Esri has not released it for Enterprise: its hosted feature services use subtypes that do not work properly in Enterprise and Pro. The Enterprise route is the Electric Utility Network Foundation.",
+    productsOnline: ["Hosted feature layers for electric assets, as simple features", "Editor and viewer maps", "A dashboard for managers", "A Field Maps map for field crews"],
+    productsEnterprise: ["Not deployable to Enterprise. The Enterprise route is the Electric Utility Network Foundation: a Pro project package with a configured Utility Network, editor and auditor maps, and an asset package geodatabase."]},
+  sewer: {label: "Sewer Data Management", what: "Sewer assets, mapped and edited in the field and the office, with a dashboard that shows managers the state of the system.",
+    onlineNote: "Deploys to ArcGIS Online. The deployment creates the editor map, the viewer app, the dashboard, and the field map.",
+    enterpriseNote: "Deploys to ArcGIS Enterprise. Requires ArcGIS Pro 3.4 or later and ArcGIS Field Maps.",
+    productsOnline: ["Sewer Editor (web map, for editors)", "Sewer Viewer (Instant Apps, for internal stakeholders)", "Sewer Dashboard (Dashboards, for managers)", "Sewer Field Editor (Field Maps map, for field crews)"],
+    productsEnterprise: ["Sewer Utility Network Foundation Pro project package, with tasks", "A configured Utility Network in a file geodatabase", "Editor and auditor maps", "An asset package geodatabase"]},
+  gasun: {label: "Gas and Pipeline Referencing Utility Network Foundation", what: "Gas and hazardous liquid pipelines as one pipe system: connected topology and linear referencing together.",
+    onlineNote: "",
+    onlineBlock: "The Gas and Pipeline Referencing Utility Network Foundation configures ArcGIS Enterprise and the Utility Network. It has no ArcGIS Online deployment. The ArcGIS Online route is Gas Distribution Data Management, which models the same assets as simple features.",
+    enterpriseNote: "Deploys to ArcGIS Enterprise. Requires ArcGIS Pro 3.3, and a Creator user type with the ArcGIS Advanced Editing extension add-on.",
+    productsOnline: ["Not deployable to ArcGIS Online. The ArcGIS Online route is Gas Distribution Data Management, which models gas assets as simple features."],
+    productsEnterprise: ["Gas and Pipeline Referencing Utility Network Foundation Pro project package, with tasks", "A configured Utility Network in a file geodatabase", "Editor and auditor maps", "An asset package geodatabase"]},
+  pipeline: {label: "Pipeline Referencing Foundation", what: "A faster start on Pipeline Referencing for gas and hazardous liquid pipelines: the data model, the maps, and the publishing steps, ready to load.",
+    onlineNote: "",
+    onlineBlock: "The Pipeline Referencing Foundation needs ArcGIS Enterprise 11.3 or 11.5 with the Pipeline Referencing extension. It has no ArcGIS Online deployment.",
+    enterpriseNote: "Deploys to ArcGIS Enterprise 11.3 or 11.5. Requires the Pipeline Referencing (Location Referencing) extension and ArcGIS Pro 3.3 or 3.5.",
+    productsOnline: ["Not deployable to ArcGIS Online. Pipeline Referencing is an Enterprise capability."],
+    productsEnterprise: ["A zipped file with an ArcGIS Pro project package", "A file geodatabase configured for Pipeline Referencing, with sample data", "Style files, and publishing and editor maps"]},
+  none: {label: "No solution picked yet", what: "", onlineNote: "", enterpriseNote: "", productsOnline: [], productsEnterprise: []}
+};
+
+var CHECKS = [
+  {id: "chk-deploy-creator", group: "Deploy", fix: "Get a Creator user type with publishing privileges for the deployment"},
+  {id: "chk-deploy-browser", group: "Deploy", fix: "Confirm the browser that deploys can reach ArcGIS Online, or move to Enterprise 12.2 disconnected"},
+  {id: "chk-deploy-sample", group: "Deploy", fix: "Decide: deploy with the sample data, or deploy without it and load real data"},
+  {id: "chk-data-schema", group: "Data", fix: "Map the source data to the solution schema, field by field"},
+  {id: "chk-data-test", group: "Data", fix: "Test the data load on a copy before it touches production"},
+  {id: "chk-data-owners", group: "Data", fix: "Name a data owner for each source dataset"},
+  {id: "chk-people-editors", group: "People", fix: "Name the editors who will maintain the data, with Pro licences"},
+  {id: "chk-people-field", group: "People", fix: "Name the field workers who will use the maps, with Field Maps"},
+  {id: "chk-live-train", group: "Go live", fix: "Book training for the editors before go live"},
+  {id: "chk-live-owner", group: "Go live", fix: "Name an owner for the deployed solution, for updates and new releases"}
+];
+
+var CHECKLIST = [
+  {id: "chk-deploy-creator", text: "A Creator user type is available for the deployment, with publishing privileges."},
+  {id: "chk-deploy-browser", text: "The browser that deploys can reach ArcGIS Online, unless the deployment is Enterprise 12.2 disconnected."},
+  {id: "chk-deploy-sample", text: "Decided: deploy with the sample data, or deploy without it and load real data."},
+  {id: "chk-data-schema", text: "The source data is mapped to the solution schema, field by field."},
+  {id: "chk-data-test", text: "The data load is tested on a copy before it touches production."},
+  {id: "chk-data-owners", text: "A data owner is named for each source dataset."},
+  {id: "chk-people-editors", text: "The editors who will maintain the data are named, with Pro licences."},
+  {id: "chk-people-field", text: "The field workers who will use the maps are named, with Field Maps."},
+  {id: "chk-live-train", text: "Training is booked for the editors before go live."},
+  {id: "chk-live-owner", text: "An owner is named for the deployed solution, for updates and new releases."}
+];
+
+var PHASES = [
+  {name: "Pick it", text: "Confirm the solution and the target, name the variant that deploys, and check the requirements against the current documentation."},
+  {name: "Ready the data", text: "Map the source data to the solution schema, clean it, test the load on a copy, and configure the Utility Network if the solution needs one."},
+  {name: "Deploy it", text: "Deploy from the ArcGIS Solutions app, with or without sample data, and check the solution item and the information products it creates."},
+  {name: "Hand it over", text: "Train the editors, publish the maps and apps to the people who need them, and name the owner for updates and new releases."}
+];
+
+var VERDICTS = ["Ready to deploy", "Deploy with gaps", "Fix the foundations first", "Start with the data, not the deploy"];
+
+var ALLCHECKS = ["chk-deploy-creator", "chk-deploy-browser", "chk-deploy-sample", "chk-data-schema", "chk-data-test", "chk-data-owners", "chk-people-editors", "chk-people-field", "chk-live-train", "chk-live-owner"];
+
+var PRESETS = {
+  waterready: {solution: "water", target: "enterprise", version: "11.5", disconnected: "no", data: "ready", datasets: 4, editors: 6, viewers: 20, field: 4, pro: "enough", un: "yes", checks: ALLCHECKS.slice()},
+  electricwrong: {solution: "electric", target: "enterprise", version: "11.5", disconnected: "no", data: "cleanup", datasets: 8, editors: 2, viewers: 10, field: 0, pro: "some", un: "inprogress", checks: ["chk-deploy-creator", "chk-deploy-sample", "chk-data-schema", "chk-people-editors"]},
+  pipelinezero: {solution: "pipeline", target: "enterprise", version: "11.3", disconnected: "yes", data: "none", datasets: 0, editors: 0, viewers: 0, field: 0, pro: "none", un: "no", checks: []}
+};
+
+var ZERO = {solution: "none", target: "online", version: "11.5", disconnected: "no", data: "none", datasets: 0, editors: 0, viewers: 0, field: 0, pro: "none", un: "no", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function num(v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; }
+
+function fitFor(s) {
+  if (s.solution === "none") {
+    return {level: "blocked", points: 0, note: "No solution picked yet. The requirements, the products, and the effort all follow from the solution, so pick one first.", gap: "Pick the solution first: the requirements, the products, and the effort all follow from it", gapDays: 0.5};
+  }
+  var sol = SOLUTIONS[s.solution];
+  if (s.target === "enterprise" && sol.enterpriseBlock) {
+    return {level: "blocked", points: 0, note: sol.enterpriseBlock, gap: "Move the deployment to ArcGIS Online, or switch to the Electric Utility Network Foundation for Enterprise", gapDays: 3};
+  }
+  if (s.target === "online" && sol.onlineBlock) {
+    return {level: "blocked", points: 0, note: sol.onlineBlock, gap: s.solution === "gasun" ? "Move the deployment to ArcGIS Enterprise, or use Gas Distribution Data Management in ArcGIS Online" : "Move the deployment to ArcGIS Enterprise 11.3 or 11.5", gapDays: 3};
+  }
+  if (s.target === "enterprise" && s.disconnected === "yes" && s.version !== "12.2") {
+    return {level: "blocked", points: 0, note: "Before ArcGIS Enterprise 12.2 the ArcGIS Solutions app needs the browser to reach ArcGIS Online, so a disconnected deployment cannot deploy a solution. From 12.2, supported solutions can deploy disconnected.", gap: "Deploy connected, or move to ArcGIS Enterprise 12.2 where supported solutions can deploy disconnected", gapDays: 2};
+  }
+  if (s.solution === "pipeline" && s.target === "enterprise" && (s.version === "11.1" || s.version === "older")) {
+    return {level: "blocked", points: 0, note: "The Pipeline Referencing Foundation documents ArcGIS Enterprise 11.3 or 11.5. An older Enterprise does not meet the requirement.", gap: "Move to ArcGIS Enterprise 11.3 or 11.5, or check the current documentation for a newer solution release", gapDays: 2};
+  }
+  if (s.solution === "pipeline" && s.target === "enterprise" && (s.version === "12.0" || s.version === "12.2")) {
+    return {level: "warn", points: 10, note: "The Pipeline Referencing Foundation documents ArcGIS Enterprise 11.3 or 11.5. A newer Enterprise may need a newer solution release, so check the current documentation before you deploy.", gap: "Check the current documentation: the Foundation documents Enterprise 11.3 or 11.5", gapDays: 1};
+  }
+  return {level: "ok", points: 20, note: s.target === "online" ? sol.onlineNote : sol.enterpriseNote, gap: "", gapDays: 0};
+}
+
+function unNeeded(s) {
+  if (s.solution === "none") { return true; }
+  if (s.solution === "gasun" || s.solution === "pipeline") { return true; }
+  if (s.target === "enterprise" && (s.solution === "water" || s.solution === "sewer" || s.solution === "electric")) { return true; }
+  return false;
+}
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    solution: el("solution").value,
+    target: el("target").value,
+    version: el("version").value,
+    disconnected: el("disconnected").value,
+    data: el("data").value,
+    datasets: num(el("datasets").value),
+    editors: num(el("editors").value),
+    viewers: num(el("viewers").value),
+    field: num(el("field").value),
+    pro: el("pro").value,
+    un: el("un").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("solution").value = s.solution;
+  el("target").value = s.target;
+  el("version").value = s.version;
+  el("disconnected").value = s.disconnected;
+  el("data").value = s.data;
+  el("datasets").value = s.datasets;
+  el("editors").value = s.editors;
+  el("viewers").value = s.viewers;
+  el("field").value = s.field;
+  el("pro").value = s.pro;
+  el("un").value = s.un;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var fit = fitFor(s);
+  var needUN = unNeeded(s);
+  var unPts = 20;
+  if (needUN) {
+    if (s.un === "yes") { unPts = 20; }
+    else if (s.un === "inprogress") { unPts = 10; }
+    else { unPts = 0; }
+  }
+  var discPts = (s.target === "enterprise" && s.disconnected === "yes" && s.version !== "12.2") ? 0 : 5;
+  var eds = num(s.editors);
+  var flds = num(s.field);
+  var dsets = num(s.datasets);
+  var parts = {
+    solution: s.solution !== "none" ? 5 : 0,
+    fit: fit.points,
+    data: s.data === "ready" ? 20 : s.data === "cleanup" ? 10 : 8,
+    users: (eds > 0 ? 5 : 0) + (flds > 0 ? 5 : 0),
+    pro: s.pro === "enough" ? 10 : s.pro === "some" ? 5 : 0,
+    un: unPts,
+    disconnected: discPts,
+    checks: s.checks.length
+  };
+  var score = parts.solution + parts.fit + parts.data + parts.users + parts.pro + parts.un + parts.disconnected + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (fit.level === "blocked" && vi < 2) {
+    vi = 2;
+    capNote = "The deployment is blocked on the target. " + fit.gap + ". Fix the target first: the score does not matter until the solution can deploy where you want it.";
+  } else if (s.pro === "none" && vi === 0) {
+    vi = 1;
+    capNote = "Nobody on the team has ArcGIS Pro yet, and every solution in this planner is configured from Pro. Get the licences before calling the deployment ready.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (fit.level !== "ok") { addGap(fit.gap, fit.gapDays); }
+  if (s.data === "cleanup") { addGap("Clean the source data: " + dsets + " datasets at half a day each", Math.min(8, dsets * 0.5)); }
+  else if (s.data === "none") { addGap("Start from the solution schema: there is no source data to load yet", 2); }
+  if (eds === 0) { addGap("Name the editors who will maintain the data", 0.5); }
+  if (flds === 0) { addGap("Name the field workers who will use the maps", 0.5); }
+  if (s.pro === "some") { addGap("Close the Pro licence gap: some of the team has Pro, not all of it", 1); }
+  else if (s.pro === "none") { addGap("Get ArcGIS Pro licences for the deployment team: every solution here is configured from Pro", 2); }
+  if (needUN && s.solution !== "none") {
+    if (s.un === "inprogress") { addGap("Finish the Utility Network configuration before the deployment", 3); }
+    else if (s.un === "no") { addGap("Configure the Utility Network first: this deployment builds on it", 5); }
+    else if (s.un === "notneeded") { addGap("Re-check the Utility Network: this deployment needs one, it is not optional", 1); }
+  }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var sol = SOLUTIONS[s.solution] || SOLUTIONS.none;
+  var products = s.solution === "none" ? [] : (s.target === "online" ? sol.productsOnline : sol.productsEnterprise);
+  var checklist = [];
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    checklist.push({text: CHECKLIST[c].text, done: s.checks.indexOf(CHECKLIST[c].id) !== -1});
+  }
+  var checklistDone = 0;
+  for (var d = 0; d < checklist.length; d++) { if (checklist[d].done) { checklistDone++; } }
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    fitLevel: fit.level,
+    fitNote: fit.note,
+    solutionLabel: sol.label,
+    solutionWhat: sol.what,
+    targetLabel: s.target === "online" ? "ArcGIS Online" : "ArcGIS Enterprise",
+    products: products,
+    editors: eds,
+    viewers: num(s.viewers),
+    field: flds,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    checklist: checklist,
+    checklistDone: checklistDone
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var fitCls = r.fitLevel === "ok" ? "pass" : r.fitLevel === "warn" ? "warn" : "fail";
+  var fitWord = r.fitLevel === "ok" ? "Deployable" : r.fitLevel === "warn" ? "Deployable with a check" : "Blocked";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The solution: <b>" + esc(r.solutionLabel) + "</b> on <b>" + esc(r.targetLabel) + "</b></p>";
+  if (r.solutionWhat) { html += "<p>" + esc(r.solutionWhat) + "</p>"; }
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The solution <b>" + r.parts.solution + " / 5</b></li>";
+  html += "<li>Fit to the target <b>" + r.parts.fit + " / 20</b></li>";
+  html += "<li>The data <b>" + r.parts.data + " / 20</b></li>";
+  html += "<li>The people <b>" + r.parts.users + " / 10</b></li>";
+  html += "<li>ArcGIS Pro <b>" + r.parts.pro + " / 10</b></li>";
+  html += "<li>The Utility Network <b>" + r.parts.un + " / 20</b></li>";
+  html += "<li>Disconnected <b>" + r.parts.disconnected + " / 5</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 10</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Compatibility: <span class=\"" + fitCls + "\">" + fitWord + "</span></h3>";
+  html += "<p>" + esc(r.fitNote) + "</p>";
+  if (r.products.length > 0) {
+    html += "<p><b>What this deployment creates:</b></p><ul>";
+    for (var pi = 0; pi < r.products.length; pi++) {
+      html += "<li>" + esc(r.products[pi]) + "</li>";
+    }
+    html += "</ul>";
+  }
+  html += "<p>The exact item list is in the solution documentation, linked below.</p></div>";
+  html += "<div class=\"panel\"><h3>Who needs what</h3><table><tr><th>Who</th><th>Count</th><th>What they need</th></tr>";
+  html += "<tr><td><b>Deployer</b></td><td><b>1</b></td><td>Creator user type or higher, with publishing privileges</td></tr>";
+  html += "<tr><td><b>Editors</b></td><td><b>" + r.editors + "</b></td><td>Creator user type, with ArcGIS Pro. The Address Data Management Pro project needs a Professional user type</td></tr>";
+  html += "<tr><td><b>Viewers</b></td><td><b>" + r.viewers + "</b></td><td>Viewer user type</td></tr>";
+  html += "<tr><td><b>Field workers</b></td><td><b>" + r.field + "</b></td><td>Mobile Worker user type, with Field Maps</td></tr>";
+  html += "</table></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The solution fits the target, the data is ready, the editors and field workers are named, the Pro licences cover the team, the Utility Network is configured where it is needed, and all ten checks are ticked. The deployment is ready. Deploy it, then name the owner for updates and new releases.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist: " + r.checklistDone + " of 10 done</h3><ul>";
+  for (var c = 0; c < r.checklist.length; c++) {
+    html += "<li><b>" + (r.checklist[c].done ? "Done" : "To do") + ":</b> " + esc(r.checklist[c].text) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
