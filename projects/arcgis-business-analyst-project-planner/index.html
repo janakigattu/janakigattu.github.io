@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Business Analyst Project Planner: the site, the trade area, and the numbers, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Business Analyst Project Planner by Janaki Gattu. Name the job, draw the trade area, pick the data, and get a score, the analysis design, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Enterprise GIS &middot; ArcGIS Business Analyst</p>
+  <h1>ArcGIS Business Analyst Project Planner</h1>
+  <p class="lede"><b>A shop that opens on a hunch closes on the numbers.</b> Business Analyst turns the hunch into a trade area, a customer profile, and a report a decision maker can sign. Name the job, draw the trade area, pick the data, and get the score, the analysis design, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The licence rules, the data, and the analysis types come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one a Business Analyst project a team actually runs. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="retail">Grocery chain, new store site selection, ready</button>
+    <button class="preset" type="button" data-preset="library">Public library, new branch, half built</button>
+    <button class="preset" type="button" data-preset="blank">A market question with no site yet, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="useCase">What decision does this analysis serve?
+        <small>One decision, not five. The decision decides which trade area, which data, and which report the work ends in.</small>
+      </label>
+      <select id="useCase">
+        <option value="siteselection">Site selection: where does the next store, branch, or clinic go?</option>
+        <option value="existing">Evaluate an existing site: is this location still pulling its weight?</option>
+        <option value="territory">Territory design: who serves which customers, without the overlaps?</option>
+        <option value="expansion">Market expansion: which new market is worth entering first?</option>
+        <option value="void">Competitor gap: where are the customers nobody serves?</option>
+        <option value="community">Community planning: what does this neighbourhood need, and where?</option>
+        <option value="none">No decision named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The site and the trade area</h2>
+  <p class="secnote">The site is the point the trade area is drawn around. The trade area is how customers actually travel to it: rings for a first look, drive time for a store, walk time for a neighbourhood service, a threshold area when the site needs a minimum population or income to work.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="site">The site
+        <small>A street address, an existing store or branch, or a standard geography such as a ZIP code, a county, or a city.</small>
+      </label>
+      <select id="site">
+        <option value="none">No site named yet</option>
+        <option value="address">A street address</option>
+        <option value="existing">An existing store or branch</option>
+        <option value="geography">A standard geography: ZIP code, county, or city</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="tradeArea">Trade area type
+        <small>Rings are 1, 3, and 5 miles. Drive time and walk time are 5, 10, and 15 minutes. A threshold area meets a population or income minimum.</small>
+      </label>
+      <select id="tradeArea">
+        <option value="none">No trade area drawn yet</option>
+        <option value="rings">Rings: 1, 3, and 5 miles</option>
+        <option value="drive">Drive time: 5, 10, and 15 minutes</option>
+        <option value="walk">Walk time: 5, 10, and 15 minutes</option>
+        <option value="threshold">Threshold area: the population or income the site needs</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="bands">Trade area bands
+        <small>How many bands the trade area has. Three bands show how the market falls off with distance; one band is a single circle.</small>
+      </label>
+      <input type="number" id="bands" min="0" max="10" value="0">
+    </div>
+    <div class="field">
+      <label for="candidates">Candidate sites
+        <small>How many candidate sites are compared. One site is a yes or no question; two or more make it a choice.</small>
+      </label>
+      <input type="number" id="candidates" min="0" max="1000" value="0">
+    </div>
+    <div class="field">
+      <label for="competitors">Competitors counted
+        <small>How many competitor locations are counted inside the trade area, with their locations, not just their names.</small>
+      </label>
+      <input type="number" id="competitors" min="0" max="100000" value="0">
+    </div>
+  </div>
+
+  <h2>3. The data</h2>
+  <p class="secnote">The data browser holds more than 15,000 variables from over 170 countries. Pick only the variables the decision needs. Demographics come with current year data and five year projections. Tapestry is the lifestyle segmentation: 67 segments in 14 LifeMode groups, and the classic Tapestry Segmentation system was retired in June 2026, so use the new ArcGIS Tapestry dataset.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="dataDemographics">Demographics
+        <small>Current year population, households, and income, with five year projections. The base layer every other dataset sits on.</small>
+      </label>
+      <select id="dataDemographics">
+        <option value="none">Not picked yet</option>
+        <option value="ready">Picked, with projections</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataTapestry">Tapestry segmentation
+        <small>Which Tapestry dataset the analysis uses. The classic system and its 2024 dataset were retired in June 2026.</small>
+      </label>
+      <select id="dataTapestry">
+        <option value="none">Not picked yet</option>
+        <option value="classic">Classic Tapestry Segmentation (retired June 2026)</option>
+        <option value="new">New ArcGIS Tapestry dataset</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataSpending">Consumer spending
+        <small>What households in the trade area actually spend, by category. Spending is what turns population into revenue.</small>
+      </label>
+      <select id="dataSpending">
+        <option value="none">Not picked yet</option>
+        <option value="ready">Picked</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataMarketPotential">Market Potential
+        <small>More than 2,000 variables in 35 categories: what the trade area is likely to buy next, from retail to health and beauty.</small>
+      </label>
+      <select id="dataMarketPotential">
+        <option value="none">Not picked yet</option>
+        <option value="ready">Picked</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataBusiness">Business locations
+        <small>The businesses already in the trade area, from the business listings. The raw material for the competitor map and the void analysis.</small>
+      </label>
+      <select id="dataBusiness">
+        <option value="none">Not picked yet</option>
+        <option value="ready">Picked</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataTraffic">Traffic counts and daytime population
+        <small>Who passes the site, not just who lives near it. Daytime population changes the answer for a lunch spot and a commuter store.</small>
+      </label>
+      <select id="dataTraffic">
+        <option value="none">Not picked yet</option>
+        <option value="ready">Picked</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. The analysis</h2>
+  <p class="secnote">Suitability, void, and threshold analysis, plus custom data, are Advanced licence capabilities. Standard covers maps, apps, information products, and infographics. Smart Map Search runs in Standard: find the areas that meet the criteria, then name the shortlist.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="analysisSuitability">Suitability analysis
+        <small>Rank and score the candidate sites on weighted criteria. The weights are agreed before the scoring, not after.</small>
+      </label>
+      <select id="analysisSuitability">
+        <option value="none">Not planned yet</option>
+        <option value="criteria">Criteria listed, weights not set</option>
+        <option value="weighted">Weighted criteria set, sites scored</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="analysisVoid">Void analysis
+        <small>Find the gaps in service compared to the competitors. A void is a place customers go unserved, not a blank spot on the map.</small>
+      </label>
+      <select id="analysisVoid">
+        <option value="none">Not planned yet</option>
+        <option value="mapped">Competitors mapped, gaps not named</option>
+        <option value="run">Run, gaps named</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="analysisThreshold">Threshold check
+        <small>The minimum the site needs, tested against the trade area: a population, a household count, or an income level.</small>
+      </label>
+      <select id="analysisThreshold">
+        <option value="none">No threshold set yet</option>
+        <option value="set">Threshold set, not tested</option>
+        <option value="checked">Tested against the trade area</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="analysisSmartSearch">Smart Map Search
+        <small>Find the areas that meet the criteria, such as income level or population size, then name the shortlist.</small>
+      </label>
+      <select id="analysisSmartSearch">
+        <option value="none">Not run yet</option>
+        <option value="run">Run, no shortlist named</option>
+        <option value="shortlist">Shortlist named</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="analysisCustomData">Your own data
+        <small>Your sales or your customers, loaded as custom data and combined with the Esri demographics. Custom data is an Advanced capability.</small>
+      </label>
+      <select id="analysisCustomData">
+        <option value="none">No own data planned yet</option>
+        <option value="planned">Planned, not loaded</option>
+        <option value="loaded">Loaded and combined with demographics</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Licence, outputs, and credits</h2>
+  <p class="secnote">Since June 2025, any ArcGIS Online user with a Creator user type or above has Business Analyst Web App Standard included. Advanced is a separate licence. Drive times, reports, and infographics consume ArcGIS Online credits, and the Web App shows a credit estimate before you run them.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="licence">Business Analyst licence
+        <small>Standard is included with Creator or above. Advanced adds suitability, void, and threshold analysis, custom reports and infographic templates, custom data, and sharing to StoryMaps and Dashboards.</small>
+      </label>
+      <select id="licence">
+        <option value="none">No licence named yet</option>
+        <option value="standard">Standard, included with Creator or above</option>
+        <option value="advanced">Advanced</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="outputs">What the decision maker gets
+        <small>The infographic or report, in a template the audience can read. Custom templates and sharing to StoryMaps or Dashboards need Advanced.</small>
+      </label>
+      <select id="outputs">
+        <option value="none">No output named yet</option>
+        <option value="standard">Standard infographic or report</option>
+        <option value="custom">Custom infographic template</option>
+        <option value="share">Shared to StoryMaps or a dashboard</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="credits">Credits
+        <small>The Web App shows a credit estimate before you run a report, a drive time, or an infographic. Check it before the run, not after.</small>
+      </label>
+      <select id="credits">
+        <option value="none">Not checked yet</option>
+        <option value="estimated">Credit estimate checked in the Web App</option>
+        <option value="budget">Credit budget set for the project</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>6. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Site</b>
+      <label><input type="checkbox" id="chk-site-address"> The site address is verified and geocoded, not typed from memory</label>
+      <label><input type="checkbox" id="chk-site-travel"> The trade area matches how customers travel: drive time for a store, walk time for a neighbourhood service</label>
+      <label><input type="checkbox" id="chk-site-competitors"> Every competitor inside the trade area is mapped with a location, not just a name</label>
+      <b>Data</b>
+      <label><input type="checkbox" id="chk-data-variables"> The variables are picked from the data browser for this decision only, not the whole catalogue</label>
+      <label><input type="checkbox" id="chk-data-projections"> The five year projections are checked, not just the current year numbers</label>
+      <label><input type="checkbox" id="chk-data-tapestry"> The Tapestry data is the new ArcGIS Tapestry dataset, not the retired classic system</label>
+      <b>Analysis</b>
+      <label><input type="checkbox" id="chk-analysis-weights"> The suitability weights were agreed before the scoring, and are written down</label>
+      <label><input type="checkbox" id="chk-analysis-threshold"> The threshold comes from the business case, not a round number</label>
+      <b>Share</b>
+      <label><input type="checkbox" id="chk-share-decision"> The report answers the decision on one page, with the recommendation up front</label>
+      <label><input type="checkbox" id="chk-share-credits"> The credit estimate was checked before the run, and the budget covers it</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my market analysis</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How a Business Analyst project is built</h2>
+  <ol class="steps">
+    <li><b>Name the one decision this analysis serves: a site, a territory, or a market, and the date the decision is due.</b> A project with no decision date becomes a report nobody reads.</li>
+    <li><b>Define the site and draw the trade area the way customers actually travel.</b> Rings for a first look, drive time for a store, walk time for a neighbourhood service, a threshold area when the site needs a minimum population or income.</li>
+    <li><b>Pick the data from the data browser.</b> Demographics with five year projections, the new ArcGIS Tapestry, spending, Market Potential, business locations, and traffic counts. Only the variables the decision needs.</li>
+    <li><b>Run the analysis.</b> Suitability with weights agreed before scoring, the void analysis against real competitor locations, and the threshold the site has to meet.</li>
+    <li><b>Build the infographic and the report from a template the audience can read, check the credit estimate, and share it to StoryMaps or a dashboard.</b> Name who answers when the decision maker asks what changed.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, <a href="https://www.esri.com/arcgis-blog/products/bus-analyst/announcements/whats-new-in-arcgis-business-analyst-web-app-june-2025">What is new in ArcGIS Business Analyst Web App June 2025</a> (Standard included with a Creator user type or above since June 2025; Advanced adds suitability, void, and threshold analysis, custom reports and infographic templates, custom data, and sharing to StoryMaps and Dashboards; 21 day free trial). Esri, <a href="https://www.esri.com/en-us/arcgis/products/arcgis-business-analyst/data-infographics">Business Analyst data and infographics</a> (more than 15,000 variables from over 170 countries; Tapestry is 67 segments; Market Potential is more than 2,000 variables in 35 categories). Esri, <a href="https://www.esri.com/arcgis-blog/products/bus-analyst/announcements/whats-new-in-arcgis-business-analyst-web-app-february-2026">What is new in ArcGIS Business Analyst Web App February 2026</a> (in-app credit estimation before a run; the classic Tapestry Segmentation system and its 2024 dataset retire in June 2026, migrate to the new ArcGIS Tapestry dataset). Esri Canada, <a href="https://resources.esri.ca/planning-and-housing/beginner-s-guide-to-arcgis-business-analyst-for-smarter-decisions">Beginner's guide to ArcGIS Business Analyst Web App</a> (rings, drive time, and walk time trade areas; Smart Map Search; suitability analysis; void analysis; threshold areas; infographics and reports). The ArcGIS Online credit estimator and the ArcGIS StoryMaps and Experience Builder design planners on this site cover the credits and the public facing app the results are shared through.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your market analysis.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the decision, the trade area, and the score, or <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Business%20Analyst">book a session</a> to plan it together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Business Analyst is an Esri product; this planner is an independent planning tool, not an Esri publication.</p>
+</footer>
+</div>
+<script>
+var USECASES = {
+  siteselection: {label: "Site selection", question: "Where does the next store, branch, or clinic go?", source: "Site, trade area, demographics, competitors"},
+  existing: {label: "Evaluate an existing site", question: "Is this location still pulling its weight?", source: "Existing site, trade area, demographics, spending"},
+  territory: {label: "Territory design", question: "Who serves which customers, without the overlaps?", source: "Customers, sites, trade areas, drive times"},
+  expansion: {label: "Market expansion", question: "Which new market is worth entering first?", source: "Markets, demographics, spending, Market Potential"},
+  void: {label: "Competitor gap", question: "Where are the customers nobody serves?", source: "Competitors, trade areas, demographics"},
+  community: {label: "Community planning", question: "What does this neighbourhood need, and where?", source: "Neighbourhood, demographics, Tapestry, services"},
+  none: {label: "No decision named yet", question: "", source: ""}
+};
+
+var SITES = {
+  address: "A street address",
+  existing: "An existing store or branch",
+  geography: "A standard geography: ZIP code, county, or city",
+  none: "No site named yet"
+};
+
+var TRADEAREAS = {
+  rings: "Rings: 1, 3, and 5 miles",
+  drive: "Drive time: 5, 10, and 15 minutes",
+  walk: "Walk time: 5, 10, and 15 minutes",
+  threshold: "Threshold area: the population or income the site needs",
+  none: "No trade area drawn yet"
+};
+
+var TAPESTRIES = {
+  new: "New ArcGIS Tapestry dataset",
+  classic: "Classic Tapestry Segmentation (retired June 2026)",
+  none: "Not picked yet"
+};
+
+var SUITABILITIES = {
+  weighted: "Weighted criteria set, sites scored",
+  criteria: "Criteria listed, weights not set",
+  none: "Not planned yet"
+};
+
+var VOIDS = {
+  run: "Run, gaps named",
+  mapped: "Competitors mapped, gaps not named",
+  none: "Not planned yet"
+};
+
+var THRESHOLDS = {
+  checked: "Tested against the trade area",
+  set: "Threshold set, not tested",
+  none: "No threshold set yet"
+};
+
+var SMARTSEARCHES = {
+  shortlist: "Shortlist named",
+  run: "Run, no shortlist named",
+  none: "Not run yet"
+};
+
+var CUSTOMDATA = {
+  loaded: "Loaded and combined with demographics",
+  planned: "Planned, not loaded",
+  none: "No own data planned yet"
+};
+
+var LICENCES = {
+  advanced: "Advanced",
+  standard: "Standard, included with Creator or above",
+  none: "No licence named yet"
+};
+
+var OUTPUTS = {
+  standard: "Standard infographic or report",
+  custom: "Custom infographic template",
+  share: "Shared to StoryMaps or a dashboard",
+  none: "No output named yet"
+};
+
+var CREDITS = {
+  budget: "Credit budget set for the project",
+  estimated: "Credit estimate checked in the Web App",
+  none: "Not checked yet"
+};
+
+var CHECKS = [
+  {id: "chk-site-address", group: "Site", fix: "Verify the site address and geocode it, not typed from memory"},
+  {id: "chk-site-travel", group: "Site", fix: "Match the trade area to how customers travel: drive time for a store, walk time for a neighbourhood service"},
+  {id: "chk-site-competitors", group: "Site", fix: "Map every competitor inside the trade area with a location, not just a name"},
+  {id: "chk-data-variables", group: "Data", fix: "Pick the variables from the data browser for this decision only, not the whole catalogue"},
+  {id: "chk-data-projections", group: "Data", fix: "Check the five year projections, not just the current year numbers"},
+  {id: "chk-data-tapestry", group: "Data", fix: "Use the new ArcGIS Tapestry dataset, not the retired classic system"},
+  {id: "chk-analysis-weights", group: "Analysis", fix: "Agree the suitability weights before the scoring, and write them down"},
+  {id: "chk-analysis-threshold", group: "Analysis", fix: "Set the threshold from the business case, not a round number"},
+  {id: "chk-share-decision", group: "Share", fix: "Answer the decision on one page, with the recommendation up front"},
+  {id: "chk-share-credits", group: "Share", fix: "Check the credit estimate before the run, and confirm the budget covers it"}
+];
+
+var CHECKLIST = [
+  "Name the one decision this analysis serves, and the date it is due.",
+  "Define the site and draw the trade area the way customers travel.",
+  "Count the candidate sites and the competitors inside the trade area.",
+  "Pick the data from the data browser: demographics with projections, the new ArcGIS Tapestry, spending, Market Potential, business locations, and traffic counts.",
+  "Check the licence: Standard is included with Creator or above, Advanced is needed for suitability, void, threshold, custom data, and custom templates.",
+  "Agree the suitability weights before scoring, and set the threshold from the business case.",
+  "Run the void analysis against real competitor locations, and name the gaps.",
+  "Check the credit estimate in the Web App before you run the reports.",
+  "Build the infographic and the report from a template the audience can read.",
+  "Share it to StoryMaps or a dashboard, and name who answers when the decision maker asks what changed."
+];
+
+var PHASES = [
+  {name: "Define it", share: 0.35, text: "Name the decision and its date, define the site, and choose the licence."},
+  {name: "Draw it", share: 0.25, text: "Draw the trade area, count the candidates and the competitors, and pick the data from the data browser."},
+  {name: "Analyse it", share: 0.25, text: "Run the suitability, void, and threshold analysis, and load your own data."},
+  {name: "Share it", share: 0.15, text: "Check the credit estimate, build the infographic and the report, and share them where the decision is made."}
+];
+
+var VERDICTS = ["Ready to run the analysis", "Close the gaps first", "Define the question first", "Start with the site, not the tool"];
+
+var ALLCHECKS = ["chk-site-address", "chk-site-travel", "chk-site-competitors", "chk-data-variables", "chk-data-projections", "chk-data-tapestry", "chk-analysis-weights", "chk-analysis-threshold", "chk-share-decision", "chk-share-credits"];
+
+var PRESETS = {
+  retail: {useCase: "siteselection", site: "address", tradeArea: "drive", bands: 3, candidates: 3, competitors: 8, dataDemographics: "ready", dataTapestry: "new", dataSpending: "ready", dataMarketPotential: "ready", dataBusiness: "ready", dataTraffic: "ready", analysisSuitability: "weighted", analysisVoid: "run", analysisThreshold: "checked", analysisSmartSearch: "shortlist", analysisCustomData: "loaded", licence: "advanced", outputs: "custom", credits: "budget", checks: ALLCHECKS.slice()},
+  library: {useCase: "community", site: "existing", tradeArea: "rings", bands: 3, candidates: 1, competitors: 2, dataDemographics: "ready", dataTapestry: "classic", dataSpending: "none", dataMarketPotential: "none", dataBusiness: "ready", dataTraffic: "none", analysisSuitability: "criteria", analysisVoid: "none", analysisThreshold: "none", analysisSmartSearch: "run", analysisCustomData: "none", licence: "standard", outputs: "standard", credits: "none", checks: ["chk-site-address", "chk-site-travel", "chk-data-variables", "chk-share-decision"]},
+  blank: {useCase: "none", site: "none", tradeArea: "none", bands: 0, candidates: 0, competitors: 0, dataDemographics: "none", dataTapestry: "none", dataSpending: "none", dataMarketPotential: "none", dataBusiness: "none", dataTraffic: "none", analysisSuitability: "none", analysisVoid: "none", analysisThreshold: "none", analysisSmartSearch: "none", analysisCustomData: "none", licence: "none", outputs: "none", credits: "none", checks: []}
+};
+
+var ZERO = {useCase: "none", site: "none", tradeArea: "none", bands: 0, candidates: 0, competitors: 0, dataDemographics: "none", dataTapestry: "none", dataSpending: "none", dataMarketPotential: "none", dataBusiness: "none", dataTraffic: "none", analysisSuitability: "none", analysisVoid: "none", analysisThreshold: "none", analysisSmartSearch: "none", analysisCustomData: "none", licence: "none", outputs: "none", credits: "none", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    useCase: el("useCase").value,
+    site: el("site").value,
+    tradeArea: el("tradeArea").value,
+    bands: num(el("bands").value, 0),
+    candidates: num(el("candidates").value, 0),
+    competitors: num(el("competitors").value, 0),
+    dataDemographics: el("dataDemographics").value,
+    dataTapestry: el("dataTapestry").value,
+    dataSpending: el("dataSpending").value,
+    dataMarketPotential: el("dataMarketPotential").value,
+    dataBusiness: el("dataBusiness").value,
+    dataTraffic: el("dataTraffic").value,
+    analysisSuitability: el("analysisSuitability").value,
+    analysisVoid: el("analysisVoid").value,
+    analysisThreshold: el("analysisThreshold").value,
+    analysisSmartSearch: el("analysisSmartSearch").value,
+    analysisCustomData: el("analysisCustomData").value,
+    licence: el("licence").value,
+    outputs: el("outputs").value,
+    credits: el("credits").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("useCase").value = s.useCase;
+  el("site").value = s.site;
+  el("tradeArea").value = s.tradeArea;
+  el("bands").value = s.bands;
+  el("candidates").value = s.candidates;
+  el("competitors").value = s.competitors;
+  el("dataDemographics").value = s.dataDemographics;
+  el("dataTapestry").value = s.dataTapestry;
+  el("dataSpending").value = s.dataSpending;
+  el("dataMarketPotential").value = s.dataMarketPotential;
+  el("dataBusiness").value = s.dataBusiness;
+  el("dataTraffic").value = s.dataTraffic;
+  el("analysisSuitability").value = s.analysisSuitability;
+  el("analysisVoid").value = s.analysisVoid;
+  el("analysisThreshold").value = s.analysisThreshold;
+  el("analysisSmartSearch").value = s.analysisSmartSearch;
+  el("analysisCustomData").value = s.analysisCustomData;
+  el("licence").value = s.licence;
+  el("outputs").value = s.outputs;
+  el("credits").value = s.credits;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function advancedChosen(s) {
+  return s.analysisSuitability === "weighted" || s.analysisVoid === "run" || s.analysisThreshold === "checked" || s.analysisCustomData === "loaded" || s.outputs === "custom" || s.outputs === "share";
+}
+
+function compute(s) {
+  var siteScore = (s.site !== "none" ? 5 : 0) + (s.tradeArea !== "none" ? 5 : 0);
+  siteScore += s.bands >= 3 ? 5 : s.bands >= 1 ? 3 : 0;
+  siteScore += s.candidates >= 2 ? 5 : s.candidates === 1 ? 3 : 0;
+  siteScore += s.competitors >= 5 ? 5 : s.competitors >= 1 ? 3 : 0;
+  var dataScore = (s.dataDemographics === "ready" ? 4 : 0);
+  dataScore += s.dataTapestry === "new" ? 4 : s.dataTapestry === "classic" ? 1 : 0;
+  dataScore += (s.dataSpending === "ready" ? 3 : 0) + (s.dataMarketPotential === "ready" ? 3 : 0) + (s.dataBusiness === "ready" ? 3 : 0) + (s.dataTraffic === "ready" ? 3 : 0);
+  var analysisScore = (s.analysisSuitability === "weighted" ? 6 : s.analysisSuitability === "criteria" ? 3 : 0);
+  analysisScore += (s.analysisVoid === "run" ? 4 : s.analysisVoid === "mapped" ? 2 : 0);
+  analysisScore += (s.analysisThreshold === "checked" ? 4 : s.analysisThreshold === "set" ? 2 : 0);
+  analysisScore += (s.analysisSmartSearch === "shortlist" ? 3 : s.analysisSmartSearch === "run" ? 1 : 0);
+  analysisScore += (s.analysisCustomData === "loaded" ? 3 : s.analysisCustomData === "planned" ? 1 : 0);
+  var checksScore = s.checks.length * 3;
+  var parts = {
+    job: s.useCase !== "none" ? 5 : 0,
+    site: siteScore,
+    data: dataScore,
+    analysis: analysisScore,
+    checks: checksScore
+  };
+  var score = parts.job + parts.site + parts.data + parts.analysis + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.licence === "none" && vi === 0) {
+    vi = 1;
+    capNote = "No Business Analyst licence is named. Since June 2025 the Standard web app comes with a Creator user type or above, and Advanced is a separate licence; without either, nobody can open the app, so the score says ready but the analysis cannot run until the licence is in place.";
+  } else if (s.licence === "standard" && advancedChosen(s) && vi === 0) {
+    vi = 1;
+    capNote = "Advanced analysis is chosen on a Standard licence. Suitability, void, and threshold analysis, custom data, custom infographic templates, and sharing to StoryMaps or Dashboards all need Advanced; the score says ready but the analysis cannot run as designed until the licence is upgraded.";
+  } else if (s.site === "none" && vi === 0) {
+    vi = 1;
+    capNote = "No site is named. The trade area is drawn around the site and the indicators are calculated from it, so the score says ready but there is nothing to analyse until the site is in the project.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.useCase === "none") { addGap("Name the one decision this analysis serves, and the date it is due", 0.5); }
+  if (s.site === "none") { addGap("Define the site: an address, an existing store, or a standard geography", 1); }
+  if (s.tradeArea === "none") { addGap("Draw the trade area the way customers travel: rings, drive time, walk time, or a threshold area", 1); }
+  if (s.bands <= 0) { addGap("Draw at least one trade area band", 1); }
+  else if (s.bands < 3) { addGap("Draw three trade area bands, so the market fall-off with distance shows", 0.5); }
+  if (s.candidates <= 0) { addGap("Name at least one candidate site to compare", 1); }
+  else if (s.candidates < 2) { addGap("Compare at least two candidate sites, so the choice is a choice", 0.5); }
+  if (s.competitors <= 0) { addGap("Count the competitors inside the trade area, with their locations", 1); }
+  else if (s.competitors < 5) { addGap("Count at least five competitors, with their locations", 0.5); }
+  if (s.dataDemographics === "none") { addGap("Pick the demographics, with the five year projections", 1); }
+  if (s.dataTapestry === "none") { addGap("Pick the Tapestry dataset for the customer profile", 1); }
+  else if (s.dataTapestry === "classic") { addGap("Move from the retired classic Tapestry Segmentation to the new ArcGIS Tapestry dataset", 1); }
+  if (s.dataSpending === "none") { addGap("Add consumer spending: what the trade area actually buys", 1); }
+  if (s.dataMarketPotential === "none") { addGap("Add Market Potential: what the trade area is likely to buy next", 1); }
+  if (s.dataBusiness === "none") { addGap("Add the business locations: the raw material for the competitor map", 1); }
+  if (s.dataTraffic === "none") { addGap("Add traffic counts or daytime population: who passes the site, not just who lives near it", 1); }
+  if (s.analysisSuitability === "none") { addGap("List the suitability criteria for the candidate sites", 1); }
+  else if (s.analysisSuitability === "criteria") { addGap("Set the suitability weights, so the ranking is a decision, not a list", 0.5); }
+  if (s.analysisVoid === "none") { addGap("Run the void analysis: name the gaps the competitors leave open", 1); }
+  else if (s.analysisVoid === "mapped") { addGap("Turn the competitor map into the void analysis: name the gaps", 0.5); }
+  if (s.analysisThreshold === "none") { addGap("Set the threshold: the population or income the site needs to work", 1); }
+  else if (s.analysisThreshold === "set") { addGap("Test the threshold against the trade area", 0.5); }
+  if (s.analysisSmartSearch === "none") { addGap("Run Smart Map Search for the areas that meet the criteria", 1); }
+  else if (s.analysisSmartSearch === "run") { addGap("Turn the Smart Map Search results into a named shortlist", 0.5); }
+  if (s.analysisCustomData === "none") { addGap("Load your own data: sales or customers, so the analysis is grounded in what you know", 0.5); }
+  else if (s.analysisCustomData === "planned") { addGap("Load the own data and combine it with the demographics", 0.5); }
+  if (s.licence === "none") { addGap("Name the licence: Standard comes with Creator or above, Advanced is a separate licence", 1); }
+  else if (s.licence === "standard" && advancedChosen(s)) { addGap("Upgrade to Advanced: suitability, void, threshold, custom data, and custom templates all need it", 1); }
+  if (s.outputs === "none") { addGap("Name what the decision maker gets: an infographic, a report, or a shared story", 1); }
+  if (s.credits === "none") { addGap("Check the credit estimate in the Web App before you run the reports", 0.5); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var uc = USECASES[s.useCase] || USECASES.none;
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    useCaseLabel: uc.label,
+    question: uc.question,
+    sourceData: uc.source,
+    siteLabel: SITES[s.site] || "",
+    tradeAreaLabel: TRADEAREAS[s.tradeArea] || "",
+    bands: s.bands,
+    candidates: s.candidates,
+    competitors: s.competitors,
+    tapestryLabel: TAPESTRIES[s.dataTapestry] || "",
+    suitabilityLabel: SUITABILITIES[s.analysisSuitability] || "",
+    voidLabel: VOIDS[s.analysisVoid] || "",
+    thresholdLabel: THRESHOLDS[s.analysisThreshold] || "",
+    smartSearchLabel: SMARTSEARCHES[s.analysisSmartSearch] || "",
+    customDataLabel: CUSTOMDATA[s.analysisCustomData] || "",
+    licenceLabel: LICENCES[s.licence] || "",
+    outputsLabel: OUTPUTS[s.outputs] || "",
+    creditsLabel: CREDITS[s.credits] || ""
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The decision: <b>" + esc(r.question || "No decision named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.job + " / 5</b></li>";
+  html += "<li>The site and trade area <b>" + r.parts.site + " / 25</b></li>";
+  html += "<li>The data <b>" + r.parts.data + " / 20</b></li>";
+  html += "<li>The analysis <b>" + r.parts.analysis + " / 20</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The analysis design</h3>";
+  html += "<p><b>" + esc(r.useCaseLabel) + ".</b> Site: " + esc(r.siteLabel) + ". Trade area: " + esc(r.tradeAreaLabel) + ", " + r.bands + " bands. " + r.candidates + " candidate sites, " + r.competitors + " competitors counted, from " + esc(r.sourceData) + ".</p>";
+  html += "<p>Tapestry: <b>" + esc(r.tapestryLabel) + ".</b> Suitability: " + esc(r.suitabilityLabel) + ". Void: " + esc(r.voidLabel) + ". Threshold: " + esc(r.thresholdLabel) + ".</p>";
+  html += "<p>Smart Map Search: <b>" + esc(r.smartSearchLabel) + ".</b> Own data: " + esc(r.customDataLabel) + ".</p>";
+  html += "<p>Licence: <b>" + esc(r.licenceLabel) + ".</b> Output: " + esc(r.outputsLabel) + ". Credits: " + esc(r.creditsLabel) + ".</p></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The decision is named, the site is an address with a drive time trade area in three bands, three candidate sites are compared against eight competitors, every dataset is picked including the new ArcGIS Tapestry, the suitability weights are set, the void gaps are named, the threshold is tested, the own data is loaded, the Advanced licence is in place, the custom template is chosen, the credit budget is set, and all ten checks are ticked. Run the analysis.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
