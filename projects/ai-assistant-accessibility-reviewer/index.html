@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Accessibility Reviewer: the resident who cannot use it phones the office instead, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Accessibility Reviewer by Janaki Gattu. Answer twelve checks drawn from WCAG 2.2, and get an accessibility score, the gaps ranked by severity, the three fixes that matter most, and a printable checklist. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Accessibility</p>
+  <h1>AI Assistant Accessibility Reviewer</h1>
+  <p class="lede">The resident who cannot use your assistant does not complain about the model. They phone the office, and the office phones you. Answer twelve checks drawn from WCAG 2.2, and this reviewer names <b>the accessibility score, the gaps ranked by severity, and the three fixes that matter most</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The checks come from WCAG 2.2, the W3C Recommendation of October 2023, and each one names the criterion it tests. Nothing you type is sent or stored anywhere. Answer honestly, and answer Not sure when you do not know, because a gap you have not checked is still a gap.</p>
+</header>
+<main>
+  <h2>Which assistant are you reviewing?</h2>
+  <p class="secnote">Pick the one closest to yours. It names the assistant under review; the twelve checks are the same for all of them.</p>
+  <div class="pickrow" id="usecaseRow">
+    <button class="pick" type="button" data-usecase="permits">Permit questions, public<small>Residents ask about permits, fees, and timelines. The public, including people with disabilities, must be able to use it without phoning the office.</small></button>
+    <button class="pick" type="button" data-usecase="opendata">Open data questions, public<small>Anyone can ask what the data says. The audience is the whole public, so the legal bar is the public bar.</small></button>
+    <button class="pick" type="button" data-usecase="helpdesk">GIS helpdesk, internal staff<small>Staff ask where the data lives and how to use the tools. The audience is colleagues, but the same checks apply.</small></button>
+    <button class="pick" type="button" data-usecase="intake">Document intake, public<small>Residents submit forms and documents through the assistant. A form that cannot be completed is a service that cannot be reached.</small></button>
+    <button class="pick" type="button" data-usecase="field">Field crew assistant, staff<small>Crews ask questions from a phone, in sunlight, with gloves on. Touch targets, contrast, and timing matter most here.</small></button>
+    <button class="pick" type="button" data-usecase="multilingual">Multilingual public assistant<small>Residents ask in more than one language. Language settings, plain language, and translation quality decide whether the answer is usable.</small></button>
+  </div>
+
+  <h2>Start with a preset, or answer your own assistant</h2>
+  <p class="secnote">A preset fills in all twelve answers so you can see how the review works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="wellbuilt">Well-built public assistant<small>Every check passes. The contrast was measured, the keyboard path was walked, and a screen reader read a full answer. Score 100, Accessible.</small></button>
+    <button class="pick" type="button" data-preset="typical">Typical internal assistant<small>It works for the team that built it, but the contrast was never measured, the buttons are small, the answers are dense, and the language is never set. Score 68, Not ready for the public.</small></button>
+    <button class="pick" type="button" data-preset="boltedon">Chat widget bolted on<small>The widget arrived with the website template and nobody has tested it since. Only the time limit and the help link pass. Score 13, Not ready for the public.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>Perceivable: can everyone read it?</h2>
+  <p class="secnote">WCAG's first principle. If the words and the pictures cannot be perceived, nothing else matters.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="contrast">Body text meets 4.5 to 1 contrast, large text 3 to 1 <span>(WCAG 1.4.3, Critical)</span></label>
+      <select id="contrast"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="colour">No information is carried by colour alone <span>(WCAG 1.4.1)</span></label>
+      <select id="colour"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="alttext">Images, charts, and maps in answers carry text alternatives <span>(WCAG 1.1.1)</span></label>
+      <select id="alttext"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+  </div>
+
+  <h2>Operable: can everyone use it?</h2>
+  <p class="secnote">The controls, the timing, and the touch targets. This is where most assistants fail first.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="keyboard">Everything works by keyboard, and the focus indicator is visible and never hidden <span>(WCAG 2.1.1, 2.4.7, 2.4.11, Critical)</span></label>
+      <select id="keyboard"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="target">Touch targets are at least 24 by 24 CSS pixels, or spaced so they count <span>(WCAG 2.5.8)</span></label>
+      <select id="target"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="timing">No time limit cuts a user off, or the limit can be extended <span>(WCAG 2.2.1)</span></label>
+      <select id="timing"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+  </div>
+
+  <h2>Understandable: can everyone follow it?</h2>
+  <p class="secnote">The words, the errors, and the sign-in. A user who cannot follow the assistant cannot finish the task.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="plain">Answers are in plain language a general reader follows</label>
+      <select id="plain"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="errors">Errors are named in words, with the fix, not a code <span>(WCAG 3.3.1, 3.3.3, Critical)</span></label>
+      <select id="errors"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="signin">Signing in needs no memory test or puzzle; password managers and paste work <span>(WCAG 3.3.8, Critical)</span></label>
+      <select id="signin"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+  </div>
+
+  <h2>Robust: does it work with assistive technology?</h2>
+  <p class="secnote">The screen reader, the language, and the help. Test with the technology, not by reading the code.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="screenreader">A screen reader announces names, roles, and states, including new answers <span>(WCAG 4.1.2, 4.1.3, Critical)</span></label>
+      <select id="screenreader"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="language">The page language is set, and answers match the language they are written in <span>(WCAG 3.1.1, 3.1.2)</span></label>
+      <select id="language"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="help">Help sits in the same place on every page, and the user is never asked twice for the same fact <span>(WCAG 3.2.6, 3.3.7)</span></label>
+      <select id="help"><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Review my assistant</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the review is scored</h3>
+    <ol>
+      <li><b>Twelve checks, weighted by group.</b> Perceivable, Operable, Understandable, and Robust are worth 25 points each. That adds up to 100.</li>
+      <li><b>Yes earns the full weight, Not sure earns half, No earns nothing.</b> Not sure is honest, and it is scored honestly: a check you have not verified is a check that might be open.</li>
+      <li><b>One open Critical check drops the verdict a full band.</b> A score of 85 with sign-in still a memory test is not Accessible. The verdict bands are 85 and above Accessible, 60 to 84 Fix the critical gaps first, and below 60 Not ready for the public.</li>
+      <li><b>The three fixes that matter most come first.</b> Open Critical checks outrank everything, then the heaviest weight, so the order is the order to work in.</li>
+      <li><b>WCAG 2.2 is the standard, and the law points at it.</b> WCAG 2.2 is the W3C Recommendation of October 2023. The US Department of Justice ADA Title II rule requires WCAG 2.1 AA, Section 508 names WCAG 2.0 AA, and meeting 2.2 AA meets both. This review checks twelve of the fifty-five criteria, the ones an assistant fails most often.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: W3C, Web Content Accessibility Guidelines (WCAG) 2.2, W3C Recommendation 5 October 2023 (<a href="https://www.w3.org/TR/WCAG22/">w3.org/TR/WCAG22</a>); W3C, How to Meet WCAG 2.2 (Quick Reference) (<a href="https://www.w3.org/WAI/WCAG22/quickref/">w3.org/WAI/WCAG22/quickref</a>); the US Department of Justice ADA Title II rule (WCAG 2.1 AA) and Section 508 (WCAG 2.0 AA), as summarised in the WCAG 2.2 guides above. Weights, verdict bands, the one-band downgrade, and the fix wording are planning rules from practice, not W3C numbers. The <a href="https://janakigattu.github.io/projects/ai-assistant-plain-language-reviewer/">AI Assistant Plain Language Reviewer</a> checks the answers themselves, and the <a href="https://janakigattu.github.io/projects/ai-assistant-human-in-the-loop-checker/">AI Assistant Human-in-the-Loop Checker</a> covers what happens when the assistant is unsure.</p>
+</main>
+<footer>
+  <h2>Make it usable, then prove it stays usable</h2>
+  <p>An accessibility review is a snapshot. The work that follows, a screen reader test after every interface change, a contrast check on every new colour, and a re-run of this review every six months, is what keeps the score from sliding back. <b>Email Janaki with your score and your three biggest gaps</b>, and she will scope the accessibility review around them.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Accessibility%20Review">Email Janaki</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Book a session</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+// --- PURE LOGIC (extracted and tested in Node; no DOM below this line is used by tests) ---
+var CHECKS = [
+  {id: "contrast", group: "Perceivable", severity: "Critical", weight: 12, question: "Body text meets 4.5 to 1 contrast, large text 3 to 1", fix: "Measure the chat text and the answer text against their backgrounds with a contrast checker. 4.5 to 1 for body text, 3 to 1 for large text and interface components. Recolour or darken until it passes. Do not rely on a light grey that looks fine on your screen."},
+  {id: "colour", group: "Perceivable", severity: "Important", weight: 6, question: "No information is carried by colour alone", fix: "Pair every colour cue with text, an icon, or a label. A red error, a green success, and an amber warning must still read when the colour is gone."},
+  {id: "alttext", group: "Perceivable", severity: "Important", weight: 7, question: "Images, charts, and maps in answers carry text alternatives", fix: "Give every image, chart, and map the assistant returns a text alternative that carries the same information, and mark decorative images so screen readers skip them."},
+  {id: "keyboard", group: "Operable", severity: "Critical", weight: 12, question: "Everything works by keyboard, and the focus indicator is visible and never hidden", fix: "Tab through the whole flow, from the first field to the send button to the answer. Every control must be reachable, the focus ring must be visible, and no sticky header, banner, or chat widget may cover the focused control entirely."},
+  {id: "target", group: "Operable", severity: "Important", weight: 7, question: "Touch targets are at least 24 by 24 CSS pixels, or spaced so they count", fix: "Measure the send button, the close button, and every small icon. 24 by 24 CSS pixels is the floor at AA. Where a target is smaller, give it spacing so a finger cannot hit the wrong one."},
+  {id: "timing", group: "Operable", severity: "Important", weight: 6, question: "No time limit cuts a user off, or the limit can be extended", fix: "Remove the session timeout from the conversation, or let the user extend it before it fires and warn before it does. A form that times out while someone is reading the question is a door that closes on its own."},
+  {id: "plain", group: "Understandable", severity: "Important", weight: 7, question: "Answers are in plain language a general reader follows", fix: "Rewrite the assistant's standard answers in short sentences and everyday words, and check them with the Plain Language Reviewer. A resident should not need a glossary to read the answer to their own question."},
+  {id: "errors", group: "Understandable", severity: "Critical", weight: 10, question: "Errors are named in words, with the fix, not a code", fix: "When the assistant cannot answer, cannot reach a document, or the form is wrong, say what went wrong in words and what to do next. Never hand a user an error code and stop."},
+  {id: "signin", group: "Understandable", severity: "Critical", weight: 8, question: "Signing in needs no memory test or puzzle; password managers and paste work", fix: "Let password managers fill the fields, let the user paste, and offer an alternative to any puzzle or memory test. If sign-in depends on remembering a code or solving a challenge, it locks out the people it is meant to serve."},
+  {id: "screenreader", group: "Robust", severity: "Critical", weight: 12, question: "A screen reader announces names, roles, and states, including new answers", fix: "Test with a screen reader, not by reading the code. Every button must announce its name and purpose, every new answer must be announced when it arrives, and the loading state must be announced too."},
+  {id: "language", group: "Robust", severity: "Important", weight: 6, question: "The page language is set, and answers match the language they are written in", fix: "Set the page language on the page, and mark any answer or phrase in another language with its own language. A screen reader that reads Spanish text with English pronunciation is reading the wrong words."},
+  {id: "help", group: "Robust", severity: "Important", weight: 7, question: "Help sits in the same place on every page, and the user is never asked twice for the same fact", fix: "Put the help link, the phone number, and the way to reach a person in the same relative place on every page, and carry answers forward through the conversation instead of asking for the same fact twice."}
+];
+var USECASES = {
+  permits: {label: "Permit questions, public", scope: "Residents ask about permits, fees, and timelines. The public, including people with disabilities, must be able to use it without phoning the office."},
+  opendata: {label: "Open data questions, public", scope: "Anyone can ask what the data says. The audience is the whole public, so the legal bar is the public bar."},
+  helpdesk: {label: "GIS helpdesk, internal staff", scope: "Staff ask where the data lives and how to use the tools. The audience is colleagues, but the same checks apply."},
+  intake: {label: "Document intake, public", scope: "Residents submit forms and documents through the assistant. A form that cannot be completed is a service that cannot be reached."},
+  field: {label: "Field crew assistant, staff", scope: "Crews ask questions from a phone, in sunlight, with gloves on. Touch targets, contrast, and timing matter most here."},
+  multilingual: {label: "Multilingual public assistant", scope: "Residents ask in more than one language. Language settings, plain language, and translation quality decide whether the answer is usable."}
+};
+var VERDICTS = [
+  {label: "Not ready for the public", cls: "red"},
+  {label: "Fix the critical gaps first", cls: "amber"},
+  {label: "Accessible", cls: "green"}
+];
+function reviewAccessibility(answers) {
+  var score = 0, passed = 0, gaps = [], verifies = [], criticalOpen = false;
+  CHECKS.forEach(function (c) {
+    var a = answers[c.id] || "unsure";
+    if (a === "yes") { score += c.weight; passed += 1; }
+    else if (a === "unsure") { score += c.weight / 2; verifies.push(c); }
+    else { gaps.push(c); if (c.severity === "Critical") { criticalOpen = true; } }
+  });
+  var band = score >= 85 ? 2 : (score >= 60 ? 1 : 0);
+  if (criticalOpen && band > 0) { band -= 1; }
+  var severityRank = {Critical: 0, Important: 1};
+  var topFixes = gaps.slice().sort(function (a, b) {
+    return (severityRank[a.severity] - severityRank[b.severity]) || (b.weight - a.weight);
+  }).slice(0, 3);
+  return {score: score, passed: passed, gaps: gaps, verifies: verifies, topFixes: topFixes, criticalOpen: criticalOpen, verdict: VERDICTS[band].label, verdictCls: VERDICTS[band].cls, band: band};
+}
+function scoreCls(score) { return score >= 85 ? "green" : (score >= 60 ? "amber" : "red"); }
+// --- DOM BELOW ---
+var selectedUseCase = null;
+function ans(id) { return document.getElementById(id).value; }
+var PRESETS = {
+  wellbuilt: {contrast: "yes", colour: "yes", alttext: "yes", keyboard: "yes", target: "yes", timing: "yes", plain: "yes", errors: "yes", signin: "yes", screenreader: "yes", language: "yes", help: "yes"},
+  typical: {contrast: "no", colour: "yes", alttext: "yes", keyboard: "yes", target: "no", timing: "yes", plain: "no", errors: "yes", signin: "yes", screenreader: "yes", language: "no", help: "yes"},
+  boltedon: {contrast: "no", colour: "no", alttext: "no", keyboard: "no", target: "no", timing: "yes", plain: "no", errors: "no", signin: "no", screenreader: "no", language: "no", help: "yes"}
+};
+function applyState(state) {
+  CHECKS.forEach(function (c) { document.getElementById(c.id).value = state[c.id] || "unsure"; });
+}
+function readState() {
+  var state = {};
+  CHECKS.forEach(function (c) { state[c.id] = ans(c.id); });
+  return state;
+}
+function fill(p) {
+  applyState(p);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+document.querySelectorAll("#usecaseRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll("#usecaseRow .pick").forEach(function (x) { x.classList.remove("active"); });
+    b.classList.add("active");
+    selectedUseCase = b.getAttribute("data-usecase");
+    document.getElementById("msg").textContent = "";
+  });
+});
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fill(PRESETS[b.getAttribute("data-preset")]);
+    runReview();
+  });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  CHECKS.forEach(function (c) { document.getElementById(c.id).value = "unsure"; });
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    var cardCls = g.severity === "Critical" ? "crit" : "cause";
+    return '<div class="card ' + cardCls + '"><h3>' + g.question + ' <span class="pill ' + (g.severity === "Critical" ? "red" : "amber") + '">' + g.severity + '</span></h3><p>' + g.fix + '</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every check passes. Keep it that way with a screen reader test after every interface change.</p></div>';
+  var verifiesHtml = r.verifies.length ? '<div class="card"><h3>Verify these ' + r.verifies.length + '</h3><p>Answered Not sure. Each one needs a real answer before the score can be trusted:</p><table><tr><th>Check</th><th>Severity</th></tr>' + r.verifies.map(function (v) { return "<tr><td><b>" + v.question + "</b></td><td>" + v.severity + "</td></tr>"; }).join("") + '</table></div>' : '';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.severity + "): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var useHtml = selectedUseCase ? '<p>Assistant under review: <b>' + USECASES[selectedUseCase].label + '</b></p>' : '';
+  out.innerHTML =
+    '<div class="scorecard"><p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>' +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    useHtml +
+    '<p>Your assistant passes <b>' + r.passed + ' of 12 checks</b>, with <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>' + (r.verifies.length ? ' and <b>' + r.verifies.length + ' to verify</b>' : '') + '.' +
+    (r.criticalOpen ? ' <b>A Critical check is open, so the verdict drops a full band whatever the score says.</b>' : '') + '</p></div>' +
+    topHtml + gapsHtml + verifiesHtml +
+    '<div class="card gate"><h3>After the review: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    '<li><label><input type="checkbox"> Ran a contrast checker on the chat window and the answers</label></li>' +
+    '<li><label><input type="checkbox"> Tabbed through the whole flow with the keyboard, from the first field to the send button</label></li>' +
+    '<li><label><input type="checkbox"> Tested the assistant with a screen reader and listened to a full answer</label></li>' +
+    '<li><label><input type="checkbox"> Measured the send, close, and menu buttons at 24 by 24 CSS pixels</label></li>' +
+    '<li><label><input type="checkbox"> Read the five most common answers aloud and rewrote them in plain language</label></li>' +
+    '<li><label><input type="checkbox"> Triggered each error on purpose and read what the user sees</label></li>' +
+    '<li><label><input type="checkbox"> Signed in with a password manager and by pasting, with no puzzle to solve</label></li>' +
+    '<li><label><input type="checkbox"> Set the page language and marked any answer in another language</label></li>' +
+    '<li><label><input type="checkbox"> Put the help link and the phone number in the same place on every page</label></li>' +
+    '<li><label><input type="checkbox"> Put the review on a six-month schedule, and after every release that changes the interface</label></li>' +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runReview() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var r = reviewAccessibility(readState());
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runReview);
+</script>
+</body>
+</html>
