@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Urban Planner: the zoning code, as a model, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Urban Planner by Janaki Gattu. Name the plan, count the parcels, check the zoning data, and get a score, the model design, and the plan to build it. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .preset{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700}
+  .preset:hover{border-color:var(--accent)}
+  .preset.active{border-color:var(--accent);background:#052e16}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .field.full{grid-column:1/-1}
+  .field label{display:block;font-weight:700;margin-bottom:8px}
+  .field label small{display:block;color:var(--muted);font-weight:400;font-size:.88rem;margin-top:2px}
+  .field input[type=text],.field input[type=number],.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-family:inherit;font-size:1rem}
+  .checks label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;padding:7px 0;cursor:pointer}
+  .checks input{margin-top:4px;accent-color:var(--accent)}
+  .checks b{display:block;margin:14px 0 2px;color:#d4d4d4}
+  .checks b:first-child{margin-top:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  button{font-family:inherit;cursor:pointer}
+  .go{background:var(--accent);color:#052e16;border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:1rem}
+  .go:hover{background:#86efac}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:1rem}
+  .ghost:hover{border-color:var(--accent)}
+  #results{display:none;margin-top:30px}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .scorecard .big{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
+  .scorecard .big.amber{color:var(--amber)}
+  .scorecard .big.red{color:var(--red)}
+  .verdict{font-size:1.2rem;font-weight:800;margin:6px 0 4px}
+  .scorecard p{color:var(--muted)}
+  .scorecard p b{color:#d4d4d4}
+  .capnote{color:var(--amber);font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .panel h3{font-size:1.05rem;margin-bottom:10px}
+  .panel li{margin:0 0 10px 18px;color:var(--muted)}
+  .panel li b{color:#d4d4d4}
+  .panel p{color:var(--muted);margin-bottom:10px}
+  .panel p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+  th{color:#d4d4d4;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:#d4d4d4}
+  .breakdown{margin:10px 0 0 0;padding:0;list-style:none}
+  .breakdown li{color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#d4d4d4;float:right}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem}
+  footer p{margin-bottom:10px}
+  .steps{counter-reset:step}
+  .steps li{list-style:none;margin:0 0 12px 0;padding-left:34px;position:relative;color:var(--muted)}
+  .steps li b{color:#d4d4d4}
+  .steps li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#052e16;color:var(--accent);font-weight:800;font-size:.85rem;text-align:center;line-height:24px}
+  @media print{.btns,.presets,header .back{display:none}#results{display:block!important}body{background:#fff;color:#111}.field,.panel,.scorecard,.honest{background:#fff;border-color:#ccc;color:#111}.lede,.secnote,.panel p,.panel li,td,th{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Enterprise GIS &middot; ArcGIS Urban</p>
+  <h1>ArcGIS Urban Planner</h1>
+  <p class="lede"><b>The council meeting is in six weeks. The zoning code is 400 pages, the parcels are in a spreadsheet, and nobody has seen what the plan actually looks like yet.</b> ArcGIS Urban turns the code into a model the council can walk through: plans, scenarios, and the numbers behind them. Name the plan, count the parcels, check the zoning data, and get the score, the model design, and the plan to build it.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type leaves this page. The scoring weights and the day rates are planning rules from practice, not vendor numbers. The Urban model, the data order, and the licence rules come from Esri documentation, cited below.</p>
+</header>
+<main>
+  <h2>Start with a sample, or fill in your own</h2>
+  <p class="secnote">Three samples, each one an urban model a city actually builds. Pick one to see how the planner scores it, then change any answer.</p>
+  <div class="presets">
+    <button class="preset" type="button" data-preset="downtown">Small city downtown plan, ready</button>
+    <button class="preset" type="button" data-preset="county">County general plan, half built</button>
+    <button class="preset" type="button" data-preset="newtown">New town from a blank template, from scratch</button>
+  </div>
+
+  <h2>1. The job</h2>
+  <div class="grid">
+    <div class="field full">
+      <label for="planType">What does this plan do?
+        <small>One plan, not five. The plan type decides which zoning, which parcels, and which numbers the council will ask about.</small>
+      </label>
+      <select id="planType">
+        <option value="comprehensive">Comprehensive plan: what does the city look like in twenty years, and what has to change to get there?</option>
+        <option value="area">Area plan: what changes on this patch of the city, and what stays?</option>
+        <option value="rezoning">Rezoning: which parcels change zone, and what does the new zone allow?</option>
+        <option value="downtown">Downtown revitalisation: which buildings go up downtown, and what do they hold?</option>
+        <option value="transit">Transit-oriented development: what goes up around the stations, and who can live there?</option>
+        <option value="resilience">Climate resilience plan: what floods, burns, or overheats, and what changes first?</option>
+        <option value="none">No plan named yet</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The model</h2>
+  <p class="secnote">An urban model lives in ArcGIS Online, or in ArcGIS Enterprise 11.3 or later. The licence decides who can edit it, the template decides which indicators work, and the parcels are the ground the plan is drawn on.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="platform">Where does the model run?
+        <small>ArcGIS Online, or ArcGIS Enterprise. Urban came to Enterprise at 11.3, and 11.5 matches the December 2024 Online release.</small>
+      </label>
+      <select id="platform">
+        <option value="undecided">Not decided yet</option>
+        <option value="online">ArcGIS Online</option>
+        <option value="ent115">ArcGIS Enterprise 11.5</option>
+        <option value="ent114">ArcGIS Enterprise 11.4</option>
+        <option value="ent113">ArcGIS Enterprise 11.3</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="licence">Urban licence
+        <small>Administering a model and editing plans needs the ArcGIS Urban licence, included in the Professional Plus user type. Without it, the model is read-only for the public.</small>
+      </label>
+      <select id="licence">
+        <option value="none">No licence yet</option>
+        <option value="proplus">Professional Plus user type, Urban licensed</option>
+        <option value="readonly">Read-only public view, no editor licence</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="template">Template
+        <small>The template carries the types, the metrics, and the indicators. The USA template is the default for a US city; its indicators are tied to its coordinate system, so a different template can break them.</small>
+      </label>
+      <select id="template">
+        <option value="none">No template chosen yet</option>
+        <option value="usa">USA template</option>
+        <option value="default">Default template</option>
+        <option value="empty">Empty template, start clean</option>
+        <option value="regional">Regional template from an Esri partner</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="parcels">Parcels
+        <small>How many parcels go in the model. The plan is drawn on them, and the indicators are calculated from them.</small>
+      </label>
+      <input type="number" id="parcels" min="0" max="10000000" value="0">
+    </div>
+    <div class="field">
+      <label for="zoningTypes">Zoning types
+        <small>How many zoning types the plan has to define, each with its allowed space uses and its limits: coverage, floor area ratio, height, setbacks.</small>
+      </label>
+      <input type="number" id="zoningTypes" min="0" max="10000" value="0">
+    </div>
+    <div class="field">
+      <label for="buildingTypes">Building types
+        <small>How many building types the plan has to define, each with its space uses in vertical order and its range of floors.</small>
+      </label>
+      <input type="number" id="buildingTypes" min="0" max="10000" value="0">
+    </div>
+    <div class="field">
+      <label for="projects">Projects tracked
+        <small>How many development projects the plan tracks, each with a status: proposed, under review, approved, under construction, or built.</small>
+      </label>
+      <input type="number" id="projects" min="0" max="100000" value="0">
+    </div>
+  </div>
+
+  <h2>3. The data</h2>
+  <p class="secnote">Urban has a strict load order, and loading out of order is the most common way a model stalls. Types go in before boundaries, space use types before building types, project status types before projects, and projects before future buildings. Tick what is already loaded.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="dataZoning">Zoning types defined?
+        <small>Each type names its allowed space uses and its limits. Zoning boundaries cannot be added until the types exist.</small>
+      </label>
+      <select id="dataZoning">
+        <option value="none">Not defined yet</option>
+        <option value="ready">Defined</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataBoundaries">Zoning boundaries loaded?
+        <small>The zoning areas on the map, each tied to a zoning type. Needs the zoning types first.</small>
+      </label>
+      <select id="dataBoundaries">
+        <option value="none">Not loaded yet</option>
+        <option value="ready">Loaded</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataLandUse">Land use types defined?
+        <small>Land use types and their boundaries, the same types-first order as zoning.</small>
+      </label>
+      <select id="dataLandUse">
+        <option value="none">Not defined yet</option>
+        <option value="ready">Defined</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataSpaceUse">Space use types defined?
+        <small>The allowed use of a space in a building, office or commercial, with net area factor, floor height, and jobs per square metre. Building types cannot be added until the space uses exist.</small>
+      </label>
+      <select id="dataSpaceUse">
+        <option value="none">Not defined yet</option>
+        <option value="ready">Defined</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataBuildingTypes">Building types defined?
+        <small>Each building type names its space uses in vertical order and its range of floors. Needs the space use types first.</small>
+      </label>
+      <select id="dataBuildingTypes">
+        <option value="none">Not defined yet</option>
+        <option value="ready">Defined</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dataStatus">Project status types defined?
+        <small>The statuses projects move through. Projects cannot be uploaded until the status types exist.</small>
+      </label>
+      <select id="dataStatus">
+        <option value="none">Not defined yet</option>
+        <option value="ready">Defined</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>4. The plan</h2>
+  <p class="secnote">A plan is a copy of the system of record, with its own scenarios and metrics. A plan with one scenario is a drawing, not a choice. The metrics are what turn the drawing into numbers the council can argue about.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="plans">Plans in the model
+        <small>How many plans the model holds. A plan is typically a large, long-term development, five to fifty years.</small>
+      </label>
+      <input type="number" id="plans" min="0" max="1000" value="0">
+    </div>
+    <div class="field">
+      <label for="scenarios">Scenarios per plan
+        <small>Alternative scenarios are built from existing or proposed zoning with new building types. Two scenarios make the plan a choice.</small>
+      </label>
+      <select id="scenarios">
+        <option value="none">No scenarios yet</option>
+        <option value="one">One scenario</option>
+        <option value="several">Two or more scenarios</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="metrics">Dashboard metrics
+        <small>The new metrics experience (December 2024) calculates from building and parcel measurements with a graph authoring view. Old metrics still work, but the new experience is where the work is going.</small>
+      </label>
+      <select id="metrics">
+        <option value="none">No metrics configured yet</option>
+        <option value="old">Old metrics</option>
+        <option value="new">New metrics</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="feedback">Public feedback
+        <small>Who can comment on the plan, and who answers. Urban in Enterprise 11.3 has no public feedback feature; Online and 11.4 or later do.</small>
+      </label>
+      <select id="feedback">
+        <option value="none">No feedback route named yet</option>
+        <option value="internal">Internal discussion only</option>
+        <option value="public">Public feedback open</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cityengine">CityEngine in the workflow?
+        <small>CityEngine is the 3D mass modelling tool; Urban is the planning side. A CityEngine model can feed the massing the plan tests.</small>
+      </label>
+      <select id="cityengine">
+        <option value="no">No, not yet</option>
+        <option value="yes">Yes, CityEngine models the massing</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Readiness checks</h2>
+  <p class="secnote">Ten checks in four groups. Tick what is already true.</p>
+  <div class="grid">
+    <div class="field full checks">
+      <b>Data</b>
+      <label><input type="checkbox" id="chk-data-zoning"> Every zoning type is defined, with its allowed space uses and its limits (coverage, floor area ratio, height, setbacks)</label>
+      <label><input type="checkbox" id="chk-data-order"> The load order is respected: types before boundaries, space use types before building types, status types before projects</label>
+      <label><input type="checkbox" id="chk-data-parcels"> Parcels are loaded, in the model coordinate system, with no overlaps the Copy parcels tool would have to clip</label>
+      <b>Model</b>
+      <label><input type="checkbox" id="chk-model-template"> The template matches the location (USA template for a US city), so the indicators work as expected</label>
+      <label><input type="checkbox" id="chk-model-base"> The 3D base layers are added, so the existing scenario shows the city as it stands</label>
+      <label><input type="checkbox" id="chk-model-metrics"> The dashboard metrics are configured, with existing values where the plan needs a baseline</label>
+      <b>Plan</b>
+      <label><input type="checkbox" id="chk-plan-scenarios"> At least two scenarios exist, so the plan is a choice, not a single drawing</label>
+      <label><input type="checkbox" id="chk-plan-projects"> Projects are tracked with a status, so the plan shows what is built, building, and proposed</label>
+      <b>Publish</b>
+      <label><input type="checkbox" id="chk-pub-sharing"> Sharing is set: who can view the model, who can edit it, and who can copy it</label>
+      <label><input type="checkbox" id="chk-pub-feedback"> The feedback route is named, and someone answers it (or it is switched off on purpose in Enterprise 11.3)</label>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="go" id="runBtn" type="button">Plan my urban model</button>
+    <button class="ghost" id="clearBtn" type="button">Clear all</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+
+  <div id="results"></div>
+
+  <h2>How an urban model is built</h2>
+  <ol class="steps">
+    <li><b>Read the zoning code and list the types: zoning, land use, space use, building, and project status.</b> Types go in before boundaries, space use types before building types, status types before projects. The zoning numbers are the slow part; once they are in, every later step applies them automatically.</li>
+    <li><b>Create the urban model in ArcGIS Online, or in ArcGIS Enterprise 11.3 or later, with the template that matches the location.</b> The USA template is the default for a US city. Load the parcels, in the model coordinate system.</li>
+    <li><b>Load the zoning and land use boundaries, define the building types, and add the 3D base layers.</b> The existing scenario then shows the city as it stands, and the plan has something to change.</li>
+    <li><b>Create the plan, draw the scenarios, set the dashboard metrics with existing values, and track the projects with their status.</b> Two scenarios make the plan a choice. The metrics are the numbers the council argues about, so set the baseline first.</li>
+    <li><b>Set the sharing, open the feedback route, and name who keeps the model current when the zoning changes.</b> Zoning changes with every council vote. Name the owner before the model goes stale.</li>
+  </ol>
+
+  <h2>Sources</h2>
+  <p class="secnote">Esri, <a href="https://doc.esri.com/en/arcgis-urban/12.2/data/preparing-your-data.html">Prepare data</a> (ArcGIS Urban 12.2: the data manager sections, the recommended data, and the load order, types before boundaries, space use types before building types, status types before projects, projects before future buildings). Esri, <a href="https://doc.esri.com/en/arcgis-urban/latest/get-started/get-started-setting-up.html">Set up ArcGIS Urban</a> (the Urban licence is included in the Professional Plus user type as of June 2025, read-only public view without a licence, create the model from Content, Create app, Urban, templates Empty, USA, Default, and regional partner templates). Esri, <a href="https://doc.arcgis.com/en/urban/11.3/get-started/get-started-release-notes-enterprise.htm">What is new in ArcGIS Urban in ArcGIS Enterprise 11.3</a> (first Enterprise release, equivalent to the February 2024 Online release; 11.3 has no example city, no Living Atlas data with the USA Default template, cannot copy urban models, plans, or projects, and has no public feedback or internal discussion). Esri, <a href="https://www.esri.com/arcgis-blog/products/urban/announcements/whats-new-in-arcgis-urban-december-2024">What is new in ArcGIS Urban (December 2024)</a> (new metrics with graph authoring and building and parcel measurements, the viewshed tool, projects from point feature layers, Urban on Enterprise 11.4). Esri Canada, <a href="https://ecce.esri.ca/sfu-blog/2021/07/12/arcgis-urban-for-visually-oriented-collaborative-planning/">ArcGIS Urban for visually-oriented collaborative planning</a> (CityEngine is the 3D mass modelling tool, Urban is the planning side; plans are five to fifty year developments assessed through zoning areas, parcels, and indicators). The ArcGIS Online credit estimator covers the credits the hosted model data uses, and the ArcGIS Experience Builder design planner covers the public-facing app the plan is shared through.</p>
+</main>
+<footer>
+  <p><b>Talk to Janaki about your urban model.</b> Email <a href="mailto:gjanaki360@gmail.com">gjanaki360@gmail.com</a> with the plan type, the parcel count, and the score, or <a href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Urban">book a session</a> to plan it together.</p>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant. ArcGIS Urban is an Esri product; this planner is an independent planning tool, not an Esri publication.</p>
+</footer>
+</div>
+<script>
+var PLANTYPES = {
+  comprehensive: {label: "Comprehensive plan", question: "What does the city look like in twenty years, and what has to change to get there?", source: "Zoning, land use, housing, jobs"},
+  area: {label: "Area plan", question: "What changes on this patch of the city, and what stays?", source: "Parcels, zoning, projects in the area"},
+  rezoning: {label: "Rezoning", question: "Which parcels change zone, and what does the new zone allow?", source: "Parcels, zoning types, building types"},
+  downtown: {label: "Downtown revitalisation", question: "Which buildings go up downtown, and what do they hold?", source: "Downtown parcels, building types, projects"},
+  transit: {label: "Transit-oriented development", question: "What goes up around the stations, and who can live there?", source: "Station areas, parcels, housing and jobs"},
+  resilience: {label: "Climate resilience plan", question: "What floods, burns, or overheats, and what changes first?", source: "Hazard areas, parcels, vulnerable buildings"},
+  none: {label: "No plan named yet", question: "", source: ""}
+};
+
+var PLATFORMS = {
+  online: "ArcGIS Online",
+  ent115: "ArcGIS Enterprise 11.5",
+  ent114: "ArcGIS Enterprise 11.4",
+  ent113: "ArcGIS Enterprise 11.3",
+  undecided: "Not decided yet"
+};
+
+var LICENCES = {
+  proplus: "Professional Plus user type, Urban licensed",
+  readonly: "Read-only public view, no editor licence",
+  none: "No licence yet"
+};
+
+var TEMPLATES = {
+  usa: "USA template",
+  default: "Default template",
+  empty: "Empty template, start clean",
+  regional: "Regional template from an Esri partner",
+  none: "No template chosen yet"
+};
+
+var SCENARIOS = {
+  several: "Two or more scenarios",
+  one: "One scenario",
+  none: "No scenarios yet"
+};
+
+var METRICS = {
+  new: "New metrics",
+  old: "Old metrics",
+  none: "No metrics configured yet"
+};
+
+var FEEDBACKS = {
+  public: "Public feedback open",
+  internal: "Internal discussion only",
+  none: "No feedback route named yet"
+};
+
+var CHECKS = [
+  {id: "chk-data-zoning", group: "Data", fix: "Define every zoning type, with its allowed space uses and its limits (coverage, floor area ratio, height, setbacks)"},
+  {id: "chk-data-order", group: "Data", fix: "Respect the load order: types before boundaries, space use types before building types, status types before projects"},
+  {id: "chk-data-parcels", group: "Data", fix: "Load the parcels, in the model coordinate system, with no overlaps the Copy parcels tool would have to clip"},
+  {id: "chk-model-template", group: "Model", fix: "Match the template to the location (USA template for a US city), so the indicators work as expected"},
+  {id: "chk-model-base", group: "Model", fix: "Add the 3D base layers, so the existing scenario shows the city as it stands"},
+  {id: "chk-model-metrics", group: "Model", fix: "Configure the dashboard metrics, with existing values where the plan needs a baseline"},
+  {id: "chk-plan-scenarios", group: "Plan", fix: "Draw at least two scenarios, so the plan is a choice, not a single drawing"},
+  {id: "chk-plan-projects", group: "Plan", fix: "Track the projects with a status, so the plan shows what is built, building, and proposed"},
+  {id: "chk-pub-sharing", group: "Publish", fix: "Set the sharing: who can view the model, who can edit it, and who can copy it"},
+  {id: "chk-pub-feedback", group: "Publish", fix: "Name the feedback route, and someone to answer it (or switch it off on purpose in Enterprise 11.3)"}
+];
+
+var CHECKLIST = [
+  "Name the one plan this model serves.",
+  "Read the zoning code and list the types: zoning, land use, space use, building, and project status.",
+  "Choose where the model runs and license Urban under Professional Plus.",
+  "Pick the template that matches the location, and load the parcels.",
+  "Load the types first, then the boundaries, in the documented order.",
+  "Define the building types from the space use types, and add the 3D base layers.",
+  "Create the plan, draw at least two scenarios, and set the dashboard metrics with existing values.",
+  "Track the projects with their status, so the plan shows what is built, building, and proposed.",
+  "Set the sharing and open the feedback route, and name who answers it.",
+  "Name who keeps the model current when the zoning changes."
+];
+
+var PHASES = [
+  {name: "Prepare it", share: 0.35, text: "Read the zoning code, list the types, and choose the platform, the licence, and the template."},
+  {name: "Model it", share: 0.25, text: "Create the urban model, load the parcels and the boundaries in the documented order, and add the 3D base layers."},
+  {name: "Plan it", share: 0.25, text: "Create the plan, draw the scenarios, set the dashboard metrics, and track the projects with their status."},
+  {name: "Share it", share: 0.15, text: "Set the sharing, open the feedback route, and hand the update routine to its owner."}
+];
+
+var VERDICTS = ["Ready to build the urban model", "Close the gaps first", "Model it on paper first", "Start with the zoning code, not the tool"];
+
+var ALLCHECKS = ["chk-data-zoning", "chk-data-order", "chk-data-parcels", "chk-model-template", "chk-model-base", "chk-model-metrics", "chk-plan-scenarios", "chk-plan-projects", "chk-pub-sharing", "chk-pub-feedback"];
+
+var PRESETS = {
+  downtown: {planType: "downtown", platform: "online", licence: "proplus", template: "usa", parcels: 1200, zoningTypes: 14, buildingTypes: 8, projects: 6, dataZoning: "ready", dataBoundaries: "ready", dataLandUse: "ready", dataSpaceUse: "ready", dataBuildingTypes: "ready", dataStatus: "ready", plans: 1, scenarios: "several", metrics: "new", feedback: "public", cityengine: "yes", checks: ALLCHECKS.slice()},
+  county: {planType: "comprehensive", platform: "ent115", licence: "proplus", template: "default", parcels: 45000, zoningTypes: 32, buildingTypes: 12, projects: 18, dataZoning: "ready", dataBoundaries: "ready", dataLandUse: "ready", dataSpaceUse: "none", dataBuildingTypes: "ready", dataStatus: "ready", plans: 2, scenarios: "one", metrics: "old", feedback: "internal", cityengine: "no", checks: ["chk-data-zoning", "chk-data-order", "chk-model-template", "chk-plan-projects"]},
+  newtown: {planType: "area", platform: "undecided", licence: "none", template: "empty", parcels: 0, zoningTypes: 0, buildingTypes: 0, projects: 0, dataZoning: "none", dataBoundaries: "none", dataLandUse: "none", dataSpaceUse: "none", dataBuildingTypes: "none", dataStatus: "none", plans: 0, scenarios: "none", metrics: "none", feedback: "none", cityengine: "no", checks: []}
+};
+
+var ZERO = {planType: "none", platform: "undecided", licence: "none", template: "none", parcels: 0, zoningTypes: 0, buildingTypes: 0, projects: 0, dataZoning: "none", dataBoundaries: "none", dataLandUse: "none", dataSpaceUse: "none", dataBuildingTypes: "none", dataStatus: "none", plans: 0, scenarios: "none", metrics: "none", feedback: "none", cityengine: "no", checks: []};
+
+function el(id) { return document.getElementById(id); }
+function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+function round1(n) { return Math.round(n * 10) / 10; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function readState() {
+  var checks = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box && box.checked) { checks.push(CHECKS[i].id); }
+  }
+  return {
+    planType: el("planType").value,
+    platform: el("platform").value,
+    licence: el("licence").value,
+    template: el("template").value,
+    parcels: num(el("parcels").value, 0),
+    zoningTypes: num(el("zoningTypes").value, 0),
+    buildingTypes: num(el("buildingTypes").value, 0),
+    projects: num(el("projects").value, 0),
+    dataZoning: el("dataZoning").value,
+    dataBoundaries: el("dataBoundaries").value,
+    dataLandUse: el("dataLandUse").value,
+    dataSpaceUse: el("dataSpaceUse").value,
+    dataBuildingTypes: el("dataBuildingTypes").value,
+    dataStatus: el("dataStatus").value,
+    plans: num(el("plans").value, 0),
+    scenarios: el("scenarios").value,
+    metrics: el("metrics").value,
+    feedback: el("feedback").value,
+    cityengine: el("cityengine").value,
+    checks: checks
+  };
+}
+
+function applyState(s) {
+  el("planType").value = s.planType;
+  el("platform").value = s.platform;
+  el("licence").value = s.licence;
+  el("template").value = s.template;
+  el("parcels").value = s.parcels;
+  el("zoningTypes").value = s.zoningTypes;
+  el("buildingTypes").value = s.buildingTypes;
+  el("projects").value = s.projects;
+  el("dataZoning").value = s.dataZoning;
+  el("dataBoundaries").value = s.dataBoundaries;
+  el("dataLandUse").value = s.dataLandUse;
+  el("dataSpaceUse").value = s.dataSpaceUse;
+  el("dataBuildingTypes").value = s.dataBuildingTypes;
+  el("dataStatus").value = s.dataStatus;
+  el("plans").value = s.plans;
+  el("scenarios").value = s.scenarios;
+  el("metrics").value = s.metrics;
+  el("feedback").value = s.feedback;
+  el("cityengine").value = s.cityengine;
+  for (var i = 0; i < CHECKS.length; i++) {
+    var box = el(CHECKS[i].id);
+    if (box) { box.checked = s.checks.indexOf(CHECKS[i].id) !== -1; }
+  }
+}
+
+function verdictFor(score) {
+  if (score >= 75) { return 0; }
+  if (score >= 50) { return 1; }
+  if (score >= 25) { return 2; }
+  return 3;
+}
+
+function compute(s) {
+  var platformScore = {online: 8, ent115: 8, ent114: 7, ent113: 6, undecided: 0}[s.platform] || 0;
+  var licenceScore = {proplus: 5, readonly: 2, none: 0}[s.licence] || 0;
+  var templateScore = {usa: 4, default: 3, empty: 2, regional: 4, none: 0}[s.template] || 0;
+  var parcelsScore = s.parcels > 0 ? 4 : 0;
+  var zoningScore = s.zoningTypes > 0 ? 2 : 0;
+  var buildingScore = s.buildingTypes > 0 ? 2 : 0;
+  var modelScore = platformScore + licenceScore + templateScore + parcelsScore + zoningScore + buildingScore;
+  var dataScore = (s.dataZoning === "ready" ? 4 : 0) + (s.dataBoundaries === "ready" ? 4 : 0) + (s.dataLandUse === "ready" ? 3 : 0) + (s.dataSpaceUse === "ready" ? 3 : 0) + (s.dataBuildingTypes === "ready" ? 3 : 0) + (s.dataStatus === "ready" ? 3 : 0);
+  var plansScore = s.plans > 0 ? 4 : 0;
+  var scenariosScore = {several: 4, one: 2, none: 0}[s.scenarios] || 0;
+  var metricsScore = {new: 4, old: 3, none: 0}[s.metrics] || 0;
+  var projectsScore = s.projects > 0 ? 4 : 0;
+  var feedbackScore = {public: 4, internal: 2, none: 0}[s.feedback] || 0;
+  var planScore = plansScore + scenariosScore + metricsScore + projectsScore + feedbackScore;
+  var checksScore = s.checks.length * 3;
+  var parts = {
+    job: s.planType !== "none" ? 5 : 0,
+    model: modelScore,
+    data: dataScore,
+    plan: planScore,
+    checks: checksScore
+  };
+  var score = parts.job + parts.model + parts.data + parts.plan + parts.checks;
+  var vi = verdictFor(score);
+  var capNote = "";
+  if (s.licence === "none" && vi === 0) {
+    vi = 1;
+    capNote = "No Urban licence is named. Editing a model and its plans needs the ArcGIS Urban licence, included in the Professional Plus user type; without it the model is read-only for the public, so the score says ready but nobody can build the plan until the licence is in place.";
+  } else if (s.parcels <= 0 && vi === 0) {
+    vi = 1;
+    capNote = "No parcels are loaded. The plan is drawn on the parcels and the indicators are calculated from them, so the score says ready but there is nothing to plan on until the parcels are in the model.";
+  } else if (s.platform === "ent113" && s.feedback === "public" && vi === 0) {
+    vi = 1;
+    capNote = "Public feedback is open on Enterprise 11.3, but Urban in 11.3 has no public feedback feature. The score says ready but the public cannot comment until the model moves to 11.4 or later, or the feedback route changes to internal discussion.";
+  }
+  var gaps = [];
+  function addGap(fix, effort) { gaps.push({fix: fix, effort: effort}); }
+  if (s.planType === "none") { addGap("Pick the one plan this model serves", 0.5); }
+  if (s.platform === "undecided") { addGap("Choose where the model runs: ArcGIS Online, or Enterprise 11.3 or later", 1); }
+  if (s.licence === "none") { addGap("License Urban under Professional Plus, or plan for a read-only public model", 1); }
+  else if (s.licence === "readonly") { addGap("Name who holds the Professional Plus licence: a read-only model cannot be edited", 0.5); }
+  if (s.template === "none") { addGap("Choose a template: USA for a US city, Empty to start clean", 1); }
+  if (s.parcels <= 0) { addGap("Load the parcels: the plan is drawn on them", 1); }
+  if (s.zoningTypes <= 0) { addGap("Count the zoning types the plan has to define", 1); }
+  if (s.buildingTypes <= 0) { addGap("Count the building types the plan has to define", 1); }
+  if (s.projects <= 0) { addGap("Count the projects the plan has to track", 1); }
+  if (s.dataZoning === "none") { addGap("Define the zoning types, with their allowed space uses and their limits", 1); }
+  if (s.dataBoundaries === "none") { addGap("Load the zoning boundaries, once the zoning types exist", 1); }
+  if (s.dataLandUse === "none") { addGap("Define the land use types, with their boundaries", 1); }
+  if (s.dataSpaceUse === "none") { addGap("Define the space use types, with net area factor, floor height, and jobs per square metre", 1); }
+  if (s.dataBuildingTypes === "none") { addGap("Define the building types, from the space use types", 1); }
+  if (s.dataStatus === "none") { addGap("Define the project status types, before any project is uploaded", 1); }
+  if (s.plans <= 0) { addGap("Create the first plan: the plan holds the scenarios and the metrics", 1); }
+  if (s.scenarios === "none") { addGap("Draw at least one scenario: existing zoning plus a proposed change", 1); }
+  else if (s.scenarios === "one") { addGap("Draw a second scenario, so the plan is a choice", 0.5); }
+  if (s.metrics === "none") { addGap("Configure the dashboard metrics, with existing values for the baseline", 1); }
+  else if (s.metrics === "old") { addGap("Move the old metrics to the new metrics experience", 1); }
+  if (s.feedback === "none") { addGap("Name the feedback route: public, internal, or switched off on purpose", 1); }
+  else if (s.feedback === "public" && s.platform === "ent113") { addGap("Public feedback is not available in Enterprise 11.3: use internal discussion, or move to 11.4 or later", 1); }
+  if (s.cityengine === "no") { addGap("Decide whether CityEngine models the massing the plan tests", 0.5); }
+  for (var i = 0; i < CHECKS.length; i++) {
+    if (s.checks.indexOf(CHECKS[i].id) === -1) { addGap(CHECKS[i].fix, 0.5); }
+  }
+  gaps.sort(function(a, b) { return b.effort - a.effort; });
+  var effort = 0;
+  for (var g = 0; g < gaps.length; g++) { effort += gaps[g].effort; }
+  effort = round1(effort);
+  var p1 = round1(effort * 0.35);
+  var p2 = round1(effort * 0.25);
+  var p3 = round1(effort * 0.25);
+  var p4 = round1(effort - p1 - p2 - p3);
+  var phases = [
+    {name: PHASES[0].name, days: p1, text: PHASES[0].text},
+    {name: PHASES[1].name, days: p2, text: PHASES[1].text},
+    {name: PHASES[2].name, days: p3, text: PHASES[2].text},
+    {name: PHASES[3].name, days: p4, text: PHASES[3].text}
+  ];
+  var pt = PLANTYPES[s.planType] || PLANTYPES.none;
+  return {
+    score: score,
+    verdict: VERDICTS[vi],
+    capNote: capNote,
+    parts: parts,
+    gaps: gaps,
+    effort: effort,
+    phases: phases,
+    weeksOne: round1(effort / 5),
+    weeksTwo: round1(effort / 10),
+    planTypeLabel: pt.label,
+    question: pt.question,
+    sourceData: pt.source,
+    platformLabel: PLATFORMS[s.platform] || "",
+    licenceLabel: LICENCES[s.licence] || "",
+    templateLabel: TEMPLATES[s.template] || "",
+    parcels: s.parcels,
+    zoningTypes: s.zoningTypes,
+    buildingTypes: s.buildingTypes,
+    projects: s.projects,
+    plans: s.plans,
+    scenariosLabel: SCENARIOS[s.scenarios] || "",
+    metricsLabel: METRICS[s.metrics] || "",
+    feedbackLabel: FEEDBACKS[s.feedback] || "",
+    cityengineLabel: s.cityengine === "yes" ? "CityEngine models the massing" : "CityEngine not in the workflow yet"
+  };
+}
+
+function render(r) {
+  var cls = r.score >= 75 ? "" : r.score >= 50 ? "amber" : "red";
+  var html = "";
+  html += "<div class=\"scorecard\"><div class=\"big " + cls + "\">" + r.score + " / 100</div>";
+  html += "<div class=\"verdict\">" + esc(r.verdict) + "</div>";
+  if (r.capNote) { html += "<p class=\"capnote\">" + esc(r.capNote) + "</p>"; }
+  html += "<p>The plan: <b>" + esc(r.question || "No plan named yet.") + "</b></p>";
+  html += "<ul class=\"breakdown\">";
+  html += "<li>The job <b>" + r.parts.job + " / 5</b></li>";
+  html += "<li>The model <b>" + r.parts.model + " / 25</b></li>";
+  html += "<li>The data <b>" + r.parts.data + " / 20</b></li>";
+  html += "<li>The plan <b>" + r.parts.plan + " / 20</b></li>";
+  html += "<li>Readiness checks <b>" + r.parts.checks + " / 30</b></li>";
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>The model design</h3>";
+  html += "<p><b>" + esc(r.planTypeLabel) + ".</b> " + r.parcels + " parcels, " + r.zoningTypes + " zoning types, " + r.buildingTypes + " building types, " + r.projects + " projects tracked, from " + esc(r.sourceData) + ".</p>";
+  html += "<p>Platform: <b>" + esc(r.platformLabel) + ".</b> " + esc(r.licenceLabel) + ". " + esc(r.templateLabel) + ".</p>";
+  html += "<p>Plans: <b>" + r.plans + ".</b> " + esc(r.scenariosLabel) + ". Metrics: " + esc(r.metricsLabel) + ". Feedback: " + esc(r.feedbackLabel) + ".</p>";
+  html += "<p>" + esc(r.cityengineLabel) + ".</p></div>";
+  if (r.gaps.length > 0) {
+    html += "<div class=\"panel\"><h3>Gaps to close, heaviest first</h3><ul>";
+    for (var g = 0; g < r.gaps.length; g++) {
+      html += "<li><b>" + esc(r.gaps[g].fix) + "</b> (" + r.gaps[g].effort.toFixed(1) + " person-days)</li>";
+    }
+    html += "</ul></div>";
+  } else {
+    html += "<div class=\"panel\"><h3>No gaps</h3><p>The plan is named, the platform and licence are set, the template matches the location, the parcels are loaded, every type is defined in the documented order, the plan holds two scenarios with new metrics, the projects are tracked, and all ten checks are ticked. Build the urban model.</p></div>";
+  }
+  html += "<div class=\"panel\"><h3>The plan: " + r.effort.toFixed(1) + " person-days</h3>";
+  html += "<p>" + r.weeksOne.toFixed(1) + " weeks for one person, " + r.weeksTwo.toFixed(1) + " weeks for a team of two.</p><ul>";
+  for (var p = 0; p < r.phases.length; p++) {
+    html += "<li><b>Phase " + (p + 1) + ", " + esc(r.phases[p].name) + " (" + r.phases[p].days.toFixed(1) + " days):</b> " + esc(r.phases[p].text) + "</li>";
+  }
+  html += "</ul></div>";
+  html += "<div class=\"panel\"><h3>Checklist</h3><ul>";
+  for (var c = 0; c < CHECKLIST.length; c++) {
+    html += "<li>" + esc(CHECKLIST[c]) + "</li>";
+  }
+  html += "</ul></div>";
+  var res = el("results");
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function run() { render(compute(readState())); }
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) { return; }
+  applyState(p);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute("data-preset") === name) { btns[i].classList.add("active"); }
+    else { btns[i].classList.remove("active"); }
+  }
+  run();
+}
+
+function clearAll() {
+  applyState(ZERO);
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("active"); }
+  run();
+}
+
+function init() {
+  var runBtn = el("runBtn");
+  if (runBtn) { runBtn.addEventListener("click", run); }
+  var clearBtn = el("clearBtn");
+  if (clearBtn) { clearBtn.addEventListener("click", clearAll); }
+  var printBtn = el("printBtn");
+  if (printBtn) { printBtn.addEventListener("click", function() { window.print(); }); }
+  var btns = document.querySelectorAll(".preset");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function() { applyPreset(this.getAttribute("data-preset")); });
+  }
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", init);
+}
+</script>
+</body>
+</html>
