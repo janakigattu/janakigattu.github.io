@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS GeoAnalytics Server Planner: big data analysis without the big surprise, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS GeoAnalytics Server Planner by Janaki Gattu. Answer twelve questions about the platform, the licence, the spatiotemporal big data store, and the time field, and get a readiness score, the six GeoAnalytics tools and whether each one can actually run, and a printable checklist. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">ArcGIS Enterprise &middot; GeoAnalytics Server</p>
+  <h1>ArcGIS GeoAnalytics Server Planner</h1>
+  <p class="lede">Your biggest dataset is 40 million rows and the standard analysis tools give up long before that. GeoAnalytics Server is the Esri answer, but only when the platform, the licence, the big data store, and the time field are all in place first. Answer twelve questions and this planner names <b>the readiness score, the six tools and whether each one can actually run, the machine count your data volume needs, and the fixes that matter most</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The weights and the verdict bands are planning rules from practice, not Esri numbers. Nothing you type is sent or stored anywhere. Answer honestly, and answer Not sure when you do not know, because a big data store you cannot find is not a big data store.</p>
+</header>
+<main>
+  <h2>What are you analysing?</h2>
+  <p class="secnote">Pick the one closest to yours. It names the analysis under review; the twelve questions are the same for all of them.</p>
+  <div class="pickrow" id="usecaseRow">
+    <button class="pick" type="button" data-usecase="gps">Vehicle GPS tracks<small>Millions of vehicle positions a day. Reconstruct the tracks, find the hot spots, measure the dwell time.</small></button>
+    <button class="pick" type="button" data-usecase="sensors">Sensor and IoT feeds<small>Gauges, meters, and monitors streaming readings, each with a location and a timestamp.</small></button>
+    <button class="pick" type="button" data-usecase="calls311">311 and service calls<small>Years of service requests. Where do they cluster, and when do they spike?</small></button>
+    <button class="pick" type="button" data-usecase="meters">Utility meter reads<small>Smart meter reads by the million. Load patterns by place and by hour, not by gut feel.</small></button>
+    <button class="pick" type="button" data-usecase="incidents">Incident and event history<small>Crimes, crashes, outages, inspections. Patterns across space and time, not one map at a time.</small></button>
+    <button class="pick" type="button" data-usecase="environment">Environmental monitoring<small>Air, water, and weather readings over years. Trends, not snapshots.</small></button>
+  </div>
+
+  <h2>Where does the analysis run?</h2>
+  <p class="secnote">GeoAnalytics Server is a second ArcGIS Server site, licensed as GeoAnalytics, federated to your portal. It is not available on ArcGIS Online, so an Online-only team starts with a base Enterprise deployment.</p>
+  <div class="pickrow" id="platformRow">
+    <button class="pick" type="button" data-platform="enterprise11">ArcGIS Enterprise 11.x in place<small>The base deployment works today: Portal, hosting server, web adaptors.</small></button>
+    <button class="pick" type="button" data-platform="enterpriseOld">ArcGIS Enterprise 10.9 or older<small>A base deployment exists, but it needs an upgrade before GeoAnalytics joins it.</small></button>
+    <button class="pick" type="button" data-platform="online">ArcGIS Online only<small>No Enterprise deployment yet. GeoAnalytics does not run on ArcGIS Online.</small></button>
+    <button class="pick" type="button" data-platform="none">No ArcGIS platform yet<small>Starting from nothing. The base deployment comes before the GeoAnalytics site.</small></button>
+  </div>
+
+  <h2>How big is the data?</h2>
+  <p class="secnote">Count the records, not the files. The machine count follows from it: one machine to start, three once you pass 10 million records.</p>
+  <div class="pickrow" id="volumeRow">
+    <button class="pick" type="button" data-volume="under1m">Under 1 million records<small>Small enough to test on one machine, big enough that the standard tools are slow.</small></button>
+    <button class="pick" type="button" data-volume="1to10m">1 to 10 million records<small>The classic GeoAnalytics size. One machine handles it.</small></button>
+    <button class="pick" type="button" data-volume="10to100m">10 to 100 million records<small>Three machines, and the spatiotemporal store earns its keep.</small></button>
+    <button class="pick" type="button" data-volume="over100m">Over 100 million records<small>Plan for three machines and fast disk, and prove it on a subset first.</small></button>
+    <button class="pick" type="button" data-volume="notsure">Not sure yet<small>Count the records before you buy the machines. This is the first fix.</small></button>
+  </div>
+
+  <h2>Start with a preset, or answer your own deployment</h2>
+  <p class="secnote">A preset fills in every answer so you can see how the plan works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="utility">Utility, 40 million meter reads<small>Enterprise 11.x, licence in hand, spatiotemporal store running, every dataset timed. Score 100, Ready to build, 0 gaps.</small></button>
+    <button class="pick" type="button" data-preset="county">County, 311 calls, half built<small>Enterprise 11.x and a time field, but no licence yet, no big data store, and no named owner. Score 65, Close the gaps first, 8 gaps, 10 days of fixes.</small></button>
+    <button class="pick" type="button" data-preset="city">City, ArcGIS Online only, from scratch<small>Online only, nothing measured, nothing registered, no licence, no store. Score 5, Start with the data, not the server, 14 gaps, 19.5 days of fixes.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>Platform: is the base deployment ready?</h2>
+  <p class="secnote">GeoAnalytics does not replace your Enterprise deployment. It federates to a portal that already works, on a second server site of its own.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="q1">Portal, hosting server, and web adaptors all in place <span>(10 points)</span></label>
+      <select id="q1"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q2">GeoAnalytics Server licence in hand <span>(10 points)</span></label>
+      <select id="q2"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q3">Spatiotemporal big data store created and registered <span>(10 points)</span></label>
+      <select id="q3"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>Data: is the data registered, timed, and measured?</h2>
+  <p class="secnote">GeoAnalytics reads big data file shares, hosted feature layers, and feature services. The time field is what turns a big pile of points into an analysis.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="q4">Big data file share registered, manifest with spatial reference and time <span>(5 points)</span></label>
+      <select id="q4"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q5">Every dataset has a time field <span>(10 points)</span></label>
+      <select id="q5"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q6">Data volume measured and written down <span>(5 points)</span></label>
+      <select id="q6"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q7">Test dataset ready to run the first tool on <span>(5 points)</span></label>
+      <select id="q7"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>Machines: is the hardware set aside and reachable?</h2>
+  <p class="secnote">The spatiotemporal store lives on its own machine, away from the other Enterprise components, and the machines talk on ports the firewall has to allow.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="q8">Separate machine set aside for the spatiotemporal store <span>(5 points)</span></label>
+      <select id="q8"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q9">Ports open between machines: 2181, 7077, 9220, 9320 <span>(5 points)</span></label>
+      <select id="q9"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>People: who runs it, and what is the first question?</h2>
+  <p class="secnote">A server role without an owner is a machine nobody watches. A tool without a question is a demo, not a deployment.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="q10">Analysts have Pro Advanced or portal access to the tools <span>(5 points)</span></label>
+      <select id="q10"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q11">One named owner for the GeoAnalytics site <span>(5 points)</span></label>
+      <select id="q11"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q12">Pilot question written down <span>(5 points)</span></label>
+      <select id="q12"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Score my GeoAnalytics plan</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the plan is scored</h3>
+    <ol>
+      <li><b>Twelve questions, weighted by group.</b> Platform 30, data 25, machines 10, people 15, plus 5 for the use case, 5 for a measured volume, and 10 for the platform. That adds up to 100.</li>
+      <li><b>Yes scores full, Not sure scores half, No scores nothing, and a blank answer scores nothing.</b> Answer Not sure when you do not know, because a big data store you cannot find is not a big data store.</li>
+      <li><b>Two caps keep the score honest.</b> ArcGIS Online only caps the verdict at Plan it on paper first, because GeoAnalytics is not available on ArcGIS Online. No licence and no big data store caps a Ready verdict at Close the gaps first. The weights, verdict bands, day rates, and fix wording are planning rules from practice, not Esri numbers.</li>
+      <li><b>The four phases are sized to the effort.</b> The last phase takes the remainder, so the phases always add up to the total days.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: Esri, Configure the portal with ArcGIS GeoAnalytics Server, <a href="https://enterprise.arcgis.com/en/geoanalytics/11.3/install/windows/configure-the-portal-with-arcgis-geoanalytics-server.htm">enterprise.arcgis.com/en/geoanalytics/11.3/install/windows/configure-the-portal-with-arcgis-geoanalytics-server.htm</a> (base deployment plus GeoAnalytics site plus spatiotemporal store; two server sites; ports 2181, 7077, 9220, 9320). Esri, Tutorial: Run a GeoAnalytics tool, <a href="https://enterprise.arcgis.com/en/server/10.5/get-started/linux/geoanalytics-tutorial-running-a-geoanalytics-tool.htm">enterprise.arcgis.com/en/server/10.5/get-started/linux/geoanalytics-tutorial-running-a-geoanalytics-tool.htm</a> (big data file shares, the manifest, Aggregate Points on taxi data). Esri Developer, Analyzing New York City taxi data using big data tools, <a href="https://developers.arcgis.com/python-2-3/samples/analyze-new-york-city-taxi-data/">developers.arcgis.com/python-2-3/samples/analyze-new-york-city-taxi-data/</a> (24 million points aggregated; GeoAnalytics is Enterprise only, not on ArcGIS Online). Esri, Big Data and ArcGIS: An Introduction to ArcGIS GeoAnalytics Server (2020 Developer Summit), <a href="https://www.esri.com/content/dam/esrisites/en-us/events/conferences/2020/developer-summit/big-data-and-arcgis-an-introduction-to-arcgis-geoanalytics-server.pdf">esri.com (PDF)</a> (one or three machine sites; 16 GB minimum, 32 GB recommended per machine; spatiotemporal store at least as many machines as the GeoAnalytics site). Prior steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a> for the base deployment, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-data-store-planner/">ArcGIS Enterprise Data Store Planner</a> for the stores, the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-sizing-estimator/">ArcGIS Enterprise Sizing Estimator</a> for the machines, and the <a href="https://janakigattu.github.io/projects/arcgis-data-interoperability-etl-planner/">ArcGIS Data Interoperability ETL Planner</a> for getting the data into the file share.</p>
+</main>
+<footer>
+  <h2>Big data analysis starts with a counted dataset, not a bought server</h2>
+  <p>The licence, the store, and the time field are the work that makes the tools possible, and they are all cheaper to fix before the first job than after the first failed one. <b>Email Janaki with your score and the analysis your team keeps putting off</b>, and she will scope the GeoAnalytics deployment around them.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20GeoAnalytics%20Server%20Plan">Email Janaki</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Book a session</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+// --- PURE LOGIC (extracted and tested in Node; no DOM below this line is used by tests) ---
+var QUESTIONS = [
+  {id: "q1", group: "Platform", question: "Portal, hosting server, and web adaptors all in place", weight: 10, fix: "Finish the base deployment first: Portal, a hosting server, and a web adaptor for each. GeoAnalytics federates to a portal that already works."},
+  {id: "q2", group: "Platform", question: "GeoAnalytics Server licence in hand", weight: 10, fix: "Get the GeoAnalytics Server licence in writing before you buy hardware. The second ArcGIS Server site is licensed as GeoAnalytics, not as a GIS server."},
+  {id: "q3", group: "Platform", question: "Spatiotemporal big data store created and registered", weight: 10, fix: "Create the spatiotemporal big data store and register it with the hosting server. It holds the output of every GeoAnalytics tool, so it comes before the first job, not after."},
+  {id: "q4", group: "Data", question: "Big data file share registered, manifest with spatial reference and time", weight: 5, fix: "Register the folder as a big data file share and edit the manifest: set the spatial reference and the time field, or the tools will read the data wrong."},
+  {id: "q5", group: "Data", question: "Every dataset has a time field", weight: 10, fix: "Add a time field to every dataset. Without time, GeoAnalytics is just a slow way to aggregate points, and Reconstruct Tracks and Detect Incidents cannot run at all."},
+  {id: "q6", group: "Data", question: "Data volume measured and written down", weight: 5, fix: "Count the records and write the number down. The machine count, the disk, and the job time all follow from it."},
+  {id: "q7", group: "Data", question: "Test dataset ready to run the first tool on", weight: 5, fix: "Pick one small dataset and run Aggregate Points on it first. A working first tool is worth more than a perfect plan."},
+  {id: "q8", group: "Machines", question: "Separate machine set aside for the spatiotemporal store", weight: 5, fix: "Put the spatiotemporal store on its own machine, away from the other Enterprise components. Esri says so plainly, and the store is the part that grows."},
+  {id: "q9", group: "Machines", question: "Ports open between machines: 2181, 7077, 9220, 9320", weight: 5, fix: "Open ports 2181, 7077, and 9220 and 9320 between the machines, and 9876 for the relational store. A closed port looks exactly like a broken install."},
+  {id: "q10", group: "People", question: "Analysts have Pro Advanced or portal access to the tools", weight: 5, fix: "Check the analysts can reach the tools: Pro Advanced for GeoAnalytics Desktop, or the portal Map Viewer Classic and the ArcGIS API for Python for the server tools."},
+  {id: "q11", group: "People", question: "One named owner for the GeoAnalytics site", weight: 5, fix: "Name one owner for the GeoAnalytics site, with a backup. Somebody has to watch the store grow and the jobs fail."},
+  {id: "q12", group: "People", question: "Pilot question written down", weight: 5, fix: "Write the pilot question down in one sentence, with the decision it will change. A tool without a question is a demo, not a deployment."}
+];
+var USECASES = {
+  gps: {label: "Vehicle GPS tracks", scope: "Millions of vehicle positions a day. Reconstruct the tracks, find the hot spots, measure the dwell time."},
+  sensors: {label: "Sensor and IoT feeds", scope: "Gauges, meters, and monitors streaming readings, each with a location and a timestamp."},
+  calls311: {label: "311 and service calls", scope: "Years of service requests. Where do they cluster, and when do they spike?"},
+  meters: {label: "Utility meter reads", scope: "Smart meter reads by the million. Load patterns by place and by hour, not by gut feel."},
+  incidents: {label: "Incident and event history", scope: "Crimes, crashes, outages, inspections. Patterns across space and time, not one map at a time."},
+  environment: {label: "Environmental monitoring", scope: "Air, water, and weather readings over years. Trends, not snapshots."}
+};
+var PLATFORMS = {
+  enterprise11: {label: "ArcGIS Enterprise 11.x in place", points: 10, effort: 0, fix: ""},
+  enterpriseOld: {label: "ArcGIS Enterprise 10.9 or older", points: 5, effort: 2, fix: "Upgrade the base deployment to 11.x first. GeoAnalytics on an older Enterprise means older tools and a second upgrade later."},
+  online: {label: "ArcGIS Online only", points: 0, effort: 3, fix: "ArcGIS Online cannot run GeoAnalytics. Set up a base Enterprise deployment first, then federate the GeoAnalytics site to it."},
+  none: {label: "No ArcGIS platform yet", points: 0, effort: 3, fix: "Say where the analysis runs. GeoAnalytics needs a base ArcGIS Enterprise deployment, and it is not available on ArcGIS Online."}
+};
+var VOLUMES = {
+  under1m: {label: "Under 1 million records", machines: 1},
+  "1to10m": {label: "1 to 10 million records", machines: 1},
+  "10to100m": {label: "10 to 100 million records", machines: 3},
+  over100m: {label: "Over 100 million records", machines: 3},
+  notsure: {label: "Not sure yet", machines: null}
+};
+var TOOLS = [
+  {name: "Aggregate Points", what: "Counts points into areas or bins. The first tool to run on any new dataset.", needs: ["q4"]},
+  {name: "Calculate Density", what: "Spreads points into a surface so hot areas show up on a map.", needs: ["q4"]},
+  {name: "Find Hot Spots", what: "Finds clusters that are statistically significant, in space and in time.", needs: ["q4", "q5"]},
+  {name: "Reconstruct Tracks", what: "Rebuilds movement from time-stamped points: vehicles, vessels, people.", needs: ["q4", "q5"]},
+  {name: "Summarize Within", what: "Totals, averages, and counts inside boundaries you choose.", needs: ["q4"]},
+  {name: "Detect Incidents", what: "Finds where conditions change over time: a sudden cluster, a new pattern.", needs: ["q5"]}
+];
+var PHASES = [
+  {name: "Platform, licence, and big data store", detail: "Finish the base deployment, get the GeoAnalytics licence in writing, and create the spatiotemporal big data store on its own machine.", share: 0.35},
+  {name: "Data, file share, and time field", detail: "Register the big data file share, fix the manifest, put a time field on every dataset, and count the records.", share: 0.25},
+  {name: "First tools and the pilot question", detail: "Run Aggregate Points on the test dataset, then answer the pilot question end to end.", share: 0.25},
+  {name: "Handover, owner, and runbook", detail: "Name the owner, open the ports, and write the runbook for a failed job.", share: 0.15}
+];
+var CHECKLIST = [
+  "Base Enterprise deployment in place: Portal, hosting server, web adaptors",
+  "GeoAnalytics Server licence in hand",
+  "Spatiotemporal big data store created and registered with the hosting server",
+  "Spatiotemporal store on its own machine, away from the other components",
+  "Big data file share registered, manifest with spatial reference and time",
+  "Time field set on every dataset",
+  "Ports 2181, 7077, 9220, 9320 open between the machines",
+  "Pilot question written down in one sentence",
+  "First tool run on the test dataset: Aggregate Points",
+  "Named owner for the GeoAnalytics site, and a runbook for a failed job"
+];
+var VERDICTS = [
+  {label: "Start with the data, not the server", cls: "red"},
+  {label: "Plan it on paper first", cls: "amber"},
+  {label: "Close the gaps first", cls: "amber"},
+  {label: "Ready to build", cls: "green"}
+];
+function round1(x) { return Math.round(x * 10) / 10; }
+function pointsFor(q, value) {
+  if (value === "yes") { return q.weight; }
+  if (value === "notsure") { return q.weight / 2; }
+  return 0;
+}
+function toolStatus(tool, state) {
+  var blocked = false, unsure = false;
+  tool.needs.forEach(function (id) {
+    if (state[id] === "no") { blocked = true; }
+    else if (state[id] !== "yes") { unsure = true; }
+  });
+  if (blocked) { return "Blocked"; }
+  if (unsure) { return "Needs work"; }
+  return "Ready";
+}
+function planGeoAnalytics(state) {
+  var score = 0, gaps = [];
+  if (state.usecase && USECASES[state.usecase]) { score += 5; }
+  else { gaps.push({id: "usecase", group: "Use case", question: "Analysis picked", fix: "Pick the analysis you are planning. The tools, the data, and the pilot question all follow from it.", effort: 0.5, lost: 5}); }
+  if (state.volume && VOLUMES[state.volume] && state.volume !== "notsure") { score += 5; }
+  else { gaps.push({id: "volume", group: "Data", question: "Data volume measured", fix: "Count the records and write the number down. The machine count follows from it.", effort: 0.5, lost: 5}); }
+  var platform = PLATFORMS[state.platform];
+  if (platform) {
+    score += platform.points;
+    if (state.platform !== "enterprise11") {
+      gaps.push({id: "platform", group: "Platform", question: "Platform ready for GeoAnalytics", fix: platform.fix, effort: platform.effort, lost: 10 - platform.points});
+    }
+  } else {
+    gaps.push({id: "platform", group: "Platform", question: "Platform ready for GeoAnalytics", fix: "Say where the analysis runs. GeoAnalytics needs a base ArcGIS Enterprise deployment, and it is not available on ArcGIS Online.", effort: 3, lost: 10});
+  }
+  QUESTIONS.forEach(function (q) {
+    var p = pointsFor(q, state[q.id]);
+    score += p;
+    if (p < q.weight) { gaps.push({id: q.id, group: q.group, question: q.question, fix: q.fix, effort: q.weight / 5, lost: q.weight - p}); }
+  });
+  score = Math.round(score);
+  gaps.sort(function (a, b) { return (b.lost - a.lost) || (a.effort - b.effort); });
+  var rawBand = score >= 75 ? 3 : (score >= 50 ? 2 : (score >= 25 ? 1 : 0));
+  var band = rawBand, capNote = null;
+  if (state.platform === "online" && band > 1) {
+    band = 1;
+    capNote = "GeoAnalytics is not available on ArcGIS Online, so the verdict stops at Plan it on paper first until a base Enterprise deployment exists.";
+  } else if (state.q2 === "no" && state.q3 === "no" && band === 3) {
+    band = 2;
+    capNote = "No licence and no big data store yet, so the verdict stops at Close the gaps first whatever the score says.";
+  }
+  var effort = round1(gaps.reduce(function (a, g) { return a + g.effort; }, 0));
+  var weeksOne = round1(effort / 5);
+  var weeksTwo = round1(effort / 10);
+  var phases = PHASES.map(function (ph, i) {
+    if (i < PHASES.length - 1) { return {name: ph.name, detail: ph.detail, days: round1(effort * ph.share)}; }
+    var done = PHASES.slice(0, i).reduce(function (a, p2) { return a + round1(effort * p2.share); }, 0);
+    return {name: ph.name, detail: ph.detail, days: round1(effort - done)};
+  });
+  var tools = TOOLS.map(function (t) {
+    return {name: t.name, what: t.what, status: toolStatus(t, state)};
+  });
+  var vol = VOLUMES[state.volume];
+  var sizing = null;
+  if (vol && vol.machines) {
+    sizing = {machines: vol.machines, storeMachines: vol.machines, ram: "32 GB recommended per machine (16 GB minimum)", disk: "Fast disk, sized to the data"};
+  }
+  return {score: score, verdict: VERDICTS[band].label, verdictCls: VERDICTS[band].cls, band: band, rawBand: rawBand, capNote: capNote, gaps: gaps, topFixes: gaps.slice(0, 3), effortDays: effort, weeksOne: weeksOne, weeksTwo: weeksTwo, phases: phases, tools: tools, sizing: sizing, usecaseLabel: state.usecase && USECASES[state.usecase] ? USECASES[state.usecase].label : null, platformLabel: platform ? platform.label : null, volumeLabel: vol ? vol.label : null};
+}
+function scoreCls(score) { return score >= 75 ? "green" : (score >= 50 ? "amber" : "red"); }
+
+// --- DOM BELOW ---
+var selectedUseCase = null, selectedPlatform = null, selectedVolume = null;
+function ans(id) { return document.getElementById(id).value; }
+var PRESETS = {
+  utility: {usecase: "meters", platform: "enterprise11", volume: "10to100m", q1: "yes", q2: "yes", q3: "yes", q4: "yes", q5: "yes", q6: "yes", q7: "yes", q8: "yes", q9: "yes", q10: "yes", q11: "yes", q12: "yes"},
+  county: {usecase: "calls311", platform: "enterprise11", volume: "1to10m", q1: "yes", q2: "notsure", q3: "no", q4: "notsure", q5: "yes", q6: "yes", q7: "notsure", q8: "no", q9: "notsure", q10: "yes", q11: "no", q12: "notsure"},
+  city: {usecase: "calls311", platform: "online", volume: "notsure", q1: "no", q2: "no", q3: "no", q4: "no", q5: "no", q6: "no", q7: "no", q8: "no", q9: "no", q10: "no", q11: "no", q12: "no"}
+};
+function markActive(rowId, attr, value) {
+  document.querySelectorAll("#" + rowId + " .pick").forEach(function (x) {
+    x.classList.toggle("active", x.getAttribute(attr) === value);
+  });
+}
+function applyState(state) {
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = state[q.id] || ""; });
+  selectedUseCase = state.usecase || null;
+  selectedPlatform = state.platform || null;
+  selectedVolume = state.volume || null;
+  markActive("usecaseRow", "data-usecase", selectedUseCase);
+  markActive("platformRow", "data-platform", selectedPlatform);
+  markActive("volumeRow", "data-volume", selectedVolume);
+}
+function readState() {
+  var state = {usecase: selectedUseCase, platform: selectedPlatform, volume: selectedVolume};
+  QUESTIONS.forEach(function (q) { state[q.id] = ans(q.id); });
+  return state;
+}
+function fill(p) {
+  applyState(p);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+function pickHandler(rowId, attr, setter) {
+  document.querySelectorAll("#" + rowId + " .pick").forEach(function (b) {
+    b.addEventListener("click", function () {
+      setter(b.getAttribute(attr));
+      markActive(rowId, attr, b.getAttribute(attr));
+      document.getElementById("msg").textContent = "";
+    });
+  });
+}
+pickHandler("usecaseRow", "data-usecase", function (v) { selectedUseCase = v; });
+pickHandler("platformRow", "data-platform", function (v) { selectedPlatform = v; });
+pickHandler("volumeRow", "data-volume", function (v) { selectedVolume = v; });
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fill(PRESETS[b.getAttribute("data-preset")]);
+    runPlan();
+  });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = ""; });
+  selectedUseCase = null; selectedPlatform = null; selectedVolume = null;
+  markActive("usecaseRow", "data-usecase", null);
+  markActive("platformRow", "data-platform", null);
+  markActive("volumeRow", "data-volume", null);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    return '<div class="card cause"><h3>' + g.question + ' <span class="pill amber">' + g.lost + ' points open</span></h3><p>' + g.fix + ' About ' + g.effort + ' person-days.</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every input is covered. Keep it that way with a first tool run on every new dataset and a review of the store size every quarter.</p></div>';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.lost + " points open): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var toolsHtml = '<div class="card"><h3>Six tools, and whether each one can run</h3><table><tr><th>Tool</th><th>What it does</th><th>Status</th></tr>' + r.tools.map(function (t) {
+    var cls = t.status === "Ready" ? "green" : (t.status === "Needs work" ? "amber" : "red");
+    return "<tr><td><b>" + t.name + "</b></td><td>" + t.what + "</td><td><span class=\"pill " + cls + "\">" + t.status + "</span></td></tr>";
+  }).join("") + '</table></div>';
+  var sizingHtml = r.sizing ? '<div class="card gate"><h3>The machines your volume needs</h3><p>GeoAnalytics site: <b>' + r.sizing.machines + ' machine' + (r.sizing.machines === 1 ? '' : 's') + '</b>. Spatiotemporal big data store: <b>' + r.sizing.storeMachines + ' machine' + (r.sizing.storeMachines === 1 ? '' : 's') + '</b>, at least as many as the GeoAnalytics site. RAM: <b>' + r.sizing.ram + '</b>. Disk: <b>' + r.sizing.disk + '</b>.</p></div>' : '<div class="card cause"><h3>Machines not sized yet</h3><p>Count the records first. Plan for one machine to start, and three once you pass 10 million records.</p></div>';
+  var phasesHtml = '<div class="card gate"><h3>The plan in four phases</h3><ol style="margin-left:20px;color:var(--muted)">' + r.phases.map(function (ph, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + ph.name + "</b> (" + ph.days + " days): " + ph.detail + "</li>"; }).join("") + '</ol></div>';
+  var useHtml = r.usecaseLabel ? '<p>Analysis under review: <b>' + r.usecaseLabel + '</b></p>' : '';
+  var platHtml = r.platformLabel ? '<p>Platform: <b>' + r.platformLabel + '</b></p>' : '';
+  var volHtml = r.volumeLabel ? '<p>Data volume: <b>' + r.volumeLabel + '</b></p>' : '';
+  out.innerHTML =
+    '<div class="scorecard"><p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>' +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    useHtml + platHtml + volHtml +
+    '<p>Your plan leaves <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>, worth <b>' + r.effortDays + ' person-days</b> to fix (' + r.weeksOne + ' weeks for one person, ' + r.weeksTwo + ' for a team of two).' +
+    (r.capNote ? ' <b>' + r.capNote + '</b>' : '') + '</p></div>' +
+    topHtml + toolsHtml + sizingHtml + phasesHtml + gapsHtml +
+    '<div class="card gate"><h3>After the plan: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    CHECKLIST.map(function (c) { return '<li><label><input type="checkbox"> ' + c + '</label></li>'; }).join("") +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runPlan() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var r = planGeoAnalytics(readState());
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runPlan);
+</script>
+</body>
+</html>
