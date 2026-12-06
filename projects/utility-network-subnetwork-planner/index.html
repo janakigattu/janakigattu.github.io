@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Utility Network Subnetwork Planner: plan the tiers and controllers before the first trace, by Janaki Gattu</title>
+<meta name="description" content="A working Utility Network Subnetwork Planner by Janaki Gattu. Plan the tiers, controllers, and update routine for an ArcGIS Utility Network: the readiness score, the gaps, and the work to close them. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grouphead{font-size:1.05rem;font-weight:800;margin:22px 0 4px;color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td .fix{color:var(--muted)}
+  .barwrap{background:var(--bg2);border-radius:999px;height:10px;margin-top:8px;overflow:hidden}
+  .barwrap .bar{height:100%;background:var(--accent)}
+  .barwrap .bar.amber{background:var(--amber)}
+  .barwrap .bar.red{background:var(--red)}
+  .gaps{margin-top:18px}
+  .gaps h3{font-size:1.05rem;margin-bottom:8px}
+  .gaps li{margin:0 0 10px 18px;color:var(--muted)}
+  .gaps li b{color:var(--text)}
+  .gaps li .fix{color:var(--muted)}
+  .checklist{margin-top:18px}
+  .checklist h3{font-size:1.05rem;margin-bottom:8px}
+  .checklist li{margin:0 0 6px 18px;color:var(--muted)}
+  .checklist li b{color:var(--text)}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.92rem}
+  .sources li{margin:0 0 6px 18px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-top:6px}
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--faint);font-size:.9rem}
+  @media print{header .back,.pickrow,.clearbtn,.runbtn,.printbtn,.qgrid,.grouphead{display:none}body{background:#fff;color:#000}.scorecard,.honest,.cta{background:#fff;border-color:#999}.lede,.scorecard p,.gaps li,.checklist li,.sources{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Working planner &middot; ArcGIS Utility Network</p>
+  <h1>Utility Network Subnetwork Planner</h1>
+  <p class="lede">A subnetwork only exists once a controller is set. Plan the tiers, name the controllers, and decide who keeps them clean, before the first trace runs. <b>Answer the questions, get the readiness score, the subnetwork counts, and the work to close the gaps.</b></p>
+  <div class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. The subnetwork facts on this page come from Esri documentation, cited below: a subnetwork is the connected part of a tier fed by the same controllers, its name must be unique in the whole utility network, and an edit marks it dirty until it is updated. The scoring weights and verdict bands are planning rules from practice, not vendor numbers.</div>
+</header>
+<main>
+  <h2>Start with a common case, or answer from scratch</h2>
+  <p class="secnote">Three presets. Pick one, then change anything that does not match your network.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The network, in one line</h2>
+  <div class="qgrid">
+    <div class="q"><label for="domain">What does the network carry</label>
+      <select id="domain">
+        <option value="electric">Electric</option>
+        <option value="water">Water</option>
+        <option value="gas">Gas</option>
+        <option value="wastewater">Wastewater</option>
+        <option value="telecom">Telecom</option>
+        <option value="stormwater">Stormwater</option>
+      </select>
+    </div>
+    <div class="q"><label for="tierDefinition">Tier definition</label>
+      <select id="tierDefinition">
+        <option value="partitioned">Partitioned: tiers follow each other</option>
+        <option value="hierarchical">Hierarchical: tiers nest inside each other</option>
+        <option value="undecided">Not decided yet</option>
+      </select>
+    </div>
+    <div class="q"><label for="tiers">How many tiers</label>
+      <input id="tiers" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="subnetworks">How many subnetworks in total</label>
+      <input id="subnetworks" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="controllers">How many subnetwork controllers in total</label>
+      <input id="controllers" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="editors">Editors who will maintain the subnetworks</label>
+      <input id="editors" type="number" min="0" step="1" value="0">
+    </div>
+  </div>
+
+  <h2>2. Tier design</h2>
+  <p class="secnote">Answer honestly. Not sure counts as half the points and lands on the list of things to verify before building.</p>
+  <div id="tiersChecks"></div>
+
+  <h2>3. Controllers</h2>
+  <div id="controllersChecks"></div>
+
+  <h2>4. Validation and updates</h2>
+  <div id="validationChecks"></div>
+
+  <h2>5. Diagrams and operations</h2>
+  <div id="opsChecks"></div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my subnetworks</button>
+  <button class="printbtn" id="printBtn" type="button">Print checklist</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>How the score works</h2>
+  <p class="secnote">Tier design is worth 30 points, controllers 30, validation and updates 25, and diagrams and operations 15. Yes earns the full points, No earns none, Not sure earns half. One rule overrides the score: if any subnetwork has no controller, the verdict is Not ready yet whatever the score says, because a subnetwork is created by setting a controller, and a subnetwork with no controller does not exist.</p>
+
+  <h2>What updating a subnetwork does</h2>
+  <p class="secnote">Updating a subnetwork is the step that makes the plan real. It validates the controllers, runs a subnetwork trace, validates the trace result, updates the subnetwork name on the features, creates or updates the SubnetLine record, updates the controller records in the Subnetworks table, and creates or updates the subnetwork system diagrams. A clean subnetwork is one that has been through that update with no errors. The Utility Network Tracing Demo and the Utility Network Migration Planner on this site cover the two steps around it: the traces that run on the subnetworks, and the data load that fills them.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Subnetworks, ArcGIS Pro documentation: a subnetwork is a topological subset in a tier where all participating features have traversability to the same subnetwork controllers, it is created by setting one or more features as controllers, each subnetwork name must be unique in the entire utility network, and subnetworks drive tracing and network diagram events. <a href="https://pro.arcgis.com/en/pro-app/2.6/help/data/utility-network/subnetworks.htm">pro.arcgis.com</a></li>
+      <li>Update subnetworks, ArcGIS Pro documentation: subnetworks are marked dirty when created and when the topology is validated after edits, the update marks them clean, and errors mark them invalid; the update validates the controllers, traces, validates the trace result, updates names and SubnetLine records, and updates the system diagrams. <a href="https://pro.arcgis.com/en/pro-app/3.3/help/data/utility-network/update-subnetworks.htm">pro.arcgis.com</a></li>
+      <li>Subnetwork life cycle, ArcGIS Pro documentation: set a controller, validate the topology, update the subnetwork, modify, export; statuses are clean, dirty, and invalid, tracked in the Subnetworks table. <a href="https://pro.arcgis.com/en/pro-app/latest/help/data/utility-network/subnetwork-life-cycle.htm">pro.arcgis.com</a></li>
+      <li>Managing Electric Networks: Creating Subnetworks, Esri blog: electric tiers are Transmission, Subtransmission, Distribution, and Secondary, each starting where power enters the system or changes voltage level. <a href="https://www.esri.com/arcgis-blog/products/utility-network/electric-gas/electric-creating-subnetworks">esri.com</a></li>
+      <li>Managing Water Networks: Creating Subnetworks, Esri blog: water tiers are Water System, Water Pressure, District Metered Area, Water Isolation, and Cathodic Protection, arranged as a hierarchy where each isolation zone sits inside a pressure zone and each pressure zone inside a water system. <a href="https://www.esri.com/arcgis-blog/products/utility-network/water/creating-subnetworks-water">esri.com</a></li>
+      <li>Import a subnetwork controller, ArcGIS Pro documentation: controllers can be imported from a CSV file with the Import Subnetwork Controllers tool; rows are written to the Subnetworks table and marked dirty, and the subnetworks are updated to apply the names. <a href="https://pro.arcgis.com/en/pro-app/2.7/help/data/utility-network/import-subnetwork-control-devices.htm">pro.arcgis.com</a></li>
+      <li>Janaki Gattu, ArcGIS Utility Network: Modernise the Model Before You Migrate the Data, LinkedIn article: settle what the network is for and test what the data actually says before choosing the loading method. <a href="https://www.linkedin.com/pulse/arcgis-utility-network-modernise-model-before-you-migrate-gattu-z6vuc/">linkedin.com</a></li>
+    </ul>
+  </div>
+
+  <div class="cta">
+    <h2>Ready to build, or stuck on the tiers?</h2>
+    <p>Email Janaki at <a href="mailto:gjanaki360@gmail.com?subject=Utility%20Network%20subnetwork%20plan">gjanaki360@gmail.com</a> with the domain, the score, and the first gap, or <a href="../../index.html#book">book a session</a> and bring the network that needs subnetworks.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. Fifteen years in enterprise GIS, ten years administering ArcGIS Enterprise. <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a> &middot; <a href="https://github.com/janakigattu">GitHub</a></p>
+</footer>
+</div>
+<script>
+const CHECKS = [
+  {id:"tierDefinitionChosen", group:"tiers", label:"A tier definition is chosen and written down: partitioned tiers that follow each other, or hierarchical tiers that nest inside each other", weight:8, fix:"Decide before creating tiers. Partitioned tiers are successive, one after the other; hierarchical tiers nest, so a pressure zone sits inside a water system. Every tier in a domain network shares the one definition."},
+  {id:"tiersMatchDomain", group:"tiers", label:"The tiers match the domain: one tier per operating level, not one tier for the whole network", weight:8, fix:"Split the domain into its real operating levels. Electric is Transmission, Subtransmission, Distribution, Secondary; water is Water System, Water Pressure, District Metered Area, Water Isolation. One tier for everything means one subnetwork for everything, and tracing stops being useful."},
+  {id:"topologySet", group:"tiers", label:"The topology type is set per tier: radial or mesh, matching how the network actually operates", weight:7, fix:"Set radial or mesh per tier when the tier is created. A hierarchical domain network is always mesh; a partitioned one can be either. The type is set once, so get it right at the tier, not after the controllers are in."},
+  {id:"tierNamesDocumented", group:"tiers", label:"Tier names and what each tier is for are written down for the editors", weight:7, fix:"Write one line per tier: the name, the voltage or pressure level, and what belongs in it. Editors who cannot tell two tiers apart will put controllers in the wrong one."},
+  {id:"controllerPerSubnetwork", group:"controllers", label:"Every subnetwork has at least one named controller", weight:10, fix:"Name a controller for every subnetwork before anything else. A subnetwork is created by setting a controller; a subnetwork with no controller does not exist, and traces across it return nothing."},
+  {id:"terminalSet", group:"controllers", label:"Each controller is set on the correct terminal, the one the subnetwork starts from", weight:10, fix:"Set the controller on the downstream terminal of the device, the terminal the subnetwork starts from. The name of the subnetwork is defined when that terminal is set, so a wrong terminal names the wrong subnetwork."},
+  {id:"controllerListComplete", group:"controllers", label:"The full controller list exists: asset group, asset type, terminal, and subnetwork name for every controller", weight:10, fix:"Build the list before loading controllers: asset group, asset type, terminal, and subnetwork name for each one. For more than a few dozen, load them in bulk with the Import Subnetwork Controllers tool from a CSV instead of setting them one by one."},
+  {id:"updatePolicySet", group:"validation", label:"The update subnetwork policy is set to manage Status, so dirty and invalid show in the Subnetworks table", weight:9, fix:"Set the tier update subnetwork policy to manage Status. Without it, every subnetwork always shows Dirty and nobody can tell a clean subnetwork from one that needs work."},
+  {id:"validateBeforeTrace", group:"validation", label:"Topology is validated and subnetworks updated before any trace result is trusted", weight:8, fix:"Make it a rule: validate the topology after edits, then update the subnetworks, then trace. An edit marks the subnetwork dirty, and a trace on a dirty subnetwork is a trace on old data."},
+  {id:"invalidHandling", group:"validation", label:"Someone owns re-validation when a subnetwork goes invalid, and the fix path is written down", weight:8, fix:"Name the person who re-validates when an update fails and marks a subnetwork invalid, and write down the first three things they check: the controllers, the trace result, and the features the update flagged."},
+  {id:"diagramsPlanned", group:"ops", label:"A subnetwork system diagram template exists for each tier that needs maps", weight:5, fix:"Plan one diagram template per tier that needs a map. Updating a subnetwork creates or updates its system diagram, so the template has to exist before the first update, not after."},
+  {id:"namesUnique", group:"ops", label:"Subnetwork names are checked unique across the whole utility network, not just inside one tier", weight:5, fix:"Check every name against the whole utility network. A subnetwork name must be unique in the entire utility network, not just its tier, and a duplicate name fails the update."},
+  {id:"namedTraces", group:"ops", label:"A named subnetwork trace configuration exists per tier, so operators trace without guessing", weight:5, fix:"Save one named trace configuration per tier with the barriers and the target tier already set. Operators should pick the trace by name, not rebuild it from scratch each time."}
+];
+const GROUP_TITLES = {tiers:"Tier design", controllers:"Controllers", validation:"Validation and updates", ops:"Diagrams and operations"};
+const PRESETS = [
+  {name:"Small water district", desc:"Water, hierarchical, 3 tiers, 12 subnetworks, 14 controllers. Nearly ready.", state:{domain:"water", tierDefinition:"hierarchical", tiers:3, subnetworks:12, controllers:14, editors:2, answers:{tierDefinitionChosen:"yes", tiersMatchDomain:"yes", topologySet:"yes", tierNamesDocumented:"yes", controllerPerSubnetwork:"yes", terminalSet:"yes", controllerListComplete:"yes", updatePolicySet:"yes", validateBeforeTrace:"yes", invalidHandling:"yes", diagramsPlanned:"notsure", namesUnique:"yes", namedTraces:"notsure"}}},
+  {name:"Mid-size electric utility", desc:"Electric, partitioned, 4 tiers, 85 subnetworks, 92 controllers. One gap and three open questions.", state:{domain:"electric", tierDefinition:"partitioned", tiers:4, subnetworks:85, controllers:92, editors:6, answers:{tierDefinitionChosen:"yes", tiersMatchDomain:"yes", topologySet:"notsure", tierNamesDocumented:"yes", controllerPerSubnetwork:"yes", terminalSet:"yes", controllerListComplete:"notsure", updatePolicySet:"yes", validateBeforeTrace:"yes", invalidHandling:"no", diagramsPlanned:"notsure", namesUnique:"yes", namedTraces:"yes"}}},
+  {name:"Large enterprise, first utility network", desc:"Electric, tier definition not decided, 4 tiers, 240 subnetworks, 250 controllers. The design is not settled.", state:{domain:"electric", tierDefinition:"undecided", tiers:4, subnetworks:240, controllers:250, editors:12, answers:{tierDefinitionChosen:"no", tiersMatchDomain:"yes", topologySet:"notsure", tierNamesDocumented:"yes", controllerPerSubnetwork:"notsure", terminalSet:"notsure", controllerListComplete:"no", updatePolicySet:"no", validateBeforeTrace:"yes", invalidHandling:"no", diagramsPlanned:"no", namesUnique:"notsure", namedTraces:"no"}}}
+];
+const CHECKLIST = [
+  "Choose the tier definition, partitioned or hierarchical, and write down why.",
+  "List the tiers for the domain, one tier per operating level, with names and purposes.",
+  "Set the topology type, radial or mesh, on each tier when it is created.",
+  "Name a controller for every subnetwork, with the asset group, asset type, terminal, and subnetwork name.",
+  "Check subnetwork names are unique across the whole utility network, not just the tier.",
+  "Set the update subnetwork policy to manage Status, so dirty and invalid show in the Subnetworks table.",
+  "Load the controllers in bulk from CSV when there are more than a few dozen.",
+  "Validate the topology after edits, then update the subnetworks, then trust the traces.",
+  "Plan a subnetwork system diagram template for each tier that needs a map.",
+  "Save one named subnetwork trace configuration per tier, and name the person who re-validates a subnetwork that goes invalid."
+];
+const PHASES = [
+  {name:"Define the tiers and controllers", share:0.4},
+  {name:"Load controllers and validate", share:0.35},
+  {name:"Update, diagram, and hand over", share:0.25}
+];
+function round1(x){ return Math.round(x * 10) / 10; }
+function answerPoints(answer, weight){
+  if(answer === "yes") return weight;
+  if(answer === "notsure") return Math.floor(weight / 2);
+  return 0;
+}
+function planConfig(state){
+  const tiers = Number(state.tiers) || 0;
+  const subs = Number(state.subnetworks) || 0;
+  const ctrls = Number(state.controllers) || 0;
+  const editors = Number(state.editors) || 0;
+  const avgPerTier = tiers > 0 ? round1(subs / tiers) : 0;
+  const perSub = subs > 0 ? round1(ctrls / subs) : 0;
+  const shortfall = Math.max(0, subs - ctrls);
+  const perEditor = editors > 0 ? round1(subs / editors) : 0;
+  let domainNote;
+  if(state.domain === "electric") domainNote = "Electric example tiers: Transmission, Subtransmission, Distribution, Secondary.";
+  else if(state.domain === "water") domainNote = "Water example tiers: Water System, Water Pressure, District Metered Area, Water Isolation.";
+  else domainNote = "One tier per operating level: the level that changes how the network is fed or controlled.";
+  let tierDefNote;
+  if(state.tierDefinition === "partitioned") tierDefNote = "Partitioned: tiers follow each other in succession, one after the other.";
+  else if(state.tierDefinition === "hierarchical") tierDefNote = "Hierarchical: tiers nest, so a lower tier sits inside a higher one, like a pressure zone inside a water system.";
+  else tierDefNote = "Decide the tier definition before creating tiers: every tier in the domain network shares the one definition.";
+  let shortfallNote;
+  if(shortfall > 0) shortfallNote = shortfall + " subnetwork" + (shortfall > 1 ? "s have" : " has") + " no controller yet. A subnetwork is created by setting a controller; without one it does not exist.";
+  else shortfallNote = "Every subnetwork can have a controller: " + ctrls + " controllers cover " + subs + " subnetworks.";
+  let scaleNote = "";
+  if(subs >= 100) scaleNote = "At " + subs + " subnetworks, load the controllers in bulk: export the list to CSV and use Import Subnetwork Controllers, then update the subnetworks.";
+  if(tiers > 4) scaleNote += (scaleNote ? " " : "") + "More than four tiers is a lot of definitions to keep straight: check each tier earns its place.";
+  let editorNote = "";
+  if(editors > 0 && perEditor > 25) editorNote = perEditor + " subnetworks per editor is a heavy maintenance load: name an owner per tier, not per subnetwork.";
+  return {avgPerTier:avgPerTier, perSub:perSub, shortfall:shortfall, perEditor:perEditor, domainNote:domainNote, tierDefNote:tierDefNote, shortfallNote:shortfallNote, scaleNote:scaleNote, editorNote:editorNote};
+}
+function compute(state){
+  const a = state.answers || {};
+  let score = 0;
+  const groups = {tiers:0, controllers:0, validation:0, ops:0};
+  const groupMax = {tiers:0, controllers:0, validation:0, ops:0};
+  const gaps = [];
+  const toVerify = [];
+  CHECKS.forEach(function(c){
+    groupMax[c.group] += c.weight;
+    const ans = a[c.id] || "notsure";
+    const pts = answerPoints(ans, c.weight);
+    score += pts; groups[c.group] += pts;
+    if(ans === "no") gaps.push(c);
+    if(ans === "notsure") toVerify.push(c);
+  });
+  const blocked = (a.controllerPerSubnetwork || "notsure") === "no";
+  let verdict, band;
+  if(blocked || score < 60){ verdict = "Not ready yet"; band = "red"; }
+  else if(score < 85){ verdict = "Fix the gaps first"; band = "amber"; }
+  else { verdict = "Ready to build"; band = "green"; }
+  const config = planConfig(state);
+  const effort = round1(gaps.length * 0.5 + toVerify.length * 0.25);
+  const weeksOne = round1(effort / 5);
+  const weeksTwo = round1(effort / 10);
+  const phases = PHASES.map(function(p, i){
+    if(effort <= 0) return 0;
+    if(i < 2) return round1(effort * p.share);
+    return round1(effort - round1(effort * PHASES[0].share) - round1(effort * PHASES[1].share));
+  });
+  return {score:score, groups:groups, groupMax:groupMax, gaps:gaps, toVerify:toVerify, blocked:blocked, verdict:verdict, band:band, config:config, effort:effort, weeksOne:weeksOne, weeksTwo:weeksTwo, phases:phases};
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderChecks(){
+  const hosts = {tiers:"tiersChecks", controllers:"controllersChecks", validation:"validationChecks", ops:"opsChecks"};
+  Object.keys(hosts).forEach(function(g){
+    const host = document.getElementById(hosts[g]);
+    let html = "";
+    CHECKS.filter(function(c){ return c.group === g; }).forEach(function(c){
+      html += '<div class="q" style="margin-bottom:14px"><label for="ans-' + c.id + '">' + esc(c.label) + '</label><select id="ans-' + c.id + '"><option value="yes">Yes</option><option value="no">No</option><option value="notsure" selected>Not sure</option></select></div>';
+    });
+    host.innerHTML = html;
+  });
+}
+function readState(){
+  const answers = {};
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    answers[c.id] = el ? el.value : "notsure";
+  });
+  return {
+    domain: document.getElementById("domain").value,
+    tierDefinition: document.getElementById("tierDefinition").value,
+    tiers: document.getElementById("tiers").value,
+    subnetworks: document.getElementById("subnetworks").value,
+    controllers: document.getElementById("controllers").value,
+    editors: document.getElementById("editors").value,
+    answers: answers
+  };
+}
+function applyState(s){
+  document.getElementById("domain").value = s.domain;
+  document.getElementById("tierDefinition").value = s.tierDefinition;
+  document.getElementById("tiers").value = s.tiers;
+  document.getElementById("subnetworks").value = s.subnetworks;
+  document.getElementById("controllers").value = s.controllers;
+  document.getElementById("editors").value = s.editors;
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    if(el) el.value = s.answers[c.id] || "notsure";
+  });
+}
+function renderResults(r, state){
+  const host = document.getElementById("results");
+  const domainNames = {electric:"Electric", water:"Water", gas:"Gas", wastewater:"Wastewater", telecom:"Telecom", stormwater:"Stormwater"};
+  const tierDefNames = {partitioned:"Partitioned", hierarchical:"Hierarchical", undecided:"Not decided yet"};
+  const cfg = r.config;
+  let html = '<div class="scorecard"><div class="score ' + r.band + '">' + r.score + ' / 100</div><div class="verdict ' + r.band + '">' + esc(r.verdict) + '</div>';
+  if(r.blocked){
+    html += '<p><b>Hard blocker:</b> at least one subnetwork has no controller. A subnetwork is created by setting a controller, so the score does not matter until every subnetwork has one named.</p>';
+  }
+  html += '<p>Domain: <b>' + esc(domainNames[state.domain] || state.domain) + '</b>. Tier definition: <b>' + esc(tierDefNames[state.tierDefinition] || state.tierDefinition) + '</b>. Tiers: <b>' + (Number(state.tiers) || 0) + '</b>, subnetworks: <b>' + (Number(state.subnetworks) || 0) + '</b>, controllers: <b>' + (Number(state.controllers) || 0) + '</b>, editors: <b>' + (Number(state.editors) || 0) + '</b>.</p>';
+  html += '<table><tr><th>Count</th><th>Number</th></tr>';
+  html += '<tr><td>Subnetworks per tier</td><td><b>' + cfg.avgPerTier + '</b>. ' + esc(cfg.domainNote) + '</td></tr>';
+  html += '<tr><td>Controllers per subnetwork</td><td><b>' + cfg.perSub + '</b>. ' + esc(cfg.shortfallNote) + '</td></tr>';
+  html += '<tr><td>Subnetworks per editor</td><td><b>' + cfg.perEditor + '</b>' + (cfg.editorNote ? '. ' + esc(cfg.editorNote) : '.') + '</td></tr>';
+  html += '<tr><td>Tier definition</td><td>' + esc(cfg.tierDefNote) + '</td></tr>';
+  if(cfg.scaleNote) html += '<tr><td>Scale</td><td>' + esc(cfg.scaleNote) + '</td></tr>';
+  html += '</table>';
+  html += '<table><tr><th>Group</th><th>Score</th></tr>';
+  Object.keys(GROUP_TITLES).forEach(function(g){
+    const pct = r.groupMax[g] ? Math.round(100 * r.groups[g] / r.groupMax[g]) : 100;
+    const cls = pct >= 85 ? "" : pct >= 60 ? "amber" : "red";
+    html += '<tr><td>' + GROUP_TITLES[g] + '</td><td><b>' + r.groups[g] + ' of ' + r.groupMax[g] + '</b><div class="barwrap"><div class="bar ' + cls + '" style="width:' + pct + '%"></div></div></td></tr>';
+  });
+  html += '</table></div>';
+  if(r.gaps.length){
+    html += '<div class="gaps"><h3>The gaps to close (' + r.gaps.length + ')</h3><ul>';
+    r.gaps.forEach(function(c){
+      html += '<li><b>' + esc(c.label) + '.</b> <span class="fix">' + esc(c.fix) + '</span></li>';
+    });
+    html += '</ul></div>';
+  } else {
+    html += '<div class="gaps"><h3>The gaps to close (0)</h3><p style="color:var(--muted)">Nothing open. Load the controllers, update the subnetworks, and trace to prove it.</p></div>';
+  }
+  if(r.toVerify.length){
+    html += '<div class="gaps"><h3>Still needs a real answer (' + r.toVerify.length + ')</h3><ul>';
+    r.toVerify.forEach(function(c){ html += '<li><b>' + esc(c.label) + '.</b></li>'; });
+    html += '</ul></div>';
+  }
+  html += '<div class="gaps"><h3>The work to close the gaps</h3><p style="color:var(--muted)">About <b style="color:var(--text)">' + r.effort + ' person-days</b> of work: <b style="color:var(--text)">' + r.weeksOne + ' weeks</b> for one person, <b style="color:var(--text)">' + r.weeksTwo + ' weeks</b> for a team of two.</p>';
+  html += '<table><tr><th>Phase</th><th>Days</th></tr>';
+  PHASES.forEach(function(p, i){
+    html += '<tr><td>' + p.name + '</td><td><b>' + r.phases[i] + '</b></td></tr>';
+  });
+  html += '</table></div>';
+  html += '<div class="checklist"><h3>Pre-build checklist, in order</h3><ol>';
+  CHECKLIST.forEach(function(item){ html += '<li>' + esc(item) + '</li>'; });
+  html += '</ol></div>';
+  host.innerHTML = html;
+}
+function run(){
+  const state = readState();
+  const r = compute(state);
+  renderResults(r, state);
+  const msg = document.getElementById("msg");
+  msg.textContent = r.verdict + ": " + r.score + " out of 100. " + (r.gaps.length ? r.gaps.length + " gap" + (r.gaps.length > 1 ? "s" : "") + " to close." : "No gaps open.");
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+function init(){
+  renderChecks();
+  const presetHost = document.getElementById("presets");
+  PRESETS.forEach(function(p, i){
+    const b = document.createElement("button");
+    b.className = "pick"; b.type = "button";
+    b.innerHTML = "<b>" + esc(p.name) + "</b><small>" + esc(p.desc) + "</small>";
+    b.addEventListener("click", function(){
+      presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      applyState(p.state);
+      run();
+    });
+    presetHost.appendChild(b);
+  });
+  document.getElementById("runBtn").addEventListener("click", run);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+    applyState({domain:"electric", tierDefinition:"undecided", tiers:0, subnetworks:0, controllers:0, editors:0, answers:{}});
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+}
+if(typeof document !== "undefined" && document.getElementById){
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", init); } else { init(); }
+}
+if(typeof module !== "undefined" && module.exports){ module.exports = {compute:compute, planConfig:planConfig, CHECKS:CHECKS, PRESETS:PRESETS, CHECKLIST:CHECKLIST, PHASES:PHASES}; }
+</script>
+</body>
+</html>
