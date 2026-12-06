@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hosted Feature Service Publishing Checker: publish it once, publish it right, by Janaki Gattu</title>
+<meta name="description" content="A working Hosted Feature Service Publishing Checker by Janaki Gattu. Check the data, the settings, and the record count before a hosted feature service goes live, and get a readiness score with the blockers named. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grouphead{font-size:1.05rem;font-weight:800;margin:22px 0 4px;color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td .fix{color:var(--muted)}
+  .barwrap{background:var(--bg2);border-radius:999px;height:10px;margin-top:8px;overflow:hidden}
+  .barwrap .bar{height:100%;background:var(--accent)}
+  .barwrap .bar.amber{background:var(--amber)}
+  .barwrap .bar.red{background:var(--red)}
+  .gaps{margin-top:18px}
+  .gaps h3{font-size:1.05rem;margin-bottom:8px}
+  .gaps li{margin:0 0 10px 18px;color:var(--muted)}
+  .gaps li b{color:var(--text)}
+  .gaps li .fix{color:var(--muted)}
+  .checklist{margin-top:18px}
+  .checklist h3{font-size:1.05rem;margin-bottom:8px}
+  .checklist li{margin:0 0 6px 18px;color:var(--muted)}
+  .checklist li b{color:var(--text)}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.92rem}
+  .sources li{margin:0 0 6px 18px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-top:6px}
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--faint);font-size:.9rem}
+  @media print{header .back,.pickrow,.clearbtn,.runbtn,.printbtn,.qgrid,.grouphead{display:none}body{background:#fff;color:#000}.scorecard,.honest,.cta{background:#fff;border-color:#999}.lede,.scorecard p,.gaps li,.checklist li,.sources{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Working checker &middot; ArcGIS Enterprise / ArcGIS Online</p>
+  <h1>Hosted Feature Service Publishing Checker</h1>
+  <p class="lede">The publish button is the easy part. The data preparation is the work, and the service tells you about the part you skipped the first time a user opens the map. <b>Answer the checks, get a readiness score, and fix the blockers before the service goes live.</b></p>
+  <div class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. The limits and rules on this page come from Esri documentation, cited below. The scoring weights are planning rules from practice, not Esri numbers.</div>
+</header>
+<main>
+  <h2>Start with a common case, or answer from scratch</h2>
+  <p class="secnote">Three presets. Pick one, then change anything that does not match your service.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. Where it publishes, and what it must do</h2>
+  <div class="qgrid">
+    <div class="q"><label for="target">Publish target</label>
+      <select id="target">
+        <option value="agol">ArcGIS Online, hosted feature service</option>
+        <option value="enterprise">ArcGIS Enterprise, referenced data</option>
+      </select>
+    </div>
+    <div class="q"><label for="editing">What editors must be able to do</label>
+      <select id="editing">
+        <option value="view">View and query only, no editing</option>
+        <option value="addupdate">Add and update features</option>
+        <option value="full">Full editing, including delete</option>
+      </select>
+    </div>
+    <div class="q"><label for="offline">Will anyone work offline, in Field Maps or another app?</label>
+      <select id="offline">
+        <option value="no">No, always connected</option>
+        <option value="yes">Yes, offline editing or offline reference</option>
+      </select>
+    </div>
+    <div class="q"><label for="attachments">Does the service carry attachments, photos or documents?</label>
+      <select id="attachments">
+        <option value="no">No attachments</option>
+        <option value="yes">Yes, attachments</option>
+      </select>
+    </div>
+    <div class="q"><label for="relationships">Does it carry related records, through a relationship class?</label>
+      <select id="relationships">
+        <option value="no">No related records</option>
+        <option value="yes">Yes, related records</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. The numbers</h2>
+  <p class="secnote">The maximum record count is the number of features the server returns in one request. The map draws the first batch and the table shows the first batch, so a layer bigger than the limit looks incomplete until you raise it.</p>
+  <div class="qgrid">
+    <div class="q"><label for="features">Features in the largest layer <span>(count them in ArcGIS Pro first)</span></label>
+      <input id="features" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="maxrec">Maximum records returned by the server</label>
+      <select id="maxrec">
+        <option value="1000">1,000, the ArcGIS Server default</option>
+        <option value="2000" selected>2,000, the hosted feature service default</option>
+        <option value="4000">4,000, the ArcGIS Online cap for polygons and polylines</option>
+        <option value="32000">32,000, the ArcGIS Online cap for points</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>3. Data readiness</h2>
+  <p class="secnote">Answer honestly. Not sure counts as half the points and lands on the list of things to verify before you publish.</p>
+  <div id="dataChecks"></div>
+
+  <h2>4. Publishing settings</h2>
+  <div id="publishChecks"></div>
+
+  <h2>5. Sharing and item details</h2>
+  <div id="shareChecks"></div>
+
+  <h2>6. Data quality extras</h2>
+  <div id="extraChecks"></div>
+
+  <button class="runbtn" id="runBtn" type="button">Check my service</button>
+  <button class="printbtn" id="printBtn" type="button">Print checklist</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>How the score works</h2>
+  <p class="secnote">Data readiness is worth 40 points, publishing settings 30, sharing and item details 15, and data quality extras 15. Yes earns the full points, No earns none, Not sure earns half. One rule overrides the score: if the work goes offline and the data has no Global IDs, or is neither versioned nor archived, the verdict is Not ready yet whatever the score says, because sync cannot be enabled on that data at all.</p>
+
+  <h2>What a production publish adds</h2>
+  <p class="secnote">This checker looks at one service before it goes live. A production publish also runs a test publish to a staging Portal first, opens the service as a viewer with the same sharing the public will get, and checks the first 1,000 features draw in the map and the table. The ArcGIS Enterprise Staging Environment Planner and the Portal Content Cleanup Planner on this site cover those two steps.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Prepare data for use in offline feature services, ArcGIS Pro documentation: Global IDs, archiving or versioning, same configuration for every layer in the map, attachments and relationship classes keyed on Global ID. <a href="https://doc.esri.com/en/arcgis-pro/3.7/help/data/geodatabases/overview/prepare-feature-layer-data-for-offline.html">doc.esri.com</a></li>
+      <li>Feature Layer, ArcGIS REST APIs: maxRecordCount, the default server assigned value of 1,000 or 2,000, and the caps that apply by geometry type. <a href="https://developers.arcgis.com/rest/services-reference/online/feature-layer/">developers.arcgis.com</a></li>
+      <li>Server configuration details, Portal for ArcGIS: a default max record count of 1,000 or 2,000, set when the service is published. <a href="https://enterprise.arcgis.com/en/portal/10.6/use/server-configuration-details.htm">enterprise.arcgis.com</a></li>
+      <li>Prior steps on this site: Enterprise Geodatabase Design Planner, Field Data Collection Planner, ArcGIS Enterprise Staging Environment Planner.</li>
+    </ul>
+  </div>
+
+  <div class="cta">
+    <h2>Ready to publish, or stuck on a blocker?</h2>
+    <p>Email Janaki at <a href="mailto:gjanaki360@gmail.com?subject=Hosted%20feature%20service%20publishing%20check">gjanaki360@gmail.com</a> with the publish target, the score, and the first blocker, or <a href="../../index.html#book">book a session</a> and bring the service that keeps failing to publish cleanly.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. Fifteen years in enterprise GIS, ten years administering ArcGIS Enterprise. <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a> &middot; <a href="https://github.com/janakigattu">GitHub</a></p>
+</footer>
+</div>
+<script>
+const CHECKS = [
+  {id:"globalIds", group:"data", label:"Global IDs are present on every feature class", weight:10, fix:"Add Global IDs with the Add Global IDs tool in ArcGIS Pro. For a hosted service ArcGIS Online adds them when it publishes, but for Enterprise data you add them yourself before you publish."},
+  {id:"editorTracking", group:"data", label:"Editor tracking is enabled, with created and last edited fields", weight:8, fix:"Enable editor tracking on each dataset in ArcGIS Pro, and confirm the four tracking fields exist before you publish."},
+  {id:"archiveOrVersioned", group:"data", label:"The data is versioned, or archiving is enabled if it is not versioned", weight:8, fix:"Register the data as versioned, or enable archiving. Sync and offline work cannot be enabled on data that is neither."},
+  {id:"sameSource", group:"data", label:"Every layer comes from the same geodatabase, configured the same way", weight:6, fix:"Publish from one map where every layer is versioned, or every layer is nonversioned with archiving. A mix of versioned and nonversioned, or traditional and branch, cannot be published in one service."},
+  {id:"attachmentsKey", group:"data", label:"Attachments are keyed on the Global ID field", weight:4, fix:"Rebuild the attachment relationship on the Global ID field. Attachments keyed on ObjectID do not survive a sync."},
+  {id:"relationshipsKey", group:"data", label:"Relationship classes are keyed on the Global ID field", weight:4, fix:"Rebuild the relationship class with the Global ID as the primary key. Related records that key on ObjectID do not travel with the features."},
+  {id:"capabilitiesMatch", group:"publish", label:"The capabilities on the service match what it must do", weight:10, fix:"Set Query only when nobody edits, and turn on Create, Update, and Delete only for the operations the workflow actually needs. Extra capabilities are extra ways for the data to be changed by mistake."},
+  {id:"sharingSet", group:"share", label:"Sharing is set before the first user opens it", weight:5, fix:"Share the item to the right group or organisation first, then open it as a viewer and confirm it loads with exactly that sharing."},
+  {id:"itemDetails", group:"share", label:"Item details are complete: title, summary, tags, thumbnail, terms of use", weight:5, fix:"Fill in the title, a one-line summary, tags a colleague would search for, a thumbnail, and the terms of use. A service with no summary is a service nobody can find again."},
+  {id:"popups", group:"share", label:"Pop-ups are configured, showing the fields a user needs and hiding the rest", weight:5, fix:"Configure the pop-up in the map before you publish, and hide the system fields, the Global ID, and anything a user should not see."},
+  {id:"domains", group:"extra", label:"Domains and subtypes are set, so editors pick from a list instead of typing free text", weight:5, fix:"Add the coded value domains in the geodatabase and assign them to the fields before you publish. Fixing a domain after the service is live means republishing."},
+  {id:"fieldNames", group:"extra", label:"Field names are clean: no spaces, under 64 characters, no duplicate names", weight:5, fix:"Rename the fields in ArcGIS Pro before you publish. Field names with spaces or over 64 characters cause failures that only show up at publish time."},
+  {id:"noRasterBlob", group:"extra", label:"No raster fields or BLOB fields in the data", weight:5, fix:"Remove raster and BLOB fields from the layers you publish, or move that content to a separate image service. A hosted feature service does not carry them."}
+];
+const GROUP_TITLES = {data:"Data readiness", publish:"Publishing settings", share:"Sharing and item details", extra:"Data quality extras"};
+const PRESETS = [
+  {name:"Small hosted layer", desc:"ArcGIS Online, 800 features, view only. The clean case.", state:{target:"agol", editing:"view", offline:"no", attachments:"no", relationships:"no", features:800, maxrec:2000, answers:{globalIds:"yes", editorTracking:"yes", archiveOrVersioned:"yes", sameSource:"yes", attachmentsKey:"yes", relationshipsKey:"yes", capabilitiesMatch:"yes", sharingSet:"yes", itemDetails:"yes", popups:"yes", domains:"yes", fieldNames:"yes", noRasterBlob:"yes"}}},
+  {name:"Field editing service", desc:"Enterprise, 2,400 features, offline editing, attachments. Two blockers hiding in it.", state:{target:"enterprise", editing:"full", offline:"yes", attachments:"yes", relationships:"no", features:2400, maxrec:1000, answers:{globalIds:"yes", editorTracking:"yes", archiveOrVersioned:"no", sameSource:"yes", attachmentsKey:"yes", relationshipsKey:"yes", capabilitiesMatch:"yes", sharingSet:"yes", itemDetails:"notsure", popups:"yes", domains:"no", fieldNames:"yes", noRasterBlob:"yes"}}},
+  {name:"Large public layer", desc:"ArcGIS Online, 12,000 features, view only. One number too big.", state:{target:"agol", editing:"view", offline:"no", attachments:"no", relationships:"yes", features:12000, maxrec:2000, answers:{globalIds:"yes", editorTracking:"yes", archiveOrVersioned:"yes", sameSource:"yes", attachmentsKey:"yes", relationshipsKey:"yes", capabilitiesMatch:"yes", sharingSet:"yes", itemDetails:"yes", popups:"no", domains:"yes", fieldNames:"notsure", noRasterBlob:"yes"}}}
+];
+const CHECKLIST = [
+  "Confirm every layer comes from the same geodatabase, configured the same way: all versioned, or all nonversioned with archiving.",
+  "Add Global IDs, or confirm ArcGIS Online added them when it published the hosted service.",
+  "Enable editor tracking, and archiving if the data is not versioned.",
+  "Check attachments and relationship classes are keyed on the Global ID field.",
+  "Set domains and subtypes, and clean field names: no spaces, under 64 characters.",
+  "Remove raster and BLOB fields the hosted service cannot carry.",
+  "Set the capabilities to match the need, and turn sync on only if the work goes offline.",
+  "Set the maximum record count above the feature count, or split the layer.",
+  "Complete the item details: title, summary, tags, thumbnail, terms of use.",
+  "Share to the right group first, open the service as a viewer, and check the first 1,000 features draw."
+];
+function answerPoints(answer, weight){
+  if(answer === "yes") return weight;
+  if(answer === "notsure") return Math.floor(weight / 2);
+  return 0;
+}
+function compute(state){
+  const a = state.answers || {};
+  let score = 0;
+  const groups = {data:0, publish:0, share:0, extra:0};
+  const groupMax = {data:0, publish:0, share:0, extra:0};
+  const gaps = [];
+  const toVerify = [];
+  CHECKS.forEach(function(c){
+    const skip = (c.id === "attachmentsKey" && state.attachments === "no") || (c.id === "relationshipsKey" && state.relationships === "no");
+    groupMax[c.group] += c.weight;
+    if(skip){ score += c.weight; groups[c.group] += c.weight; return; }
+    const ans = a[c.id] || "notsure";
+    const pts = answerPoints(ans, c.weight);
+    score += pts; groups[c.group] += pts;
+    if(ans === "no") gaps.push(c);
+    if(ans === "notsure") toVerify.push(c);
+  });
+  const syncNeeded = state.offline === "yes";
+  const syncPts = syncNeeded ? answerPoints(a.syncSet || "notsure", 10) : 10;
+  const syncAns = syncNeeded ? (a.syncSet || "notsure") : "na";
+  score += syncPts; groups.publish += syncPts; groupMax.publish += 10;
+  const maxrec = Number(state.maxrec) || 0;
+  const features = Number(state.features) || 0;
+  const covers = features <= maxrec;
+  if(covers){ score += 10; groups.publish += 10; }
+  groupMax.publish += 10;
+  const blocked = syncNeeded && ((a.globalIds || "notsure") === "no" || (a.archiveOrVersioned || "notsure") === "no");
+  let verdict, band;
+  if(blocked || score < 60){ verdict = "Not ready yet"; band = "red"; }
+  else if(score < 85){ verdict = "Fix the gaps first"; band = "amber"; }
+  else { verdict = "Ready to publish"; band = "green"; }
+  return {score:score, groups:groups, groupMax:groupMax, gaps:gaps, toVerify:toVerify, syncPts:syncPts, syncAns:syncAns, covers:covers, features:features, maxrec:maxrec, blocked:blocked, verdict:verdict, band:band};
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderChecks(){
+  const groups = ["data", "publish", "share", "extra"];
+  groups.forEach(function(g){
+    const host = document.getElementById(g === "data" ? "dataChecks" : g === "publish" ? "publishChecks" : g === "share" ? "shareChecks" : "extraChecks");
+    let html = "";
+    CHECKS.filter(function(c){ return c.group === g; }).forEach(function(c){
+      html += '<div class="q" style="margin-bottom:14px"><label for="ans-' + c.id + '">' + esc(c.label) + '</label><select id="ans-' + c.id + '"><option value="yes">Yes</option><option value="no">No</option><option value="notsure" selected>Not sure</option></select></div>';
+    });
+    if(g === "publish"){
+      html += '<div class="q" style="margin-bottom:14px"><label for="ans-syncSet">Sync is turned on, because the work goes offline</label><select id="ans-syncSet"><option value="yes">Yes</option><option value="no">No</option><option value="notsure" selected>Not sure</option></select></div>';
+    }
+    host.innerHTML = html;
+  });
+}
+function readState(){
+  const answers = {};
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    answers[c.id] = el ? el.value : "notsure";
+  });
+  const syncEl = document.getElementById("ans-syncSet");
+  answers.syncSet = syncEl ? syncEl.value : "notsure";
+  return {
+    target: document.getElementById("target").value,
+    editing: document.getElementById("editing").value,
+    offline: document.getElementById("offline").value,
+    attachments: document.getElementById("attachments").value,
+    relationships: document.getElementById("relationships").value,
+    features: document.getElementById("features").value,
+    maxrec: document.getElementById("maxrec").value,
+    answers: answers
+  };
+}
+function applyState(s){
+  document.getElementById("target").value = s.target;
+  document.getElementById("editing").value = s.editing;
+  document.getElementById("offline").value = s.offline;
+  document.getElementById("attachments").value = s.attachments;
+  document.getElementById("relationships").value = s.relationships;
+  document.getElementById("features").value = s.features;
+  document.getElementById("maxrec").value = String(s.maxrec);
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    if(el) el.value = s.answers[c.id] || "notsure";
+  });
+  const syncEl = document.getElementById("ans-syncSet");
+  if(syncEl) syncEl.value = s.answers.syncSet || "notsure";
+}
+function renderResults(r, state){
+  const host = document.getElementById("results");
+  let html = '<div class="scorecard"><div class="score ' + r.band + '">' + r.score + ' / 100</div><div class="verdict ' + r.band + '">' + esc(r.verdict) + '</div>';
+  if(r.blocked){
+    html += '<p><b>Hard blocker:</b> the work goes offline, but the data has no Global IDs or is neither versioned nor archived. Sync cannot be enabled on that data at all, so the score does not matter until that is fixed.</p>';
+  }
+  html += '<p>Publishing to <b>' + (state.target === "agol" ? "ArcGIS Online (hosted)" : "ArcGIS Enterprise (referenced data)") + '</b>. Largest layer: <b>' + r.features.toLocaleString() + ' features</b> against a maximum record count of <b>' + r.maxrec.toLocaleString() + '</b>.</p>';
+  if(!r.covers){
+    html += '<p><b>Scale warning:</b> the map draws the first ' + r.maxrec.toLocaleString() + ' features and the table shows the first ' + r.maxrec.toLocaleString() + '. ' + (r.features - r.maxrec).toLocaleString() + ' features never appear until you raise the limit or split the layer.</p>';
+  } else {
+    html += '<p>The maximum record count covers the layer: every feature draws and every row shows in the table.</p>';
+  }
+  html += '<table><tr><th>Group</th><th>Score</th></tr>';
+  Object.keys(GROUP_TITLES).forEach(function(g){
+    const pct = r.groupMax[g] ? Math.round(100 * r.groups[g] / r.groupMax[g]) : 100;
+    const cls = pct >= 85 ? "" : pct >= 60 ? "amber" : "red";
+    html += '<tr><td>' + GROUP_TITLES[g] + '</td><td><b>' + r.groups[g] + ' of ' + r.groupMax[g] + '</b><div class="barwrap"><div class="bar ' + cls + '" style="width:' + pct + '%"></div></div></td></tr>';
+  });
+  html += '</table></div>';
+  if(r.gaps.length){
+    html += '<div class="gaps"><h3>The gaps to close (' + r.gaps.length + ')</h3><ul>';
+    r.gaps.forEach(function(c){
+      html += '<li><b>' + esc(c.label) + '.</b> <span class="fix">' + esc(c.fix) + '</span></li>';
+    });
+    if(!r.covers){
+      html += '<li><b>The layer is bigger than the maximum record count.</b> <span class="fix">Raise the maximum records returned by the server in the service parameters, up to 4,000 for polygons and polylines or 32,000 for points in ArcGIS Online, or split the layer into smaller services.</span></li>';
+    }
+    html += '</ul></div>';
+  } else if(!r.covers){
+    html += '<div class="gaps"><h3>The gaps to close (1)</h3><ul><li><b>The layer is bigger than the maximum record count.</b> <span class="fix">Raise the maximum records returned by the server in the service parameters, up to 4,000 for polygons and polylines or 32,000 for points in ArcGIS Online, or split the layer into smaller services.</span></li></ul></div>';
+  } else {
+    html += '<div class="gaps"><h3>The gaps to close (0)</h3><p style="color:var(--muted)">Nothing open. Publish it, then open it as a viewer and check the first 1,000 features draw.</p></div>';
+  }
+  if(r.toVerify.length){
+    html += '<div class="gaps"><h3>Still needs a real answer (' + r.toVerify.length + ')</h3><ul>';
+    r.toVerify.forEach(function(c){ html += '<li><b>' + esc(c.label) + '.</b></li>'; });
+    html += '</ul></div>';
+  }
+  html += '<div class="checklist"><h3>Pre-publish checklist, in order</h3><ol>';
+  CHECKLIST.forEach(function(item){ html += '<li>' + esc(item) + '</li>'; });
+  html += '</ol></div>';
+  host.innerHTML = html;
+}
+function run(){
+  const state = readState();
+  const r = compute(state);
+  renderResults(r, state);
+  const msg = document.getElementById("msg");
+  msg.textContent = r.verdict + ": " + r.score + " out of 100. " + (r.gaps.length ? r.gaps.length + " gap" + (r.gaps.length > 1 ? "s" : "") + " to close." : "No gaps open.");
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+function init(){
+  renderChecks();
+  const presetHost = document.getElementById("presets");
+  PRESETS.forEach(function(p, i){
+    const b = document.createElement("button");
+    b.className = "pick"; b.type = "button";
+    b.innerHTML = "<b>" + esc(p.name) + "</b><small>" + esc(p.desc) + "</small>";
+    b.addEventListener("click", function(){
+      presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      applyState(p.state);
+      run();
+    });
+    presetHost.appendChild(b);
+  });
+  document.getElementById("runBtn").addEventListener("click", run);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+    applyState({target:"agol", editing:"view", offline:"no", attachments:"no", relationships:"no", features:0, maxrec:2000, answers:{}});
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+}
+if(typeof document !== "undefined" && document.getElementById){
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", init); } else { init(); }
+}
+if(typeof module !== "undefined" && module.exports){ module.exports = {compute:compute, CHECKS:CHECKS, PRESETS:PRESETS, CHECKLIST:CHECKLIST}; }
+</script>
+</body>
+</html>
