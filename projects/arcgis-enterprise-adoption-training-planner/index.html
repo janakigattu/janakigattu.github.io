@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Adoption and Training Planner: a new Portal nobody opens is a deployment that failed quietly, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Adoption and Training Planner by Janaki Gattu. Count the team by role, answer eleven questions about roles, training, support, and measurement, and get a readiness score, a training plan sized in hours per role, the champions to name, and the first month of support. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">ArcGIS Enterprise &middot; Adoption</p>
+  <h1>ArcGIS Enterprise Adoption and Training Planner</h1>
+  <p class="lede">A new Portal nobody opens is a deployment that failed quietly. Count the team by role, answer eleven questions about roles, training, support, and measurement, and this planner names <b>the readiness score, a training plan sized in hours per role, the champions to name, and the first month of support</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The training hours and the verdict bands are planning rules from practice, not vendor numbers. Nothing you type is sent or stored anywhere. Answer honestly, and answer Not sure when you do not know, because a rollout nobody is trained for is a rollout nobody uses.</p>
+</header>
+<main>
+  <h2>Start with a preset, or plan your own team</h2>
+  <p class="secnote">A preset fills in the team and all eleven answers so you can see how the plan works. Change any number or answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="small">Small team, ready to roll out<small>16 people, every role covered. Score 100, Ready to roll out, 0 gaps, 104 training hours.</small></button>
+    <button class="pick" type="button" data-preset="department">Department, gaps to close<small>60 people, champions and real-data training missing. Score 68, Train first, then roll out, 4 gaps, 7.0 days of fixes.</small></button>
+    <button class="pick" type="button" data-preset="enterprise">Enterprise, foundations missing<small>200 people, roles and training paths open. Score 41, Foundations missing, 7 gaps, 12.5 days of fixes.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The team</h2>
+  <p class="secnote">Count people by what they will actually do, not by their job title. A viewer who edits is an editor, and an editor who builds apps is a builder. The user type follows the work: Viewer views only, Contributor edits, Creator creates and analyses, Professional and Professional Plus add ArcGIS Pro Standard and Advanced.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="viewers">Viewers <span>(view maps and apps only)</span></label>
+      <input id="viewers" type="number" min="0" step="1" value="8">
+    </div>
+    <div class="q">
+      <label for="editors">Editors <span>(edit features, collect in the field)</span></label>
+      <input id="editors" type="number" min="0" step="1" value="4">
+    </div>
+    <div class="q">
+      <label for="builders">Map and app builders <span>(build web maps, apps, dashboards)</span></label>
+      <input id="builders" type="number" min="0" step="1" value="2">
+    </div>
+    <div class="q">
+      <label for="analysts">Analysts <span>(analyse, model, publish services)</span></label>
+      <input id="analysts" type="number" min="0" step="1" value="1">
+    </div>
+    <div class="q">
+      <label for="admins">Administrators <span>(run the Portal, the servers, the backups)</span></label>
+      <input id="admins" type="number" min="0" step="1" value="1">
+    </div>
+  </div>
+
+  <h2>2. People and roles: does everyone have the right seat?</h2>
+  <p class="secnote">Roles are the cheapest thing to get right and the most expensive to get wrong. A viewer who cannot edit will work around the system, and an administrator who should not be one will change something nobody can explain.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="userTypesRight">Every user has the right user type for what they actually do <span>(9 points)</span></label>
+      <select id="userTypesRight"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="memberRolesMatch">Portal member roles match the job, not whoever asked first <span>(9 points)</span></label>
+      <select id="memberRolesMatch"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="championsNamed">A named champion sits in every team that will use the system <span>(10 points)</span></label>
+      <select id="championsNamed"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>3. Training plan: does every role have a path?</h2>
+  <p class="secnote">Training is not a single session for everyone. A viewer needs two hours, an administrator needs three days, and both need the training on their own data, on their own workflows, before the day they are expected to use it.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="trainingPaths">Every role has a named training path with hours and a format <span>(10 points)</span></label>
+      <select id="trainingPaths"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="realDataTraining">Training uses real team data and real team workflows, not generic examples <span>(10 points)</span></label>
+      <select id="realDataTraining"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="trainingBeforeGoLive">Training is scheduled before go-live, not after <span>(10 points)</span></label>
+      <select id="trainingBeforeGoLive"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>4. Support after go-live: who answers the first question?</h2>
+  <p class="secnote">The first month decides whether the system sticks. The first question will come on day one, and the answer has to arrive before the person gives up and goes back to the old way.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="officeHours">Office hours run weekly for the first month <span>(8 points)</span></label>
+      <select id="officeHours"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="helpChannel">A help channel with a named owner answers within one working day <span>(8 points)</span></label>
+      <select id="helpChannel"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="adminOnCall">The first month has a named admin on call for the new users <span>(8 points)</span></label>
+      <select id="adminOnCall"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>5. Measurement and sponsorship: will anyone know if it worked?</h2>
+  <p class="secnote">Adoption you do not measure is adoption you assume. Four numbers a week tell the truth, and a booked review with the sponsor is what turns the numbers into a decision.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="weeklyMeasures">Adoption is measured weekly: active users, items created, support tickets <span>(9 points)</span></label>
+      <select id="weeklyMeasures"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="reviewBooked">A 30-day review is booked with the executive sponsor <span>(9 points)</span></label>
+      <select id="reviewBooked"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my adoption</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the adoption plan is scored</h3>
+    <ol>
+      <li><b>Eleven checks, weighted by group.</b> People and roles 28, training plan 30, support after go-live 24, measurement and sponsorship 18. That adds up to 100.</li>
+      <li><b>Yes scores full, Not sure scores half, No scores nothing.</b> Answer Not sure when you do not know, because a rollout nobody is trained for is a rollout nobody uses.</li>
+      <li><b>One open Critical check drops the verdict a full band.</b> The three Critical checks are the right user type, a named training path per role, and weekly office hours for the first month. A Not sure on a Critical check does not drop the band, but it still costs half the points. The verdict bands are 75 and above Ready to roll out, 50 to 74 Train first, then roll out, and below 50 Foundations missing.</li>
+      <li><b>No training path caps the verdict at Train first, then roll out.</b> With no path per role, the training cannot be scheduled, so the verdict cannot be Ready, whatever the score says. The cap only binds when the score would otherwise be Ready.</li>
+      <li><b>Training hours are arithmetic, not opinion.</b> Viewers 2 hours, editors 6, builders 12, analysts 16, administrators 24, each times the people in that role. Champions are one per 15 users, each with 4 extra hours and a monthly champions call. The hours, the verdict bands, the day rates, and the fix wording are planning rules from practice, not vendor numbers.</li>
+      <li><b>Roles follow Esri's own model.</b> User types are Viewer, Contributor, Mobile Worker, Creator, Professional, and Professional Plus. Portal member roles are Viewer, Data Editor, User, Publisher, and Administrator, plus custom roles, and an organisation needs at least one administrator, two recommended.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: Esri, Member roles, Portal for ArcGIS, <a href="https://enterprise.arcgis.com/en/portal/12.0/administer/windows/member-roles.htm">enterprise.arcgis.com/en/portal/12.0/administer/windows/member-roles.htm</a> (default roles Viewer, Data Editor, User, Publisher, Administrator; custom roles; at least one administrator, two recommended). Esri, ArcGIS Enterprise: Administration Workflows, instructor-led course, <a href="https://www.esri.com/en-us/training/catalog/5c352f7ed1805d450c6ce78e/arc-gis-enterprise-administration-workflows">esri.com/en-us/training/catalog/5c352f7ed1805d450c6ce78e/arc-gis-enterprise-administration-workflows</a> (3 days, 24 hours, for individuals administering an ArcGIS Enterprise 11 deployment). Esri, Administration Essentials for ArcGIS Enterprise, instructor-led course, <a href="https://www.esri.com/en-us/training/catalog/6ae26d7d70b325e330b24073/administration-essentials-for-arc-gis-enterprise">esri.com/en-us/training/catalog/6ae26d7d70b325e330b24073/administration-essentials-for-arc-gis-enterprise</a> (2 days, 16 hours). Esri Academy self-paced e-Learning at esri.com/training. User types and licence rates from the <a href="https://janakigattu.github.io/projects/arcgis-user-type-licence-planner/">ArcGIS User Type and Licence Planner</a> on this site. The <a href="https://janakigattu.github.io/projects/enterprise-gis-health-check-agent/">Enterprise GIS Health Check Agent</a> is the check to run before the rollout.</p>
+</main>
+<footer>
+  <h2>Train the team, then switch it on</h2>
+  <p>The Portal will be ready before the people are, and that is the normal order of things. The work that decides adoption is the training path per role, the champions in every team, and the first month of support. <b>Email Janaki with your team size and your score</b>, and she will scope the rollout around them.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Enterprise%20Adoption%20Plan">Email Janaki</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Book a session</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+// --- PURE LOGIC (extracted and tested in Node; no DOM below this line is used by tests) ---
+var QUESTIONS = [
+  {id: "userTypesRight", group: "People and roles", question: "Every user has the right user type for what they actually do", weight: 9, critical: true, fix: "Match every user type to the work: Viewer views only, Contributor edits, Creator creates and analyses, Professional and Professional Plus add Pro Standard and Advanced.", effort: 2},
+  {id: "memberRolesMatch", group: "People and roles", question: "Portal member roles match the job, not whoever asked first", weight: 9, critical: false, fix: "Set the member role from the job: Viewer, Data Editor, User, Publisher, or Administrator, with a custom role where the default ones do not fit, and name two administrators.", effort: 2},
+  {id: "championsNamed", group: "People and roles", question: "A named champion sits in every team that will use the system", weight: 10, critical: false, fix: "Name one champion per 15 users in every team, give each champion 4 extra hours of training, and book a monthly champions call.", effort: 2},
+  {id: "trainingPaths", group: "Training plan", question: "Every role has a named training path with hours and a format", weight: 10, critical: true, fix: "Write the path per role before anything is scheduled: hours, format, and topics, on real team data.", effort: 4},
+  {id: "realDataTraining", group: "Training plan", question: "Training uses real team data and real team workflows, not generic examples", weight: 10, critical: false, fix: "Rebuild the exercises on the team's own data and the workflows they run every week, and drop the generic examples.", effort: 3},
+  {id: "trainingBeforeGoLive", group: "Training plan", question: "Training is scheduled before go-live, not after", weight: 10, critical: false, fix: "Move the training into the calendar before go-live, with the last session no later than the week before, and track completion per person.", effort: 2},
+  {id: "officeHours", group: "Support after go-live", question: "Office hours run weekly for the first month", weight: 8, critical: true, fix: "Book one hour a week of office hours for the first month, staffed by a named admin, and announce it before go-live.", effort: 1},
+  {id: "helpChannel", group: "Support after go-live", question: "A help channel with a named owner answers within one working day", weight: 8, critical: false, fix: "Open one help channel, name its owner, and publish the one-working-day answer target where everyone can see it.", effort: 1},
+  {id: "adminOnCall", group: "Support after go-live", question: "The first month has a named admin on call for the new users", weight: 8, critical: false, fix: "Name the admin on call for the first month, publish the rota, and give them the hours to answer.", effort: 1},
+  {id: "weeklyMeasures", group: "Measurement and sponsorship", question: "Adoption is measured weekly: active users, items created, support tickets", weight: 9, critical: false, fix: "Start the weekly measures now: active users, items created, support tickets, and training completion, on one page the sponsor sees.", effort: 1},
+  {id: "reviewBooked", group: "Measurement and sponsorship", question: "A 30-day review is booked with the executive sponsor", weight: 9, critical: false, fix: "Book the 30-day review with the executive sponsor before go-live, with the four weekly measures on the agenda.", effort: 0.5}
+];
+var ROLES = [
+  {id: "viewers", label: "Viewers", hours: 2, format: "Self-paced, Esri Academy", topics: "Finding maps and apps, searching, sharing a link, and asking for help."},
+  {id: "editors", label: "Editors", hours: 6, format: "Virtual instructor-led", topics: "Editing in Pro and web apps, Field Maps or Survey123, and what to do when an edit fails."},
+  {id: "builders", label: "Map and app builders", hours: 12, format: "Instructor-led", topics: "Web maps, Experience Builder, Dashboards, sharing, and groups."},
+  {id: "analysts", label: "Analysts", hours: 16, format: "Instructor-led", topics: "Analysis in Pro and Notebooks, geoprocessing, and publishing services."},
+  {id: "admins", label: "Administrators", hours: 24, format: "Instructor-led plus Esri Academy", topics: "Portal administration, member roles, security, monitoring, and WebGISDR backup and restore."}
+];
+var VERDICTS = [
+  {label: "Foundations missing", cls: "red"},
+  {label: "Train first, then roll out", cls: "amber"},
+  {label: "Ready to roll out", cls: "green"}
+];
+var PHASES = [
+  {name: "Fix the roles before the training", detail: "User types and Portal member roles matched to the job, with two administrators named.", share: 0.25},
+  {name: "Write the training paths", detail: "A path per role with hours, format, and topics, built on real team data and real team workflows.", share: 0.30},
+  {name: "Name the champions and the support", detail: "One champion per 15 users, weekly office hours, a help channel with a named owner, and an admin on call for the first month.", share: 0.20},
+  {name: "Run the training before go-live", detail: "Sessions scheduled and completed per person, with the last session no later than the week before go-live.", share: 0.15},
+  {name: "Measure the first month", detail: "Four weekly measures on one page, and the 30-day review with the executive sponsor.", share: 0.10}
+];
+var METRICS = ["Weekly active users", "Items created per week", "Support tickets per week", "Training completion per person"];
+function num(v) {
+  var n = Number(v);
+  return (isFinite(n) && n > 0) ? n : 0;
+}
+function fmt(n) {
+  return Math.round(n).toLocaleString("en-US");
+}
+function fmt1(n) {
+  return (Math.round(n * 10) / 10).toFixed(1);
+}
+function pointsFor(q, value) {
+  if (value === "yes") { return q.weight; }
+  if (value === "notsure") { return q.weight / 2; }
+  return 0;
+}
+function planAdoption(state) {
+  var score = 0, gaps = [], criticalOpen = [], criticalCovered = 0, criticalTotal = 0;
+  QUESTIONS.forEach(function (q) {
+    var p = pointsFor(q, state[q.id]);
+    score += p;
+    if (p < q.weight) { gaps.push({id: q.id, group: q.group, question: q.question, fix: q.fix, effort: q.effort, lost: q.weight - p, critical: q.critical}); }
+    if (q.critical) {
+      criticalTotal += 1;
+      if (state[q.id] === "no") { criticalOpen.push(q.question); }
+      if (state[q.id] === "yes") { criticalCovered += 1; }
+    }
+  });
+  score = Math.round(score);
+  gaps.sort(function (a, b) { return (b.lost - a.lost) || (a.effort - b.effort); });
+  var band = score >= 75 ? 2 : (score >= 50 ? 1 : 0);
+  var downgraded = false, cappedA = false;
+  if (state.trainingPaths === "no") {
+    if (band === 2) { band = 1; cappedA = true; }
+  } else {
+    if (criticalOpen.length > 0 && band > 0) { band -= 1; downgraded = true; }
+  }
+  var effort = Math.round(gaps.reduce(function (a, g) { return a + g.effort; }, 0) * 10) / 10;
+  var weeksOne = Math.round(effort / 5 * 10) / 10;
+  var weeksTwo = Math.round(effort / 10 * 10) / 10;
+  var phaseDays = PHASES.map(function (ph) { return Math.round(effort * ph.share * 10) / 10; });
+  var phaseSum = phaseDays.slice(0, 4).reduce(function (a, d) { return a + d; }, 0);
+  phaseDays[4] = Math.round((effort - phaseSum) * 10) / 10;
+  var phases = PHASES.map(function (ph, i) {
+    return {name: ph.name, detail: ph.detail, days: phaseDays[i]};
+  });
+  var team = ROLES.map(function (r) {
+    var count = num(state[r.id]);
+    return {label: r.label, count: count, hoursEach: r.hours, totalHours: count * r.hours, format: r.format, topics: r.topics};
+  });
+  var totalPeople = team.reduce(function (a, t) { return a + t.count; }, 0);
+  var totalHours = team.reduce(function (a, t) { return a + t.totalHours; }, 0);
+  var champions = totalPeople > 0 ? Math.ceil(totalPeople / 15) : 0;
+  var championHours = champions * 4;
+  var support = [
+    {label: "Weekly office hours for the first month", answer: state.officeHours, fix: "Book one hour a week of office hours for the first month, staffed by a named admin."},
+    {label: "Help channel with a named owner, one-working-day answer", answer: state.helpChannel, fix: "Open one help channel, name its owner, and publish the one-working-day answer target."},
+    {label: "Named admin on call for the first month", answer: state.adminOnCall, fix: "Name the admin on call for the first month, publish the rota, and give them the hours to answer."}
+  ];
+  return {score: score, verdict: VERDICTS[band].label, verdictCls: VERDICTS[band].cls, band: band, downgraded: downgraded, cappedA: cappedA, criticalOpen: criticalOpen, criticalCovered: criticalCovered, criticalTotal: criticalTotal, gaps: gaps, topFixes: gaps.slice(0, 3), effortDays: effort, weeksOne: weeksOne, weeksTwo: weeksTwo, phases: phases, team: team, totalPeople: totalPeople, totalHours: totalHours, champions: champions, championHours: championHours, support: support, metrics: METRICS};
+}
+function scoreCls(score) { return score >= 75 ? "green" : (score >= 50 ? "amber" : "red"); }
+var PRESETS = {
+  small: {viewers: 8, editors: 4, builders: 2, analysts: 1, admins: 1, userTypesRight: "yes", memberRolesMatch: "yes", championsNamed: "yes", trainingPaths: "yes", realDataTraining: "yes", trainingBeforeGoLive: "yes", officeHours: "yes", helpChannel: "yes", adminOnCall: "yes", weeklyMeasures: "yes", reviewBooked: "yes"},
+  department: {viewers: 30, editors: 15, builders: 8, analysts: 5, admins: 2, userTypesRight: "yes", memberRolesMatch: "yes", championsNamed: "no", trainingPaths: "yes", realDataTraining: "no", trainingBeforeGoLive: "yes", officeHours: "yes", helpChannel: "notsure", adminOnCall: "no", weeklyMeasures: "yes", reviewBooked: "yes"},
+  enterprise: {viewers: 120, editors: 40, builders: 20, analysts: 12, admins: 8, userTypesRight: "no", memberRolesMatch: "no", championsNamed: "yes", trainingPaths: "no", realDataTraining: "yes", trainingBeforeGoLive: "no", officeHours: "no", helpChannel: "yes", adminOnCall: "yes", weeklyMeasures: "notsure", reviewBooked: "no"}
+};
+// --- DOM BELOW ---
+function ans(id) { return document.getElementById(id).value; }
+function numVal(id) { return num(document.getElementById(id).value); }
+function applyState(state) {
+  ROLES.forEach(function (r) { document.getElementById(r.id).value = state[r.id]; });
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = state[q.id] || ""; });
+}
+function readState() {
+  var state = {};
+  ROLES.forEach(function (r) { state[r.id] = numVal(r.id); });
+  QUESTIONS.forEach(function (q) { state[q.id] = ans(q.id); });
+  return state;
+}
+function fill(p) {
+  applyState(p);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fill(PRESETS[b.getAttribute("data-preset")]);
+    runPlan();
+  });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  ROLES.forEach(function (r) { document.getElementById(r.id).value = ""; });
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = ""; });
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    return '<div class="card cause"><h3>' + g.question + ' <span class="pill amber">' + g.lost + ' points open</span></h3><p>' + g.fix + ' About ' + g.effort + ' person-days.</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every answer is covered. Keep it that way with a training check on every new team and a measurement on every week.</p></div>';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.lost + " points open): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var phasesHtml = '<div class="card gate"><h3>The plan in five phases</h3><ol style="margin-left:20px;color:var(--muted)">' + r.phases.map(function (ph, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + ph.name + "</b> (" + ph.days + " days): " + ph.detail + "</li>"; }).join("") + '</ol></div>';
+  var teamRows = r.team.filter(function (t) { return t.count > 0; }).map(function (t) {
+    return "<tr><td><b>" + t.label + "</b></td><td>" + fmt(t.count) + "</td><td>" + t.hoursEach + " hours</td><td>" + fmt(t.totalHours) + " hours</td><td>" + t.format + "</td><td>" + t.topics + "</td></tr>";
+  }).join("");
+  var teamHtml = teamRows ? '<div class="card"><h3>The training plan, by role</h3><p>Hours per person are planning rules from practice: viewers 2, editors 6, builders 12, analysts 16, administrators 24. Total training for this team is <b>' + fmt(r.totalHours) + ' hours</b> across <b>' + fmt(r.totalPeople) + ' people</b>.</p><table><tr><th>Role</th><th>People</th><th>Hours each</th><th>Total hours</th><th>Format</th><th>What it covers</th></tr>' + teamRows + '</table></div>'
+    : '<div class="card cause"><h3>No team entered</h3><p>Count the team by role first, or the training plan has nobody in it.</p></div>';
+  var champHtml = '<div class="card gate"><h3>Champions: ' + fmt(r.champions) + ' named, ' + fmt(r.championHours) + ' extra hours</h3><p>One champion per 15 users, each with 4 extra hours of training and a monthly champions call. Champions are the people new users ask first, so they need the answers before everyone else does.</p></div>';
+  var supportRows = r.support.map(function (s) {
+    var pill = s.answer === "yes" ? '<span class="pill green">Covered</span>' : (s.answer === "notsure" ? '<span class="pill amber">Not sure</span>' : '<span class="pill red">Open</span>');
+    return "<tr><td><b>" + s.label + "</b></td><td>" + pill + "</td><td>" + (s.answer === "yes" ? "In place." : s.fix) + "</td></tr>";
+  }).join("");
+  var supportHtml = '<div class="card"><h3>The first month of support</h3><p>The first month decides whether the system sticks. The first question will come on day one.</p><table><tr><th>Support piece</th><th>Status</th><th>What to do</th></tr>' + supportRows + '</table></div>';
+  var metricsHtml = '<div class="card"><h3>Four numbers a week tell the truth</h3><p>' + r.metrics.map(function (m) { return "<b>" + m + "</b>"; }).join(", ") + ', on one page the sponsor sees. Training completion is the fourth: a session nobody attended is a session that did not happen.</p></div>';
+  out.innerHTML =
+    '<div class="scorecard"><p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>' +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    '<p>Critical checks covered: <b>' + r.criticalCovered + ' of ' + r.criticalTotal + '</b></p>' +
+    '<p>Your plan leaves <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>, worth <b>' + r.effortDays + ' person-days</b> to fix (' + r.weeksOne + ' weeks for one person, ' + r.weeksTwo + ' for a team of two).' +
+    (r.downgraded ? ' <b>One open Critical check drops the verdict a full band whatever the score says.</b>' : '') +
+    (r.cappedA ? ' <b>With no training path per role, the training cannot be scheduled, so the verdict caps at Train first, then roll out.</b>' : '') + '</p></div>' +
+    topHtml + teamHtml + champHtml + supportHtml + metricsHtml + phasesHtml + gapsHtml +
+    '<div class="card gate"><h3>After the plan: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    '<li><label><input type="checkbox"> Matched every user type to what the person actually does</label></li>' +
+    '<li><label><input type="checkbox"> Set Portal member roles to match the job, with two administrators named</label></li>' +
+    '<li><label><input type="checkbox"> Named one champion in every team, 1 per 15 users</label></li>' +
+    '<li><label><input type="checkbox"> Wrote a training path per role with hours and a format</label></li>' +
+    '<li><label><input type="checkbox"> Built the training on real team data and real team workflows</label></li>' +
+    '<li><label><input type="checkbox"> Scheduled the training before go-live, not after</label></li>' +
+    '<li><label><input type="checkbox"> Booked weekly office hours for the first month</label></li>' +
+    '<li><label><input type="checkbox"> Opened a help channel with a named owner and a one-working-day answer</label></li>' +
+    '<li><label><input type="checkbox"> Named the admin on call for the first month</label></li>' +
+    '<li><label><input type="checkbox"> Booked the 30-day review with the executive sponsor and the weekly measures</label></li>' +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runPlan() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var r = planAdoption(readState());
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runPlan);
+</script>
+</body>
+</html>
