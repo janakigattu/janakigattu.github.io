@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Context Budget Planner: one question should not eat the whole window, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Context Budget Planner by Janaki Gattu. Enter your context window and what each slice costs, answer twelve questions about system prompts, retrieval, history, and tool outputs, and get a context budget score, the budget table, the overflow, and the fixes that matter most. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .winrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .winbtn{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 18px}
+  .winbtn:hover{border-color:var(--accent)}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back,.winrow{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Context Engineering</p>
+  <h1>AI Assistant Context Budget Planner</h1>
+  <p class="lede">One question, half the filing cabinet in the window, and the next question hits the wall. Enter your context window and what each slice costs, answer twelve questions about the system prompt, retrieval, history, and tool outputs, and this planner names <b>the budget score, the budget table, the overflow, and the fixes that matter most</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The weights and the verdict bands are planning rules from practice, not vendor numbers. Nothing you type is sent or stored anywhere. Answer honestly, and answer Not sure when you do not know, because a slice you cannot measure is a slice you cannot budget.</p>
+</header>
+<main>
+  <h2>Which assistant are you budgeting?</h2>
+  <p class="secnote">Pick the one closest to yours. It names the assistant under review; the window and the twelve questions are the same for all of them.</p>
+  <div class="pickrow" id="usecaseRow">
+    <button class="pick" type="button" data-usecase="permits">Permit questions, public<small>Residents ask about permits, fees, and timelines. If one question eats the window, the next resident waits.</small></button>
+    <button class="pick" type="button" data-usecase="opendata">Open data questions, public<small>Anyone can ask what the data says. The audience is the whole public, so the budget bar is the public bar.</small></button>
+    <button class="pick" type="button" data-usecase="helpdesk">GIS helpdesk, internal staff<small>Staff ask where the data lives and how to use the tools. A blown budget means a slow queue.</small></button>
+    <button class="pick" type="button" data-usecase="intake">Document intake, public<small>Residents submit forms and documents through the assistant. A blown budget is a service that answers wrong.</small></button>
+    <button class="pick" type="button" data-usecase="field">Field crew assistant, staff<small>Crews ask questions from a phone, in the field. The fallback is a radio call or a supervisor, not a web page.</small></button>
+    <button class="pick" type="button" data-usecase="phone311">Resident services phone line<small>Residents phone in and the assistant answers first. When the window is full, a person must pick up.</small></button>
+  </div>
+
+  <h2>Start with a preset, or budget your own assistant</h2>
+  <p class="secnote">A preset fills in the window, the slices, and all twelve answers so you can see how the plan works. Change any number or answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="wellbudgeted">Well-budgeted public assistant<small>128,000 token window, 26,000 tokens used, 102,000 left for the answer. Score 100, Budget holds, 0 gaps.</small></button>
+    <button class="pick" type="button" data-preset="typical">Typical internal assistant<small>128,000 token window, 88,000 tokens used, retrieval uncapped and no overflow fallback. Score 62, downgraded to Over budget, 6 gaps, 9.5 days of fixes.</small></button>
+    <button class="pick" type="button" data-preset="pasted">Everything pasted in<small>32,000 token window, 85,000 tokens wanted, 53,000 over the line. Score 17, Over budget, 11 gaps, 13.5 days of fixes.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The window and the slices</h2>
+  <p class="secnote">Enter the context window your model gives you, then what each slice costs in tokens on a typical question. The example window sizes are common sizes, not a promise about any model: enter the window your model actually gives you.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="windowTokens">Context window, in tokens</label>
+      <input id="windowTokens" type="number" min="0" step="1000" value="128000">
+    </div>
+    <div class="q">
+      <label>Example window sizes</label>
+      <div class="winrow" style="margin-top:0">
+        <button class="winbtn" type="button" data-window="32000">32,000</button>
+        <button class="winbtn" type="button" data-window="128000">128,000</button>
+        <button class="winbtn" type="button" data-window="200000">200,000</button>
+        <button class="winbtn" type="button" data-window="1000000">1,000,000</button>
+      </div>
+    </div>
+    <div class="q">
+      <label for="allocSystem">System prompt, in tokens</label>
+      <input id="allocSystem" type="number" min="0" step="100" value="0">
+    </div>
+    <div class="q">
+      <label for="allocRetrieved">Retrieved knowledge, in tokens</label>
+      <input id="allocRetrieved" type="number" min="0" step="100" value="0">
+    </div>
+    <div class="q">
+      <label for="allocHistory">Conversation history, in tokens</label>
+      <input id="allocHistory" type="number" min="0" step="100" value="0">
+    </div>
+    <div class="q">
+      <label for="allocTools">Tool outputs, in tokens</label>
+      <input id="allocTools" type="number" min="0" step="100" value="0">
+    </div>
+  </div>
+
+  <h2>2. System prompt: is it short, fixed, and versioned?</h2>
+  <p class="secnote">The prompt is the one slice that never changes between calls, so it should be the smallest slice that does real work. A prompt that grows per call is a budget leak.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="promptFixed">System prompt is short and fixed, not grown per call <span>(8 points)</span></label>
+      <select id="promptFixed"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="promptVersioned">System prompt is versioned, so a past answer can be traced to the prompt that produced it <span>(8 points)</span></label>
+      <select id="promptVersioned"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="noDocsInPrompt">No pasted documents live in the system prompt; documents arrive through retrieval <span>(8 points)</span></label>
+      <select id="noDocsInPrompt"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>3. Retrieved knowledge: is it capped, trimmed, and current?</h2>
+  <p class="secnote">Retrieval is usually the biggest slice, and the easiest to let run wild. A cap and a trim are cheaper than a bigger window.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="retrievalCapped">Retrieval is capped at a fixed number of chunks per question <span>(9 points)</span></label>
+      <select id="retrievalCapped"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="chunksTrimmed">Retrieved chunks are trimmed to what the question needs, not returned whole <span>(9 points)</span></label>
+      <select id="chunksTrimmed"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="staleFiltered">Stale or duplicate chunks are filtered out before the call <span>(8 points)</span></label>
+      <select id="staleFiltered"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>4. Conversation history: is it capped, summarised, and free of documents?</h2>
+  <p class="secnote">History is what lets a multi-step task hold together, and what quietly fills the window. Keep the decisions and the facts, summarise the working, drop the dead ends.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="historyCapped">History is capped at a fixed number of turns <span>(9 points)</span></label>
+      <select id="historyCapped"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="historySummarised">Old turns are summarised, not dropped silently and not kept whole <span>(9 points)</span></label>
+      <select id="historySummarised"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="historyNoDocs">History never carries full documents; it carries decisions and facts <span>(8 points)</span></label>
+      <select id="historyNoDocs"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>5. Tool outputs and headroom: is there room left for the answer?</h2>
+  <p class="secnote">Tool results are the slice most teams never measure, and the answer needs room to breathe. A window with no headroom is a window that cannot answer.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="toolsCapped">Tool outputs are capped in size before they enter the window <span>(8 points)</span></label>
+      <select id="toolsCapped"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="headroomKept">At least 10 percent of the window is kept free for the answer <span>(8 points)</span></label>
+      <select id="headroomKept"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="overflowFallback">Overflow has a named fallback: truncate, summarise, or refuse with a clear message <span>(8 points)</span></label>
+      <select id="overflowFallback"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Score my context budget</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the budget is scored</h3>
+    <ol>
+      <li><b>Twelve checks, weighted by group.</b> System prompt 24, retrieved knowledge 26, conversation history 26, tool outputs and headroom 24. That adds up to 100.</li>
+      <li><b>Yes scores full, Not sure scores half, No scores nothing.</b> Answer Not sure when you do not know, because a slice you cannot measure is a slice you cannot budget.</li>
+      <li><b>One open Critical check drops the verdict a full band.</b> The four Critical checks are a short fixed system prompt, a capped retrieval, a capped history, and a named overflow fallback. A Not sure on a Critical check does not drop the band, but it still costs half the points. The verdict bands are 85 and above Budget holds, 60 to 84 Tighten the budget, and below 60 Over budget.</li>
+      <li><b>Overflow caps the verdict at Tighten the budget.</b> If the four slices add up to more than the window, the verdict cannot be Budget holds, whatever the score says. The cap only binds when the score would otherwise hold; a low score stays low.</li>
+      <li><b>The budget table is arithmetic, not opinion.</b> Headroom is the window minus the four slices. The biggest slice names where to cut first: shorten the prompt, tighten the retrieval, summarise the history, or cap the tool outputs. The weights, verdict bands, day rates, and fix wording are planning rules from practice, not vendor numbers.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: Janaki Gattu, Context Engineering: What You Put in Front of the Model Matters More Than the Model, <a href="https://www.linkedin.com/pulse/context-engineering-what-you-put-front-model-matters-more-gattu-quyfc/">linkedin.com/pulse/context-engineering-what-you-put-front-model-matters-more-gattu-quyfc</a> (the four ingredients, the Context Readiness Check, and the rule that context is curation, not collection). Anthropic, Effective context engineering for AI agents, 29 September 2025, <a href="https://www.issc.foundation/records/2025/anthropic-effective-context-engineering/">issc.foundation/records/2025/anthropic-effective-context-engineering</a> (context is a finite resource, context rot, the smallest set of high-signal tokens, compaction and structured note-taking for long tasks). The <a href="https://janakigattu.github.io/projects/ai-assistant-memory-and-context-planner/">AI Assistant Memory and Context Planner</a> designs what the assistant remembers across turns, the <a href="https://janakigattu.github.io/projects/ai-assistant-rag-pipeline-planner/">AI Assistant RAG Pipeline Planner</a> designs the retrieval this budget caps, and the <a href="https://janakigattu.github.io/projects/ai-assistant-prompt-versioning-planner/">AI Assistant Prompt and Model Versioning Planner</a> versions the prompt this budget freezes.</p>
+</main>
+<footer>
+  <h2>Budget the window before the window budgets you</h2>
+  <p>The model will keep improving, and the windows will keep growing, and the budget will still be the work that decides whether the answers stay good. A window with a budget is a service you can run. A window without one is a bill you cannot explain. <b>Email Janaki with your score and the slice that eats your window</b>, and she will scope the budget around them.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Context%20Budget%20Plan">Email Janaki</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Book a session</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+// --- PURE LOGIC (extracted and tested in Node; no DOM below this line is used by tests) ---
+var QUESTIONS = [
+  {id: "promptFixed", group: "System prompt", question: "System prompt is short and fixed", weight: 8, critical: true, fix: "Freeze the system prompt: one short file, reviewed, and no code path appends to it per call.", effort: 1},
+  {id: "promptVersioned", group: "System prompt", question: "System prompt is versioned", weight: 8, critical: false, fix: "Commit the prompt with the code and log the commit with every conversation, so a past answer can be traced to its exact prompt.", effort: 1.5},
+  {id: "noDocsInPrompt", group: "System prompt", question: "No pasted documents in the system prompt", weight: 8, critical: false, fix: "Take every pasted document out of the prompt and serve it through retrieval, so only the slice the question needs enters the window.", effort: 1},
+  {id: "retrievalCapped", group: "Retrieved knowledge", question: "Retrieval is capped at a fixed chunk count", weight: 9, critical: true, fix: "Set a fixed chunk cap per question and write it in the config, not in a comment.", effort: 1},
+  {id: "chunksTrimmed", group: "Retrieved knowledge", question: "Retrieved chunks are trimmed to what the question needs", weight: 9, critical: false, fix: "Trim each chunk to the passage that answers the question, and drop the boilerplate around it.", effort: 1.5},
+  {id: "staleFiltered", group: "Retrieved knowledge", question: "Stale or duplicate chunks are filtered out", weight: 8, critical: false, fix: "Filter by date and drop duplicates before the call, so the window never carries two copies of the same answer.", effort: 2},
+  {id: "historyCapped", group: "Conversation history", question: "History is capped at a fixed turn count", weight: 9, critical: true, fix: "Cap the history at a fixed turn count in the config, and count it on every call.", effort: 0.5},
+  {id: "historySummarised", group: "Conversation history", question: "Old turns are summarised, not kept whole", weight: 9, critical: false, fix: "Summarise old turns into decisions and facts, and keep the summary where the history used to be.", effort: 2},
+  {id: "historyNoDocs", group: "Conversation history", question: "History never carries full documents", weight: 8, critical: false, fix: "Strip full documents out of the history and keep only the decisions and facts the task depends on.", effort: 1},
+  {id: "toolsCapped", group: "Tool outputs and headroom", question: "Tool outputs are capped in size", weight: 8, critical: false, fix: "Cap every tool result and ask each tool for a summary, not the full result.", effort: 1},
+  {id: "headroomKept", group: "Tool outputs and headroom", question: "At least 10 percent of the window kept free", weight: 8, critical: false, fix: "Reserve 10 percent of the window for the answer and treat it as untouchable, not as spare room.", effort: 0.5},
+  {id: "overflowFallback", group: "Tool outputs and headroom", question: "Overflow has a named fallback", weight: 8, critical: true, fix: "Name the fallback in writing: what gets cut first, who decides, and what the resident sees when the window is full.", effort: 1.5}
+];
+var USECASES = {
+  permits: {label: "Permit questions, public", scope: "Residents ask about permits, fees, and timelines. If one question eats the window, the next resident waits."},
+  opendata: {label: "Open data questions, public", scope: "Anyone can ask what the data says. The audience is the whole public, so the budget bar is the public bar."},
+  helpdesk: {label: "GIS helpdesk, internal staff", scope: "Staff ask where the data lives and how to use the tools. A blown budget means a slow queue."},
+  intake: {label: "Document intake, public", scope: "Residents submit forms and documents through the assistant. A blown budget is a service that answers wrong."},
+  field: {label: "Field crew assistant, staff", scope: "Crews ask questions from a phone, in the field. The fallback is a radio call or a supervisor, not a web page."},
+  phone311: {label: "Resident services phone line", scope: "Residents phone in and the assistant answers first. When the window is full, a person must pick up."}
+};
+var VERDICTS = [
+  {label: "Over budget", cls: "red"},
+  {label: "Tighten the budget", cls: "amber"},
+  {label: "Budget holds", cls: "green"}
+];
+var SLICE_DEFS = [
+  {key: "allocSystem", name: "System prompt", advice: "Shorten the system prompt: move detail into tool descriptions or retrieval, and cut anything the question does not need."},
+  {key: "allocRetrieved", name: "Retrieved knowledge", advice: "Tighten retrieval first: lower the chunk count, trim each chunk to the passage that answers the question, and drop stale sources."},
+  {key: "allocHistory", name: "Conversation history", advice: "Summarise the history first: keep the decisions and the facts, drop the working, and never carry full documents in it."},
+  {key: "allocTools", name: "Tool outputs", advice: "Cap tool outputs first: ask each tool for a summary, not the full result, and drop any result the answer does not use."}
+];
+var PHASES = [
+  {name: "Freeze the system prompt and cap the retrieval", detail: "One short prompt file, nothing appended per call, and a fixed chunk cap per question written in the config.", share: 0.30},
+  {name: "Trim what retrieval returns", detail: "Trim each chunk to the passage that answers the question, filter stale and duplicate chunks before the call.", share: 0.25},
+  {name: "Cap and summarise the history", detail: "A fixed turn count, old turns summarised into decisions and facts, full documents stripped out of the history.", share: 0.20},
+  {name: "Cap tool outputs and reserve the headroom", detail: "Every tool result capped, 10 percent of the window reserved for the answer and treated as untouchable.", share: 0.15},
+  {name: "Name the overflow fallback and log the budget", detail: "The fallback in writing, the prompt versioned and logged with every conversation, and the budget measured on every call.", share: 0.10}
+];
+function num(v) {
+  var n = Number(v);
+  return (isFinite(n) && n > 0) ? n : 0;
+}
+function fmt(n) {
+  return Math.round(n).toLocaleString("en-US");
+}
+function pointsFor(q, value) {
+  if (value === "yes") { return q.weight; }
+  if (value === "notsure") { return q.weight / 2; }
+  return 0;
+}
+function planBudget(state) {
+  var score = 0, gaps = [], criticalOpen = [], criticalCovered = 0, criticalTotal = 0;
+  QUESTIONS.forEach(function (q) {
+    var p = pointsFor(q, state[q.id]);
+    score += p;
+    if (p < q.weight) { gaps.push({id: q.id, group: q.group, question: q.question, fix: q.fix, effort: q.effort, lost: q.weight - p, critical: q.critical}); }
+    if (q.critical) {
+      criticalTotal += 1;
+      if (state[q.id] === "no") { criticalOpen.push(q.question); }
+      if (state[q.id] === "yes") { criticalCovered += 1; }
+    }
+  });
+  score = Math.round(score);
+  gaps.sort(function (a, b) { return (b.lost - a.lost) || (a.effort - b.effort); });
+  var band = score >= 85 ? 2 : (score >= 60 ? 1 : 0);
+  var downgraded = false;
+  if (criticalOpen.length > 0 && band > 0) { band -= 1; downgraded = true; }
+  var effort = Math.round(gaps.reduce(function (a, g) { return a + g.effort; }, 0) * 10) / 10;
+  var weeksOne = Math.round(effort / 5 * 10) / 10;
+  var weeksTwo = Math.round(effort / 10 * 10) / 10;
+  var phaseDays = PHASES.map(function (ph) { return Math.round(effort * ph.share * 10) / 10; });
+  var phaseSum = phaseDays.slice(0, 4).reduce(function (a, d) { return a + d; }, 0);
+  phaseDays[4] = Math.round((effort - phaseSum) * 10) / 10;
+  var phases = PHASES.map(function (ph, i) {
+    return {name: ph.name, detail: ph.detail, days: phaseDays[i]};
+  });
+  var budget = null;
+  var windowTokens = num(state.window);
+  if (windowTokens > 0) {
+    var allocs = SLICE_DEFS.map(function (s) {
+      return {key: s.key, name: s.name, advice: s.advice, tokens: num(state[s.key])};
+    });
+    var total = allocs.reduce(function (a, s) { return a + s.tokens; }, 0);
+    var headroom = windowTokens - total;
+    var overflow = total > windowTokens ? total - windowTokens : 0;
+    var slices = allocs.map(function (s) {
+      return {name: s.name, tokens: s.tokens, pct: Math.round(s.tokens / windowTokens * 100)};
+    });
+    slices.push({name: "Headroom for the answer", tokens: headroom, pct: Math.round(headroom / windowTokens * 100)});
+    var biggest = null;
+    allocs.forEach(function (s) {
+      if (s.tokens > 0 && (!biggest || s.tokens > biggest.tokens)) { biggest = s; }
+    });
+    budget = {window: windowTokens, total: total, headroom: headroom, headroomPct: Math.round(headroom / windowTokens * 100), overflow: overflow, slices: slices, biggest: biggest, headroomWarning: headroom < windowTokens * 0.10};
+  }
+  var capped = false;
+  if (budget && budget.overflow > 0 && band > 1) { band = 1; capped = true; }
+  return {score: score, verdict: VERDICTS[band].label, verdictCls: VERDICTS[band].cls, band: band, downgraded: downgraded, capped: capped, criticalOpen: criticalOpen, criticalCovered: criticalCovered, criticalTotal: criticalTotal, gaps: gaps, topFixes: gaps.slice(0, 3), effortDays: effort, weeksOne: weeksOne, weeksTwo: weeksTwo, phases: phases, budget: budget};
+}
+function scoreCls(score) { return score >= 85 ? "green" : (score >= 60 ? "amber" : "red"); }
+// --- DOM BELOW ---
+var selectedUseCase = null;
+function ans(id) { return document.getElementById(id).value; }
+function numVal(id) { return num(document.getElementById(id).value); }
+var PRESETS = {
+  wellbudgeted: {window: 128000, allocSystem: 2000, allocRetrieved: 12000, allocHistory: 8000, allocTools: 4000, promptFixed: "yes", promptVersioned: "yes", noDocsInPrompt: "yes", retrievalCapped: "yes", chunksTrimmed: "yes", staleFiltered: "yes", historyCapped: "yes", historySummarised: "yes", historyNoDocs: "yes", toolsCapped: "yes", headroomKept: "yes", overflowFallback: "yes"},
+  typical: {window: 128000, allocSystem: 6000, allocRetrieved: 40000, allocHistory: 30000, allocTools: 12000, promptFixed: "yes", promptVersioned: "notsure", noDocsInPrompt: "yes", retrievalCapped: "no", chunksTrimmed: "notsure", staleFiltered: "no", historyCapped: "yes", historySummarised: "notsure", historyNoDocs: "yes", toolsCapped: "yes", headroomKept: "yes", overflowFallback: "no"},
+  pasted: {window: 32000, allocSystem: 20000, allocRetrieved: 30000, allocHistory: 25000, allocTools: 10000, promptFixed: "no", promptVersioned: "no", noDocsInPrompt: "no", retrievalCapped: "no", chunksTrimmed: "notsure", staleFiltered: "no", historyCapped: "no", historySummarised: "no", historyNoDocs: "no", toolsCapped: "yes", headroomKept: "notsure", overflowFallback: "no"}
+};
+function applyState(state) {
+  document.getElementById("windowTokens").value = state.window;
+  document.getElementById("allocSystem").value = state.allocSystem;
+  document.getElementById("allocRetrieved").value = state.allocRetrieved;
+  document.getElementById("allocHistory").value = state.allocHistory;
+  document.getElementById("allocTools").value = state.allocTools;
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = state[q.id] || ""; });
+}
+function readState() {
+  var state = {window: numVal("windowTokens"), allocSystem: numVal("allocSystem"), allocRetrieved: numVal("allocRetrieved"), allocHistory: numVal("allocHistory"), allocTools: numVal("allocTools")};
+  QUESTIONS.forEach(function (q) { state[q.id] = ans(q.id); });
+  return state;
+}
+function fill(p) {
+  applyState(p);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+document.querySelectorAll("#usecaseRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll("#usecaseRow .pick").forEach(function (x) { x.classList.remove("active"); });
+    b.classList.add("active");
+    selectedUseCase = b.getAttribute("data-usecase");
+    document.getElementById("msg").textContent = "";
+  });
+});
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fill(PRESETS[b.getAttribute("data-preset")]);
+    runPlan();
+  });
+});
+document.querySelectorAll(".winbtn").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.getElementById("windowTokens").value = b.getAttribute("data-window");
+  });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  document.getElementById("windowTokens").value = "";
+  document.getElementById("allocSystem").value = "";
+  document.getElementById("allocRetrieved").value = "";
+  document.getElementById("allocHistory").value = "";
+  document.getElementById("allocTools").value = "";
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = ""; });
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    return '<div class="card cause"><h3>' + g.question + ' <span class="pill amber">' + g.lost + ' points open</span></h3><p>' + g.fix + ' About ' + g.effort + ' person-days.</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every input is covered. Keep it that way with a budget check on every release and a measurement on every call.</p></div>';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.lost + " points open): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var phasesHtml = '<div class="card gate"><h3>The plan in five phases</h3><ol style="margin-left:20px;color:var(--muted)">' + r.phases.map(function (ph, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + ph.name + "</b> (" + ph.days + " days): " + ph.detail + "</li>"; }).join("") + '</ol></div>';
+  var useHtml = selectedUseCase ? '<p>Assistant under review: <b>' + USECASES[selectedUseCase].label + '</b></p>' : '';
+  var budgetHtml = '';
+  if (r.budget) {
+    var b = r.budget;
+    var rows = b.slices.map(function (s) {
+      return "<tr><td><b>" + s.name + "</b></td><td>" + fmt(s.tokens) + " tokens</td><td>" + s.pct + " percent of the window</td></tr>";
+    }).join("");
+    budgetHtml = '<div class="card"><h3>The budget table</h3><p>Window: <b>' + fmt(b.window) + ' tokens</b>. Slices used: <b>' + fmt(b.total) + ' tokens</b>. Headroom left for the answer: <b>' + fmt(b.headroom) + ' tokens (' + b.headroomPct + ' percent)</b>.' +
+      (b.overflow > 0 ? ' <b>Overflow: ' + fmt(b.overflow) + ' tokens over the window.</b>' : '') +
+      (b.headroomWarning ? ' <b>Headroom is under 10 percent of the window: the answer has no room to breathe.</b>' : '') + '</p>' +
+      '<table><tr><th>Slice</th><th>Tokens</th><th>Share of the window</th></tr>' + rows + '</table></div>';
+    if (b.biggest) {
+      budgetHtml += '<div class="card cause"><h3>Cut here first: ' + b.biggest.name + ' (' + fmt(b.biggest.tokens) + ' tokens)</h3><p>' + b.biggest.advice + '</p></div>';
+    } else {
+      budgetHtml += '<div class="card"><h3>Cut here first: nothing allocated yet</h3><p>Put numbers in the slices before the first real call, or the first question will set the budget for you.</p></div>';
+    }
+  } else {
+    budgetHtml = '<div class="card"><h3>The budget table</h3><p>Enter a context window size above to see the budget table, the headroom, and the overflow.</p></div>';
+  }
+  out.innerHTML =
+    '<div class="scorecard"><p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>' +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    useHtml +
+    '<p>Critical checks covered: <b>' + r.criticalCovered + ' of ' + r.criticalTotal + '</b></p>' +
+    '<p>Your plan leaves <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>, worth <b>' + r.effortDays + ' person-days</b> to fix (' + r.weeksOne + ' weeks for one person, ' + r.weeksTwo + ' for a team of two).' +
+    (r.downgraded ? ' <b>One open Critical check drops the verdict a full band whatever the score says.</b>' : '') +
+    (r.capped ? ' <b>The slices add up to more than the window, so the verdict caps at Tighten the budget.</b>' : '') + '</p></div>' +
+    topHtml + budgetHtml + phasesHtml + gapsHtml +
+    '<div class="card gate"><h3>After the plan: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    '<li><label><input type="checkbox"> Froze the system prompt: one short file, nothing appended per call</label></li>' +
+    '<li><label><input type="checkbox"> Committed the prompt with the code and logged the commit with every conversation</label></li>' +
+    '<li><label><input type="checkbox"> Took every pasted document out of the prompt and served it through retrieval</label></li>' +
+    '<li><label><input type="checkbox"> Set a fixed chunk cap per question in the config</label></li>' +
+    '<li><label><input type="checkbox"> Trimmed each chunk to the passage that answers the question</label></li>' +
+    '<li><label><input type="checkbox"> Filtered stale and duplicate chunks before the call</label></li>' +
+    '<li><label><input type="checkbox"> Capped the history at a fixed turn count</label></li>' +
+    '<li><label><input type="checkbox"> Summarised old turns into decisions and facts</label></li>' +
+    '<li><label><input type="checkbox"> Capped every tool result and asked each tool for a summary</label></li>' +
+    '<li><label><input type="checkbox"> Reserved 10 percent of the window for the answer and named the overflow fallback</label></li>' +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runPlan() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var r = planBudget(readState());
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runPlan);
+</script>
+</body>
+</html>
