@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant User Research Interview Planner: ask users what they did, not what they think, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant User Research Interview Planner by Janaki Gattu. Plan interviews with the people who use an AI assistant: a readiness score, the eight questions to ask, and the hours it will take. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grouphead{font-size:1.05rem;font-weight:800;margin:22px 0 4px;color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td .fix{color:var(--muted)}
+  .barwrap{background:var(--bg2);border-radius:999px;height:10px;margin-top:8px;overflow:hidden}
+  .barwrap .bar{height:100%;background:var(--accent)}
+  .barwrap .bar.amber{background:var(--amber)}
+  .barwrap .bar.red{background:var(--red)}
+  .gaps{margin-top:18px}
+  .gaps h3{font-size:1.05rem;margin-bottom:8px}
+  .gaps li{margin:0 0 10px 18px;color:var(--muted)}
+  .gaps li b{color:var(--text)}
+  .gaps li .fix{color:var(--muted)}
+  .checklist{margin-top:18px}
+  .checklist h3{font-size:1.05rem;margin-bottom:8px}
+  .checklist li{margin:0 0 6px 18px;color:var(--muted)}
+  .checklist li b{color:var(--text)}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.92rem}
+  .sources li{margin:0 0 6px 18px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-top:6px}
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--faint);font-size:.9rem}
+  @media print{header .back,.pickrow,.clearbtn,.runbtn,.printbtn,.qgrid,.grouphead{display:none}body{background:#fff;color:#000}.scorecard,.honest,.cta{background:#fff;border-color:#999}.lede,.scorecard p,.gaps li,.checklist li,.sources{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Working planner &middot; AI assistants</p>
+  <h1>AI Assistant User Research Interview Planner</h1>
+  <p class="lede">Nobody tells you the truth about an assistant in a survey. They tell you in the story of the last time they used it. Plan the interviews before you book them. <b>Answer twelve questions, and get a readiness score, the eight questions to ask, and the hours it will take.</b></p>
+  <div class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. The five-user rule is Nielsen and Landauer's, cited below. The weights, the verdict bands, and the eight questions are planning rules from practice, not research findings.</div>
+</header>
+<main>
+  <h2>Start with a common case, or answer from scratch</h2>
+  <p class="secnote">Three presets. Pick one, then change anything that does not match your assistant.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The assistant and the interviews</h2>
+  <div class="qgrid">
+    <div class="q"><label for="useCase">What the assistant does</label>
+      <select id="useCase">
+        <option value="drafting">Report drafting: drafts reports from data and notes</option>
+        <option value="support">Support answers: answers questions from a document set</option>
+        <option value="intake">Document intake: reads incoming documents and files them</option>
+        <option value="triage">Email triage: sorts and drafts replies to incoming mail</option>
+        <option value="agent">Agentic task runner: runs multi-step tasks with tools and a document store</option>
+        <option value="gis">GIS answers: answers questions from GIS documents and data</option>
+      </select>
+    </div>
+    <div class="q"><label for="interviews">How many interviews <span>(1 to 12)</span></label>
+      <input id="interviews" type="number" min="1" max="12" step="1" value="5">
+    </div>
+  </div>
+
+  <h2>2. The twelve questions</h2>
+  <p class="secnote">Answer honestly. The score is the weight of the answers you picked, and every gap comes with the fix.</p>
+  <div id="questions"></div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan the interviews</button>
+  <button class="printbtn" id="printBtn" type="button">Print checklist</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>How the score works</h2>
+  <p class="secnote">Twelve questions carry 100 points across four groups: Audience and recruitment 30, Questions and script 30, Method and ethics 20, Synthesis and action 20. At 80 or more the plan is Ready to run. At 55 to 79, Tighten the plan. Below 55, Not ready to interview. One rule overrides the score: fewer than five interviews caps the verdict at Tighten the plan, whatever the score says. Five users per round find about 85% of the problems, and a round smaller than five cannot carry a go call, so interview five to eight people, fix what you heard, and run another round.</p>
+
+  <h2>What the planner does not do</h2>
+  <p class="secnote">This planner does not run the interviews. Your moderator runs them, with real users, in their own setting. It does not replace a research ethics review where one is required, and it does not write your report. What it does is make the round real before anyone books a room: the people, the script, the method, the synthesis, and the hours it will take.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Nielsen, Jakob. "Why You Only Need to Test with 5 Users." Nielsen Norman Group, 18 March 2000. The model built with Tom Landauer: one user finds about 31% of the problems, five find about 85%, and the real advice is three rounds of five with fixes in between. Explained in the Nielsen Norman Group article on the five-user guideline: <a href="https://www.nngroup.com/articles/5-test-users-qual-quant/">nngroup.com/articles/5-test-users-qual-quant/</a></li>
+      <li>Harness Engineering, Janaki Gattu, LinkedIn article: judge the pilot on a verifiable outcome, and the success number. <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/</a></li>
+      <li>Prior steps on this site: AI Pilot Planner (the success number the script asks about), AI Assistant Feedback Tracker (what users say after launch), AI Assistant Conversation Quality Reviewer (what the transcripts show).</li>
+    </ul>
+  </div>
+
+  <div class="cta">
+    <h2>When did your users last tell you the truth?</h2>
+    <p>Email Janaki at <a href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20user%20research%20interviews">gjanaki360@gmail.com</a> with the assistant, the readiness score, and the first gap, or <a href="../../index.html#book">book a session</a> and bring the assistant your users stopped using.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. Fifteen years in enterprise GIS, ten years administering ArcGIS Enterprise. <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a> &middot; <a href="https://github.com/janakigattu">GitHub</a></p>
+</footer>
+</div>
+<script>
+const QUESTIONS = [
+  {id:"a1", group:"audience", weight:12, label:"Who will you interview?", options:[
+    {v:"happy", t:"Only the users who like it", pts:0},
+    {v:"mixed", t:"Current users, a mix of heavy and light", pts:6},
+    {v:"full", t:"Users, lapsed users, and people who tried and stopped", pts:12}
+  ], fix:"Interview the people who stopped using it, not only the ones who stayed. The lapsed user knows why it failed."},
+  {id:"a3", group:"audience", weight:8, label:"How will you recruit them?", options:[
+    {v:"whoever", t:"Whoever replies to a general invite", pts:0},
+    {v:"heavy", t:"From usage logs, heavy users only", pts:4},
+    {v:"logs", t:"From usage logs, a mix of heavy and light users", pts:8}
+  ], fix:"Recruit from usage logs, and include light users. The heavy users will tell you what works; the light users will tell you what does not."},
+  {id:"b1", group:"script", weight:12, label:"What will you ask about?", options:[
+    {v:"opinions", t:"Opinions and feature requests", pts:0},
+    {v:"mostly-opinions", t:"A mix, mostly opinions", pts:6},
+    {v:"behaviour", t:"What they did last time, step by step", pts:12}
+  ], fix:"Rewrite every question around the last time they used it. What they did is evidence; what they think is a guess."},
+  {id:"b2", group:"script", weight:10, label:"Is the success number in the script?", options:[
+    {v:"none", t:"No success number defined", pts:0},
+    {v:"defined", t:"Defined, but not in the script", pts:5},
+    {v:"in-script", t:"The script asks what would save them time, and by how much", pts:10}
+  ], fix:"Put the success number in the script: ask what the change would save them in hours per week, and write the number down."},
+  {id:"b3", group:"script", weight:8, label:"Are the questions written down and tested?", options:[
+    {v:"none", t:"No written script", pts:0},
+    {v:"written", t:"Written, untested", pts:4},
+    {v:"tested", t:"Written, tried on one colleague first", pts:8}
+  ], fix:"Try the script on one colleague first. Fix the questions that get opinions instead of stories."},
+  {id:"c1", group:"method", weight:8, label:"Consent and recording", options:[
+    {v:"none", t:"No consent asked", pts:0},
+    {v:"verbal", t:"Verbal consent, notes only", pts:4},
+    {v:"written", t:"Written consent, recording allowed, notes shared back", pts:8}
+  ], fix:"Ask for written consent to record, and say how the recording is stored and when it is deleted."},
+  {id:"c2", group:"method", weight:6, label:"Session length and setting", options:[
+    {v:"long", t:"Over an hour, or no time set", pts:0},
+    {v:"short", t:"Under 20 minutes", pts:3},
+    {v:"right", t:"30 to 45 minutes, in the user's own setting", pts:6}
+  ], fix:"Book 30 to 45 minutes. Under 20 minutes you get politeness; over an hour you get fatigue."},
+  {id:"c3", group:"method", weight:6, label:"Who runs the session?", options:[
+    {v:"solo", t:"One person doing everything", pts:0},
+    {v:"recording", t:"Moderator only, recording as backup", pts:4},
+    {v:"pair", t:"Moderator plus a note-taker", pts:6}
+  ], fix:"Bring a note-taker, or record with consent. A moderator who is also writing misses half of what is said."},
+  {id:"d1", group:"synthesis", weight:8, label:"How will findings be coded?", options:[
+    {v:"none", t:"No plan, read the notes later", pts:0},
+    {v:"one", t:"One person summarises", pts:4},
+    {v:"two", t:"Two people tag themes independently, then agree", pts:8}
+  ], fix:"Have two people tag the themes independently, then agree on the list. One person's summary is one person's opinion."},
+  {id:"d2", group:"synthesis", weight:6, label:"Who decides what changes?", options:[
+    {v:"none", t:"Nobody named", pts:0},
+    {v:"group", t:"A group, no date", pts:3},
+    {v:"owner", t:"One named owner with a decision date", pts:6}
+  ], fix:"Name one owner and one decision date before the first interview. Findings with no owner do not change anything."},
+  {id:"d3", group:"synthesis", weight:6, label:"Is there a follow-up?", options:[
+    {v:"none", t:"No follow-up planned", pts:0},
+    {v:"shared", t:"Findings shared, no next round", pts:3},
+    {v:"dated", t:"Findings shared with participants, next round dated", pts:6}
+  ], fix:"Send the findings back to the people interviewed, and date the next round before you leave the room."}
+];
+const GROUP_TITLES = {audience:"Audience and recruitment", script:"Questions and script", method:"Method and ethics", synthesis:"Synthesis and action"};
+const GROUP_ORDER = ["audience", "script", "method", "synthesis"];
+const COUNT_Q = {id:"a2", group:"audience", weight:10, label:"How many interviews", fix:"Interview five to eight people per round. Five find most of the problems; run another round of five after you fix them."};
+const GUIDE = [
+  {q:"Walk me through the last time you used it, from the moment you opened it.", why:"Behaviour, not opinion. The story shows the friction a rating never will."},
+  {q:"What were you trying to get done that day?", why:"The job, not the feature. The answer tells you what the assistant is for."},
+  {q:"Where did it slow you down, or make you stop?", why:"The friction, in their words. This is where the next fix lives."},
+  {q:"What did you do instead, when it did not work?", why:"The workaround is the real requirement. People build their own fix before they report the problem."},
+  {q:"What would have to change for you to use it every day?", why:"The bar for adoption, stated by the person who has to clear it."},
+  {q:"How much time would that save you in a week, in hours?", why:"The success number. A number you can judge the pilot on; a feeling you cannot."},
+  {q:"Who else on your team has tried it, and what did they say?", why:"The spread. One happy user is a story; a team that stopped is a pattern."},
+  {q:"Is there anything you expected it to do that it never did?", why:"The gap between the promise and the product, named by the person who felt it."}
+];
+const PRESETS = [
+  {name:"First interviews, small team", desc:"Report drafting assistant. 5 interviews, mixed users, script written but untested.", state:{useCase:"drafting", interviews:5, answers:{a1:"mixed", a3:"logs", b1:"behaviour", b2:"defined", b3:"written", c1:"verbal", c2:"right", c3:"recording", d1:"one", d2:"owner", d3:"shared"}}},
+  {name:"Support assistant, regular research", desc:"Support answers assistant. 8 interviews, full audience mix, script tested, consent in writing.", state:{useCase:"support", interviews:8, answers:{a1:"full", a3:"heavy", b1:"behaviour", b2:"in-script", b3:"tested", c1:"written", c2:"right", c3:"pair", d1:"two", d2:"owner", d3:"dated"}}},
+  {name:"Agentic assistant, no plan yet", desc:"Agentic task runner. 3 interviews, happy users only, no script, no consent asked.", state:{useCase:"agent", interviews:3, answers:{a1:"happy", a3:"whoever", b1:"opinions", b2:"none", b3:"none", c1:"none", c2:"short", c3:"recording", d1:"none", d2:"group", d3:"none"}}}
+];
+const CHECKLIST = [
+  "Name the assistant, its version, and the five to eight people to interview.",
+  "Write the script: the eight questions, in order, in plain words.",
+  "Try the script on one colleague first, and fix the questions that get opinions instead of stories.",
+  "Ask for written consent to record, and say how the recording is stored and deleted.",
+  "Book 30 to 45 minutes per interview, in the user's own setting, moderator plus note-taker.",
+  "Start with the last time they used it. Do not start with what they think of it.",
+  "Ask what it would save them in hours per week, and write the number down.",
+  "Log every interview the same day, while it is fresh.",
+  "Two people tag the themes independently, then agree on the list.",
+  "Send the findings back to the people interviewed, with the next round dated."
+];
+const PHASES = [
+  {name:"Plan and recruit", share:0.25},
+  {name:"Run the interviews", share:0.45},
+  {name:"Synthesise and report", share:0.30}
+];
+function round1(x){ return Math.round(x * 10) / 10; }
+function countPoints(n){
+  if(n < 5) return 0;
+  if(n <= 8) return 10;
+  return 7;
+}
+function compute(state){
+  const n = Math.max(1, Math.min(12, Number(state.interviews) || 1));
+  const answers = state.answers || {};
+  let score = 0;
+  const groups = {audience:0, script:0, method:0, synthesis:0};
+  const groupMax = {audience:30, script:30, method:20, synthesis:20};
+  const gaps = [];
+  const cp = countPoints(n);
+  score += cp; groups.audience += cp;
+  if(cp < COUNT_Q.weight){
+    gaps.push({label:COUNT_Q.label, weight:COUNT_Q.weight, lost:COUNT_Q.weight - cp, fix: n < 5 ? COUNT_Q.fix : "Nine or more interviews in one round mostly repeats what the first five showed. Split them into two rounds of five, with fixes in between."});
+  }
+  QUESTIONS.forEach(function(q){
+    const opt = q.options.filter(function(o){ return o.v === answers[q.id]; })[0];
+    const pts = opt ? opt.pts : 0;
+    score += pts; groups[q.group] += pts;
+    if(pts < q.weight){
+      gaps.push({label:q.label, weight:q.weight, lost:q.weight - pts, fix:q.fix});
+    }
+  });
+  gaps.sort(function(a, b){ return b.lost - a.lost; });
+  const capped = n < 5;
+  let verdict, band;
+  if(score >= 80 && !capped){ verdict = "Ready to run"; band = "green"; }
+  else if(score >= 80){ verdict = "Tighten the plan"; band = "amber"; }
+  else if(score >= 55){ verdict = "Tighten the plan"; band = "amber"; }
+  else { verdict = "Not ready to interview"; band = "red"; }
+  const prepH = 2;
+  const sessionH = round1(n * 1.25);
+  const synthesisH = round1(4 + 0.5 * n);
+  const reportH = 3;
+  const totalH = round1(prepH + sessionH + synthesisH + reportH);
+  const weeksOne = round1(totalH / 30);
+  const weeksTeam = round1(totalH / 60);
+  const phases = PHASES.map(function(p, i){
+    if(totalH <= 0) return 0;
+    if(i < 2) return round1(totalH * p.share);
+    return round1(totalH - round1(totalH * PHASES[0].share) - round1(totalH * PHASES[1].share));
+  });
+  return {score:score, groups:groups, groupMax:groupMax, gaps:gaps, capped:capped, verdict:verdict, band:band, interviews:n, countPoints:cp, prepH:prepH, sessionH:sessionH, synthesisH:synthesisH, reportH:reportH, totalH:totalH, weeksOne:weeksOne, weeksTeam:weeksTeam, phases:phases};
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderQuestions(){
+  const host = document.getElementById("questions");
+  let html = "";
+  GROUP_ORDER.forEach(function(g){
+    html += '<p class="grouphead">' + GROUP_TITLES[g] + '</p><div class="qgrid">';
+    QUESTIONS.filter(function(q){ return q.group === g; }).forEach(function(q){
+      html += '<div class="q"><label for="q-' + q.id + '">' + esc(q.label) + ' <span>(' + q.weight + ' points)</span></label><select id="q-' + q.id + '">';
+      q.options.forEach(function(o){
+        html += '<option value="' + o.v + '">' + esc(o.t) + '</option>';
+      });
+      html += '</select></div>';
+    });
+    html += '</div>';
+  });
+  host.innerHTML = html;
+}
+function readState(){
+  const answers = {};
+  QUESTIONS.forEach(function(q){
+    const el = document.getElementById("q-" + q.id);
+    if(el) answers[q.id] = el.value;
+  });
+  return {
+    useCase: document.getElementById("useCase").value,
+    interviews: document.getElementById("interviews").value,
+    answers: answers
+  };
+}
+function applyState(s){
+  document.getElementById("useCase").value = s.useCase;
+  document.getElementById("interviews").value = s.interviews;
+  QUESTIONS.forEach(function(q){
+    const el = document.getElementById("q-" + q.id);
+    if(el && s.answers && s.answers[q.id]) el.value = s.answers[q.id];
+  });
+}
+function renderResults(r, state){
+  const host = document.getElementById("results");
+  const useCaseNames = {drafting:"Report drafting", support:"Support answers", intake:"Document intake", triage:"Email triage", agent:"Agentic task runner", gis:"GIS answers"};
+  let html = '<div class="scorecard"><div class="score ' + r.band + '">' + r.score + ' / 100</div><div class="verdict ' + r.band + '">' + esc(r.verdict) + '</div>';
+  if(r.capped){
+    html += '<p><b>Fewer than five interviews:</b> the round has ' + r.interviews + ' interview' + (r.interviews === 1 ? '' : 's') + '. Five users per round find about 85% of the problems, so a round smaller than five cannot carry a go call, and the verdict stays at Tighten the plan whatever the score says.</p>';
+  }
+  html += '<p>Assistant: <b>' + esc(useCaseNames[state.useCase] || state.useCase) + '</b>. Interviews: <b>' + r.interviews + '</b> (' + r.countPoints + ' of 10 points for the count). Questions answered: <b>12 of 12</b>.</p>';
+  html += '<table><tr><th>Group</th><th>Readiness</th></tr>';
+  GROUP_ORDER.forEach(function(g){
+    const pct = r.groupMax[g] ? Math.round(100 * r.groups[g] / r.groupMax[g]) : 100;
+    const cls = pct >= 80 ? "" : pct >= 55 ? "amber" : "red";
+    html += '<tr><td>' + GROUP_TITLES[g] + '</td><td><b>' + r.groups[g] + ' of ' + r.groupMax[g] + '</b><div class="barwrap"><div class="bar ' + cls + '" style="width:' + pct + '%"></div></div></td></tr>';
+  });
+  html += '</table></div>';
+  if(r.gaps.length){
+    html += '<div class="gaps"><h3>The gaps to close (' + r.gaps.length + ')</h3><ul>';
+    r.gaps.forEach(function(g){
+      html += '<li><b>' + esc(g.label) + ' (' + g.lost + ' points short).</b> <span class="fix">' + esc(g.fix) + '</span></li>';
+    });
+    html += '</ul></div>';
+  } else {
+    html += '<div class="gaps"><h3>The gaps to close (0)</h3><p style="color:var(--muted)">Every question is answered at full marks. The round is ready to run.</p></div>';
+  }
+  html += '<div class="gaps"><h3>The eight questions to ask, in order</h3><p style="color:var(--muted)">For the ' + esc(useCaseNames[state.useCase] || state.useCase) + ' assistant. Open with "Thank you for the time. I want to hear about the last time you used it, not what you think of it in general." Close with "Thank you. I will send you what we heard and what changes because of it."</p><table><tr><th>Ask</th><th>Why ask it</th></tr>';
+  GUIDE.forEach(function(g, i){
+    html += '<tr><td><b>' + (i + 1) + '. ' + esc(g.q) + '</b></td><td>' + esc(g.why) + '</td></tr>';
+  });
+  html += '</table></div>';
+  html += '<div class="gaps"><h3>The work to run the round</h3><p style="color:var(--muted)">About <b style="color:var(--text)">' + r.totalH + ' person-hours</b> of work: planning and recruiting <b style="color:var(--text)">' + r.prepH + ' hours</b>, the interviews themselves with notes <b style="color:var(--text)">' + r.sessionH + ' hours</b>, synthesis <b style="color:var(--text)">' + r.synthesisH + ' hours</b>, and the report <b style="color:var(--text)">' + r.reportH + ' hours</b>. That is <b style="color:var(--text)">' + r.weeksOne + ' weeks</b> for one person, <b style="color:var(--text)">' + r.weeksTeam + ' weeks</b> for a team of two.</p>';
+  html += '<table><tr><th>Phase</th><th>Hours</th></tr>';
+  PHASES.forEach(function(p, i){
+    html += '<tr><td>' + p.name + '</td><td><b>' + r.phases[i] + '</b></td></tr>';
+  });
+  html += '</table></div>';
+  html += '<div class="checklist"><h3>Interview checklist, in order</h3><ol>';
+  CHECKLIST.forEach(function(item){ html += '<li>' + esc(item) + '</li>'; });
+  html += '</ol></div>';
+  host.innerHTML = html;
+}
+function run(){
+  const state = readState();
+  const r = compute(state);
+  renderResults(r, state);
+  const msg = document.getElementById("msg");
+  msg.textContent = r.verdict + ": " + r.score + " out of 100. " + r.interviews + " interviews, about " + r.totalH + " person-hours.";
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+function init(){
+  renderQuestions();
+  const presetHost = document.getElementById("presets");
+  PRESETS.forEach(function(p, i){
+    const b = document.createElement("button");
+    b.className = "pick"; b.type = "button";
+    b.innerHTML = "<b>" + esc(p.name) + "</b><small>" + esc(p.desc) + "</small>";
+    b.addEventListener("click", function(){
+      presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      applyState(p.state);
+      run();
+    });
+    presetHost.appendChild(b);
+  });
+  document.getElementById("runBtn").addEventListener("click", run);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+    applyState({useCase:"drafting", interviews:5, answers:{}});
+    QUESTIONS.forEach(function(q){
+      const el = document.getElementById("q-" + q.id);
+      if(el) el.selectedIndex = 0;
+    });
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+}
+if(typeof document !== "undefined" && document.getElementById){
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", init); } else { init(); }
+}
+if(typeof module !== "undefined" && module.exports){ module.exports = {compute:compute, QUESTIONS:QUESTIONS, COUNT_Q:COUNT_Q, PRESETS:PRESETS, CHECKLIST:CHECKLIST, PHASES:PHASES, GUIDE:GUIDE, countPoints:countPoints}; }
+</script>
+</body>
+</html>
