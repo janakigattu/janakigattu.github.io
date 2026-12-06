@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Insights Exit and Migration Planner: what to save before June 2026, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Insights Exit and Migration Planner by Janaki Gattu. Answer twelve questions about the workbooks, the orange-icon datasets, and the replacements, and get a readiness score, the export list, the replacement for each page, and a printable checklist. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .q input[type="number"]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q input[type="number"]:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">ArcGIS Enterprise &middot; ArcGIS Insights retirement</p>
+  <h1>ArcGIS Insights Exit and Migration Planner</h1>
+  <p class="lede">ArcGIS Insights retires in June 2026. Every workbook, page, and orange-icon dataset that is not exported or shared to the portal before then is gone for good, and there is no one-to-one migration. Answer twelve questions and this planner names <b>the readiness score, what must be exported before the deadline, the replacement for each page, and the fixes that matter most</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The weights and the verdict bands are planning rules from practice, not Esri numbers. Nothing you type is sent or stored anywhere. Answer honestly, and answer Not sure when you do not know, because a dataset you cannot classify is not a dataset you have saved.</p>
+</header>
+<main>
+  <h2>What do the pages do?</h2>
+  <p class="secnote">Pick the one closest to yours. It names the work under review; the twelve questions are the same for all of them.</p>
+  <div class="pickrow" id="usecaseRow">
+    <button class="pick" type="button" data-usecase="exec">Executive reporting pages<small>Pages built for leadership: a map, a few charts, and the numbers behind a decision.</small></button>
+    <button class="pick" type="button" data-usecase="monitor">Operational monitoring<small>Pages that watch a service: permits, outages, inspections, refreshed on a schedule.</small></button>
+    <button class="pick" type="button" data-usecase="explore">Exploratory analysis for a project<small>One-off analysis for a plan, a study, or a grant: join, filter, aggregate, answer, move on.</small></button>
+    <button class="pick" type="button" data-usecase="enrich">Enrichment and demographics<small>Pages that add population, income, and market data to places, then rank them.</small></button>
+    <button class="pick" type="button" data-usecase="public">Public-facing shared pages<small>Pages shared with residents, partners, or the public, embedded in a site or a StoryMap.</small></button>
+    <button class="pick" type="button" data-usecase="scheduled">Scheduled reporting to leadership<small>Pages refreshed on a schedule and sent up the chain, week after week.</small></button>
+  </div>
+
+  <h2>Where does Insights run?</h2>
+  <p class="secnote">The deadline follows the deployment. ArcGIS Online loses Insights with the Q2 2026 update, Enterprise loses it at 12.0, and a deployment already on 12.0 has lost it already.</p>
+  <div class="pickrow" id="deploymentRow">
+    <button class="pick" type="button" data-deployment="online">ArcGIS Online<small>Insights goes away with the Q2 2026 ArcGIS Online update. Export before June 2026.</small></button>
+    <button class="pick" type="button" data-deployment="ent115">ArcGIS Enterprise 11.5 or earlier<small>The last release that supports Insights. Export before you upgrade to 12.0.</small></button>
+    <button class="pick" type="button" data-deployment="desktop">ArcGIS Insights desktop<small>Licensed through Online or Enterprise. Access ends with the June 2026 update or the 12.0 upgrade, whichever your licence follows.</small></button>
+    <button class="pick" type="button" data-deployment="ent120">ArcGIS Enterprise 12.0 or later<small>Insights is already gone from this deployment. Anything not exported before the upgrade is permanently lost.</small></button>
+  </div>
+
+  <h2>How much is there to save?</h2>
+  <p class="secnote">Count them. The export list follows from these three numbers: workbooks to inventory, shared pages to rebuild or retire, and Insights-only datasets to export.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="cWorkbooks">Insights workbooks</label>
+      <input type="number" id="cWorkbooks" min="0" step="1" placeholder="e.g. 12">
+    </div>
+    <div class="q">
+      <label for="cPages">Shared pages</label>
+      <input type="number" id="cPages" min="0" step="1" placeholder="e.g. 4">
+    </div>
+    <div class="q">
+      <label for="cOrange">Insights-only datasets (orange icons)</label>
+      <input type="number" id="cOrange" min="0" step="1" placeholder="e.g. 9">
+    </div>
+  </div>
+
+  <h2>Start with a preset, or answer your own exit</h2>
+  <p class="secnote">A preset fills in every answer so you can see how the plan works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="tidy">Small team, ArcGIS Online, tidy<small>Online, 6 workbooks, everything counted and tested. Score 100, Ready to exit, 0 gaps.</small></button>
+    <button class="pick" type="button" data-preset="county">County, Enterprise 11.4, half done<small>Enterprise 11.4, 40 workbooks, exports untested and no pilot page. Score 63, Exit with gaps, 7 gaps, 10.4 days of fixes.</small></button>
+    <button class="pick" type="button" data-preset="late">Already on 12.0, no inventory<small>Enterprise 12.0 already, 25 workbooks, nothing counted. Score 12, Start with the inventory, 13 gaps, 21 days of fixes.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>Inventory: do you know what exists?</h2>
+  <p class="secnote">An exit plan starts with a list. A workbook with no owner is a workbook nobody will save.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="q1">Every Insights workbook listed, with its owner <span>(8 points)</span></label>
+      <select id="q1"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q2">Every shared page listed, with its audience <span>(8 points)</span></label>
+      <select id="q2"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q3">Every dataset classified: exists elsewhere, or Insights-only <span>(7 points)</span></label>
+      <select id="q3"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>Data: what must be exported, and can it be?</h2>
+  <p class="secnote">Only the orange icons are in danger. Feature layers, uploaded files, and database tables that exist elsewhere are safe, but only if somebody checked.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="q4">Orange-icon datasets identified in every workbook <span>(8 points)</span></label>
+      <select id="q4"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q5">Export tested on one workbook, end to end <span>(8 points)</span></label>
+      <select id="q5"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q6">Export permissions confirmed: owner or admin, export enabled <span>(7 points)</span></label>
+      <select id="q6"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>Replacement: where does each page live next?</h2>
+  <p class="secnote">Esri is plain about this: there is no one-to-one migration. Each workbook needs its own replacement, picked for what its pages actually do.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="q7">A replacement picked for every workbook <span>(8 points)</span></label>
+      <select id="q7"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q8">One page rebuilt in the replacement, as a pilot <span>(7 points)</span></label>
+      <select id="q8"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q9">Viewers told where the new page lives <span>(7 points)</span></label>
+      <select id="q9"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>Readiness: is the exit dated, owned, and proven?</h2>
+  <p class="secnote">A plan without a date is a wish. An export nobody opens is a zip file, not a rescue.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="q10">Exit date set before June 2026, or before the 12.0 upgrade <span>(8 points)</span></label>
+      <select id="q10"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q11">One named owner for the exit <span>(7 points)</span></label>
+      <select id="q11"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="q12">An exported file opened and checked, not just downloaded <span>(7 points)</span></label>
+      <select id="q12"><option value="">Choose...</option><option value="yes">Yes</option><option value="notsure">Not sure</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Score my Insights exit</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the plan is scored</h3>
+    <ol>
+      <li><b>Twelve questions, weighted by group.</b> Inventory 23, data 23, replacement 22, readiness 22, plus 5 for the use case and 5 for the deployment. That adds up to 100.</li>
+      <li><b>Yes scores full, Not sure scores half, No scores nothing, and a blank answer scores nothing.</b> Answer Not sure when you do not know, because a dataset you cannot classify is not a dataset you have saved.</li>
+      <li><b>Two caps keep the score honest.</b> Already on Enterprise 12.0 caps the verdict at Start with the inventory, because Insights is already gone and unexported data is permanently lost. No workbook inventory caps a Ready verdict at Exit with gaps. The weights, verdict bands, day rates, and fix wording are planning rules from practice, not Esri numbers.</li>
+      <li><b>The four phases are sized to the effort.</b> The last phase takes the remainder, so the phases always add up to the total days.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: Esri, Plan Your ArcGIS Insights Migration: What You Need to Know, <a href="https://www.esri.com/arcgis-blog/products/insights/announcements/plan-your-arcgis-insights-migration-what-you-need-to-know">esri.com/arcgis-blog (June 2025)</a> (Insights retires June 2026; ArcGIS Online access ends with the Q2 2026 update; Enterprise access ends at 12.0; orange dataset icons must be exported; only feature layers can be exported, by the owner, an admin, or someone the owner shared them with, export enabled; export formats shapefile, CSV, GeoJSON, delivered as a zip). Esri Support, ArcGIS Insights Life Cycle, <a href="https://support.esri.com/en-us/products/arcgis-insights/life-cycle">support.esri.com</a> (last Enterprise release Q2 2025; final retirement June 2026). Esri, Deprecations and retirements, ArcGIS Enterprise 12.2 documentation, <a href="https://doc.esri.com/en/arcgis-enterprise/12.2/introduction/deprecations-and-retirements.html">doc.esri.com</a> (Insights deprecated at 11.5, retired at 12.0). Esri, Licensing, ArcGIS Insights documentation, <a href="https://doc.arcgis.com/en/insights/2024.1/administer/licensing.htm">doc.arcgis.com</a> (Insights Analyst includes the licence; Creator and GIS Professional need a purchased licence; viewers open shared pages without a licence). Esri, Frequently asked questions, ArcGIS Insights documentation, <a href="https://doc.arcgis.com/en/insights/2022.1/get-started/faq.htm">doc.arcgis.com</a> (shared pages are snapshots of the data at share time; individual cards cannot be shared; database connections include SQL Server, Oracle, PostgreSQL, SAP HANA, Snowflake, and BigQuery). Prior steps on this site: the <a href="https://janakigattu.github.io/projects/arcgis-enterprise-upgrade-planner/">ArcGIS Enterprise Upgrade Planner</a> for the 12.0 upgrade, the <a href="https://janakigattu.github.io/projects/web-appbuilder-migration-planner/">Web AppBuilder Migration Planner</a> for another 12.0 retirement, and the <a href="https://janakigattu.github.io/projects/arcgis-dashboards-design-planner/">ArcGIS Dashboards Design Planner</a> for the replacement.</p>
+</main>
+<footer>
+  <h2>Insights retires in June 2026, and the export is the work</h2>
+  <p>The workbooks do not move themselves, and the orange datasets do not survive the retirement. <b>Email Janaki with your score and the workbook count</b>, and she will scope the exit around them.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=ArcGIS%20Insights%20Exit%20Plan">Email Janaki</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Book a session</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+// --- PURE LOGIC (extracted and tested in Node; no DOM below this line is used by tests) ---
+var QUESTIONS = [
+  {id: "q1", group: "Inventory", question: "Every Insights workbook listed, with its owner", weight: 8, fix: "List every workbook and name its owner. You cannot plan an exit for workbooks you have not counted, and the owner is the only person who knows which pages still matter."},
+  {id: "q2", group: "Inventory", question: "Every shared page listed, with its audience", weight: 8, fix: "List every shared page and who reads it. A shared page is a snapshot of the data at share time, so each one needs a new home and a new link for its audience."},
+  {id: "q3", group: "Inventory", question: "Every dataset classified: exists elsewhere, or Insights-only", weight: 7, fix: "Open the model view in each workbook and classify every dataset. Feature layers, uploaded files, and database tables that exist elsewhere are safe. Result layers and summary tables that Insights created are not."},
+  {id: "q4", group: "Data", question: "Orange-icon datasets identified in every workbook", weight: 8, fix: "Find every orange dataset icon. Orange means Insights created it, and it will cease to exist when the app is removed. Those are the ones that must be exported or shared to the portal."},
+  {id: "q5", group: "Data", question: "Export tested on one workbook, end to end", weight: 8, fix: "Export one workbook end to end: dataset options, Export, then open the file and check it. Shapefile, CSV, or GeoJSON, delivered as a zip. A download nobody opens is not an export."},
+  {id: "q6", group: "Data", question: "Export permissions confirmed: owner or admin, export enabled", weight: 7, fix: "Confirm who can export what. Only feature layers can be exported, and only by the owner, an admin, or someone the owner shared them with, export enabled."},
+  {id: "q7", group: "Replacement", question: "A replacement picked for every workbook", weight: 8, fix: "Pick the replacement for each workbook, not one replacement for all of them. Dashboards for pages to watch, Experience Builder for pages to use, Pro and Notebooks for one-off analysis, Business Analyst for enrichment. There is no one-to-one migration."},
+  {id: "q8", group: "Replacement", question: "One page rebuilt in the replacement, as a pilot", weight: 7, fix: "Rebuild one page in the replacement first and show it to the people who read the old one. A pilot page settles the format argument before you rebuild forty of them."},
+  {id: "q9", group: "Replacement", question: "Viewers told where the new page lives", weight: 7, fix: "Tell every viewer where the new page lives, in the place they already look. Viewers need no licence to open a shared page, but they do need the new link."},
+  {id: "q10", group: "Readiness", question: "Exit date set before June 2026, or before the 12.0 upgrade", weight: 8, fix: "Set the exit date in writing: before June 2026 for ArcGIS Online, before the 12.0 upgrade for Enterprise. The date is the plan. After it, the data is gone."},
+  {id: "q11", group: "Readiness", question: "One named owner for the exit", weight: 7, fix: "Name one owner for the exit, with a backup. Somebody has to chase the workbook owners and sign off the last export."},
+  {id: "q12", group: "Readiness", question: "An exported file opened and checked, not just downloaded", weight: 7, fix: "Open an exported file and check the rows, the fields, and the geometry. An export that nobody opens is a zip file, not a rescue."}
+];
+var USECASES = {
+  exec: {label: "Executive reporting pages", scope: "Pages built for leadership: a map, a few charts, and the numbers behind a decision."},
+  monitor: {label: "Operational monitoring", scope: "Pages that watch a service: permits, outages, inspections, refreshed on a schedule."},
+  explore: {label: "Exploratory analysis for a project", scope: "One-off analysis for a plan, a study, or a grant: join, filter, aggregate, answer, move on."},
+  enrich: {label: "Enrichment and demographics", scope: "Pages that add population, income, and market data to places, then rank them."},
+  public: {label: "Public-facing shared pages", scope: "Pages shared with residents, partners, or the public, embedded in a site or a StoryMap."},
+  scheduled: {label: "Scheduled reporting to leadership", scope: "Pages refreshed on a schedule and sent up the chain, week after week."}
+};
+var DEPLOYMENTS = {
+  online: {label: "ArcGIS Online", points: 5, effort: 0, fix: ""},
+  ent115: {label: "ArcGIS Enterprise 11.5 or earlier", points: 5, effort: 0, fix: ""},
+  desktop: {label: "ArcGIS Insights desktop", points: 5, effort: 0, fix: ""},
+  ent120: {label: "ArcGIS Enterprise 12.0 or later", points: 0, effort: 3, fix: "Insights is already gone from this deployment. Anything that existed only in Insights is permanently lost. Stop exporting and start rebuilding, workbook by workbook, from the data that still exists elsewhere."}
+};
+var REPLACEMENTS = [
+  {use: "exec", replacement: "ArcGIS Dashboards", why: "Esri's named way to recreate an Insights page: the map and the charts, rebuilt as a dashboard, with the data refresh scheduled."},
+  {use: "monitor", replacement: "ArcGIS Dashboards", why: "Dashboards are built for watching a service, and they read the live layer. Insights never consumed stream layers, so a dashboard is a step up, not a compromise."},
+  {use: "explore", replacement: "ArcGIS Pro and ArcGIS Notebooks", why: "One-off analysis moves to Pro: the same joins, filters, and aggregations, saved as a project and a notebook, not a workbook."},
+  {use: "enrich", replacement: "ArcGIS Business Analyst", why: "Enrichment is a Business Analyst job now. Enrich the layer there, then chart it in a dashboard."},
+  {use: "public", replacement: "ArcGIS Dashboards or Experience Builder", why: "Public pages become a dashboard or an Experience Builder app, embedded the same way the shared page was."},
+  {use: "scheduled", replacement: "ArcGIS Dashboards, refreshed on a schedule", why: "Rebuild the page as a dashboard, set the refresh, and send the new link up the chain. The schedule is the feature."}
+];
+var PHASES = [
+  {name: "Inventory: list every workbook, page, and dataset", detail: "Walk every workbook, list every shared page and its audience, and classify every dataset in the model view.", share: 0.35},
+  {name: "Export: orange datasets out, result layers to the portal", detail: "Export every orange-icon dataset and share every result layer to the portal, then open one file and check it.", share: 0.25},
+  {name: "Rebuild: one pilot page, then the rest", detail: "Rebuild the pilot page in the replacement, show it to its readers, then rebuild the rest, hardest first.", share: 0.25},
+  {name: "Retire and tell people: new links out, old access off", detail: "Send every viewer the new link, confirm the exports are stored where the team can find them, and close the exit.", share: 0.15}
+];
+var CHECKLIST = [
+  "Every Insights workbook listed, with its owner",
+  "Every shared page listed, with its audience",
+  "Every dataset classified: exists elsewhere, or Insights-only",
+  "Orange-icon datasets identified in every workbook",
+  "One workbook exported end to end, and the file opened and checked",
+  "Export permissions confirmed: owner or admin, export enabled",
+  "A replacement picked for every workbook",
+  "One page rebuilt in the replacement, as a pilot",
+  "Viewers told where the new page lives",
+  "Exit date set before June 2026, or before the 12.0 upgrade"
+];
+var VERDICTS = [
+  {label: "Start with the inventory", cls: "red"},
+  {label: "Plan the exit first", cls: "amber"},
+  {label: "Exit with gaps", cls: "amber"},
+  {label: "Ready to exit", cls: "green"}
+];
+function round1(x) { return Math.round(x * 10) / 10; }
+function num(v) {
+  var n = parseInt(v, 10);
+  if (isNaN(n) || n < 0) { return 0; }
+  return n;
+}
+function pointsFor(q, value) {
+  if (value === "yes") { return q.weight; }
+  if (value === "notsure") { return q.weight / 2; }
+  return 0;
+}
+function planInsightsExit(state) {
+  var score = 0, gaps = [];
+  if (state.usecase && USECASES[state.usecase]) { score += 5; }
+  else { gaps.push({id: "usecase", group: "Use case", question: "Work picked", fix: "Pick what the pages do. The replacement, the audience, and the pilot page all follow from it.", effort: 0.5, lost: 5}); }
+  var deployment = DEPLOYMENTS[state.deployment];
+  if (deployment) {
+    score += deployment.points;
+    if (state.deployment === "ent120") {
+      gaps.push({id: "deployment", group: "Deployment", question: "Insights still reachable in your deployment", fix: deployment.fix, effort: deployment.effort, lost: 5 - deployment.points});
+    }
+  } else {
+    gaps.push({id: "deployment", group: "Deployment", question: "Deployment named", fix: "Say where Insights runs. The deadline follows the deployment: June 2026 for ArcGIS Online, the 12.0 upgrade for Enterprise.", effort: 3, lost: 5});
+  }
+  QUESTIONS.forEach(function (q) {
+    var p = pointsFor(q, state[q.id]);
+    score += p;
+    if (p < q.weight) { gaps.push({id: q.id, group: q.group, question: q.question, fix: q.fix, effort: q.weight / 5, lost: q.weight - p}); }
+  });
+  score = Math.round(score);
+  gaps.sort(function (a, b) { return (b.lost - a.lost) || (a.effort - b.effort); });
+  var rawBand = score >= 75 ? 3 : (score >= 50 ? 2 : (score >= 25 ? 1 : 0));
+  var band = rawBand, capNote = null;
+  if (state.deployment === "ent120" && band > 0) {
+    band = 0;
+    capNote = "Insights is already gone from ArcGIS Enterprise 12.0, so the verdict stops at Start with the inventory. Any dataset that existed only in Insights is permanently lost. This plan is a rebuild plan now, not an export plan.";
+  } else if (state.q1 === "no" && band === 3) {
+    band = 2;
+    capNote = "No workbook inventory yet, so the verdict stops at Exit with gaps whatever the score says. You cannot plan an exit for workbooks you have not counted.";
+  }
+  var effort = round1(gaps.reduce(function (a, g) { return a + g.effort; }, 0));
+  var weeksOne = round1(effort / 5);
+  var weeksTwo = round1(effort / 10);
+  var phases = PHASES.map(function (ph, i) {
+    if (i < PHASES.length - 1) { return {name: ph.name, detail: ph.detail, days: round1(effort * ph.share)}; }
+    var done = PHASES.slice(0, i).reduce(function (a, p2) { return a + round1(effort * p2.share); }, 0);
+    return {name: ph.name, detail: ph.detail, days: round1(effort - done)};
+  });
+  var exportList = [];
+  if (state.workbooks > 0) { exportList.push({title: "Inventory " + state.workbooks + " workbook" + (state.workbooks === 1 ? "" : "s"), detail: "List each one with its owner before you export anything. A workbook with no owner is a workbook nobody will save."}); }
+  if (state.pages > 0) { exportList.push({title: "Rebuild or retire " + state.pages + " shared page" + (state.pages === 1 ? "" : "s"), detail: "A shared page is a snapshot of the data at share time, so each one needs a new home and a new link for its audience."}); }
+  if (state.orange > 0) { exportList.push({title: "Export " + state.orange + " Insights-only dataset" + (state.orange === 1 ? "" : "s"), detail: "Orange icons only. Shapefile, CSV, or GeoJSON, delivered as a zip. Only feature layers can be exported, and only by the owner, an admin, or someone the owner shared them with, export enabled."}); }
+  exportList.push({title: "Database data stays where it is", detail: "Data from a database exists in the database and is not affected. Result layers stored in the database as queries still have to be shared to the portal or exported."});
+  var replacements = REPLACEMENTS.map(function (r) {
+    var status = state.q7 === "yes" ? "Picked" : (state.q7 === "notsure" ? "Partly" : "Not picked");
+    return {use: r.use, label: USECASES[r.use].label, replacement: r.replacement, why: r.why, status: status, picked: state.usecase === r.use};
+  });
+  return {score: score, verdict: VERDICTS[band].label, verdictCls: VERDICTS[band].cls, band: band, rawBand: rawBand, capNote: capNote, gaps: gaps, topFixes: gaps.slice(0, 3), effortDays: effort, weeksOne: weeksOne, weeksTwo: weeksTwo, phases: phases, exportList: exportList, replacements: replacements, usecaseLabel: state.usecase && USECASES[state.usecase] ? USECASES[state.usecase].label : null, deploymentLabel: deployment ? deployment.label : null, workbooks: state.workbooks, pages: state.pages, orange: state.orange};
+}
+function scoreCls(score) { return score >= 75 ? "green" : (score >= 50 ? "amber" : "red"); }
+
+// --- DOM BELOW ---
+var selectedUseCase = null, selectedDeployment = null;
+function ans(id) { return document.getElementById(id).value; }
+var PRESETS = {
+  tidy: {usecase: "exec", deployment: "online", workbooks: 6, pages: 2, orange: 4, q1: "yes", q2: "yes", q3: "yes", q4: "yes", q5: "yes", q6: "yes", q7: "yes", q8: "yes", q9: "yes", q10: "yes", q11: "yes", q12: "yes"},
+  county: {usecase: "monitor", deployment: "ent115", workbooks: 40, pages: 12, orange: 18, q1: "yes", q2: "notsure", q3: "yes", q4: "yes", q5: "no", q6: "notsure", q7: "notsure", q8: "no", q9: "yes", q10: "yes", q11: "notsure", q12: "no"},
+  late: {usecase: "explore", deployment: "ent120", workbooks: 25, pages: 8, orange: 10, q1: "no", q2: "no", q3: "notsure", q4: "no", q5: "no", q6: "no", q7: "no", q8: "no", q9: "no", q10: "no", q11: "notsure", q12: "no"}
+};
+function markActive(rowId, attr, value) {
+  document.querySelectorAll("#" + rowId + " .pick").forEach(function (x) {
+    x.classList.toggle("active", x.getAttribute(attr) === value);
+  });
+}
+function applyState(state) {
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = state[q.id] || ""; });
+  document.getElementById("cWorkbooks").value = state.workbooks == null ? "" : state.workbooks;
+  document.getElementById("cPages").value = state.pages == null ? "" : state.pages;
+  document.getElementById("cOrange").value = state.orange == null ? "" : state.orange;
+  selectedUseCase = state.usecase || null;
+  selectedDeployment = state.deployment || null;
+  markActive("usecaseRow", "data-usecase", selectedUseCase);
+  markActive("deploymentRow", "data-deployment", selectedDeployment);
+}
+function readState() {
+  var state = {usecase: selectedUseCase, deployment: selectedDeployment, workbooks: num(ans("cWorkbooks")), pages: num(ans("cPages")), orange: num(ans("cOrange"))};
+  QUESTIONS.forEach(function (q) { state[q.id] = ans(q.id); });
+  return state;
+}
+function fill(p) {
+  applyState(p);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+function pickHandler(rowId, attr, setter) {
+  document.querySelectorAll("#" + rowId + " .pick").forEach(function (b) {
+    b.addEventListener("click", function () {
+      setter(b.getAttribute(attr));
+      markActive(rowId, attr, b.getAttribute(attr));
+      document.getElementById("msg").textContent = "";
+    });
+  });
+}
+pickHandler("usecaseRow", "data-usecase", function (v) { selectedUseCase = v; });
+pickHandler("deploymentRow", "data-deployment", function (v) { selectedDeployment = v; });
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fill(PRESETS[b.getAttribute("data-preset")]);
+    runPlan();
+  });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = ""; });
+  document.getElementById("cWorkbooks").value = "";
+  document.getElementById("cPages").value = "";
+  document.getElementById("cOrange").value = "";
+  selectedUseCase = null; selectedDeployment = null;
+  markActive("usecaseRow", "data-usecase", null);
+  markActive("deploymentRow", "data-deployment", null);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    return '<div class="card cause"><h3>' + g.question + ' <span class="pill amber">' + g.lost + ' points open</span></h3><p>' + g.fix + ' About ' + g.effort + ' person-days.</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every input is covered. Keep it that way with one export test on every new workbook and a review of the exit date every month until June 2026.</p></div>';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.lost + " points open): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var exportHtml = '<div class="card gate"><h3>What must be exported before the deadline</h3><ol style="margin-left:20px;color:var(--muted)">' + r.exportList.map(function (e) { return "<li style=\"margin-bottom:8px\"><b>" + e.title + "</b>: " + e.detail + "</li>"; }).join("") + '</ol></div>';
+  var replHtml = '<div class="card"><h3>One replacement per use case, not one for all of them</h3><table><tr><th>Use case</th><th>Replacement</th><th>Status</th></tr>' + r.replacements.map(function (t) {
+    var cls = t.status === "Picked" ? "green" : (t.status === "Partly" ? "amber" : "red");
+    return "<tr><td><b>" + t.label + (t.picked ? " (your use case)" : "") + "</b><br>" + t.why + "</td><td><b>" + t.replacement + "</b></td><td><span class=\"pill " + cls + "\">" + t.status + "</span></td></tr>";
+  }).join("") + '</table></div>';
+  var phasesHtml = '<div class="card gate"><h3>The plan in four phases</h3><ol style="margin-left:20px;color:var(--muted)">' + r.phases.map(function (ph, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + ph.name + "</b> (" + ph.days + " days): " + ph.detail + "</li>"; }).join("") + '</ol></div>';
+  var useHtml = r.usecaseLabel ? '<p>Work under review: <b>' + r.usecaseLabel + '</b></p>' : '';
+  var depHtml = r.deploymentLabel ? '<p>Deployment: <b>' + r.deploymentLabel + '</b></p>' : '';
+  var countsHtml = (r.workbooks > 0 || r.pages > 0 || r.orange > 0) ? '<p>Workbooks: <b>' + r.workbooks + '</b> &middot; Shared pages: <b>' + r.pages + '</b> &middot; Insights-only datasets: <b>' + r.orange + '</b></p>' : '';
+  out.innerHTML =
+    '<div class="scorecard"><p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>' +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    useHtml + depHtml + countsHtml +
+    '<p>Your plan leaves <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>, worth <b>' + r.effortDays + ' person-days</b> to fix (' + r.weeksOne + ' weeks for one person, ' + r.weeksTwo + ' for a team of two).' +
+    (r.capNote ? ' <b>' + r.capNote + '</b>' : '') + '</p></div>' +
+    topHtml + exportHtml + replHtml + phasesHtml + gapsHtml +
+    '<div class="card gate"><h3>After the plan: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    CHECKLIST.map(function (c) { return '<li><label><input type="checkbox"> ' + c + '</label></li>'; }).join("") +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runPlan() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var r = planInsightsExit(readState());
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runPlan);
+</script>
+</body>
+</html>
