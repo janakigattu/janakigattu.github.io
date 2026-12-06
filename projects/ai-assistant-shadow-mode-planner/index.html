@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Shadow Mode Planner: a demo proves it can answer, a shadow run proves it should, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Shadow Mode Planner by Janaki Gattu. Size the shadow run in cases and review hours, answer twelve questions about the comparison, the review, the containment, and the decision, and get a readiness score, the run sized in cases and hours, and the go or no-go rules written before the first case. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Assistants &middot; Deployment</p>
+  <h1>AI Assistant Shadow Mode Planner</h1>
+  <p class="lede">A demo proves the assistant can answer. A shadow run proves it should. Pick the assistant, size the run in cases and review hours, answer twelve questions about the comparison, the review, the containment, and the decision, and this planner names <b>the readiness score, the run sized in cases and hours, and the go or no-go rules written before the first case</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. The weights and the verdict bands are planning rules from practice, not vendor numbers. Nothing you type is sent or stored anywhere. Answer honestly, and answer Not sure when you do not know, because a shadow run you cannot measure is a shadow run you cannot decide on.</p>
+</header>
+<main>
+  <h2>Which assistant are you shadowing?</h2>
+  <p class="secnote">Pick the one closest to yours. It names the assistant under review; the run size and the twelve questions are the same for all of them.</p>
+  <div class="pickrow" id="usecaseRow">
+    <button class="pick" type="button" data-usecase="permits">Permit questions, public<small>Residents ask about permits, fees, and timelines. If the shadow answer leaks, a resident gets an answer nobody stands behind.</small></button>
+    <button class="pick" type="button" data-usecase="opendata">Open data questions, public<small>Anyone can ask what the data says. The audience is the whole public, so the go threshold is the public threshold.</small></button>
+    <button class="pick" type="button" data-usecase="helpdesk">GIS helpdesk, internal staff<small>Staff ask where the data lives and how to use the tools. A wrong shadow answer is cheap to catch and cheap to fix.</small></button>
+    <button class="pick" type="button" data-usecase="intake">Document intake, public<small>Residents submit forms and documents through the assistant. A shadow answer that writes to a real record is a second production system.</small></button>
+    <button class="pick" type="button" data-usecase="field">Field crew assistant, staff<small>Crews ask questions from a phone, in the field. The fallback is a radio call or a supervisor, not a web page.</small></button>
+    <button class="pick" type="button" data-usecase="phone311">Resident services phone line<small>Residents phone in and the assistant answers first. When the shadow is wrong, a person must pick up, and the run has to prove it.</small></button>
+  </div>
+
+  <h2>Start with a preset, or shadow your own assistant</h2>
+  <p class="secnote">A preset fills in the run size and all twelve answers so you can see how the plan works. Change any number or answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="ready">Small team, ready to shadow<small>20 cases a day for 10 days, 2 reviewers, 10 minutes a case. Score 100, Ready to run the shadow, 0 gaps.</small></button>
+    <button class="pick" type="button" data-preset="department">Department, gaps to close<small>40 cases a day for 10 days, 1 reviewer, 15 minutes a case. Score 67, Close the gaps first, 5 gaps, 5.0 days of fixes.</small></button>
+    <button class="pick" type="button" data-preset="public">Public assistant, shadow can reach users<small>50 cases a day for 5 days, 1 reviewer, 20 minutes a case. Score 58, capped at Not ready to shadow yet, 6 gaps, 6.5 days of fixes.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The shadow run</h2>
+  <p class="secnote">Size the run before you size the readiness. A bounded sample of real cases beats mirroring everything: ten to twenty cases a day for ten days is enough signal for most teams, and it keeps the review load human. Shadow runs left running indefinitely become a permanent cost nobody can account for, so the days are part of the plan, not an afterthought.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="casesPerDay">Shadow cases per day</label>
+      <input id="casesPerDay" type="number" min="0" step="1" value="20">
+    </div>
+    <div class="q">
+      <label for="shadowDays">Shadow days</label>
+      <input id="shadowDays" type="number" min="0" step="1" value="10">
+    </div>
+    <div class="q">
+      <label for="reviewers">Named reviewers</label>
+      <input id="reviewers" type="number" min="0" step="1" value="2">
+    </div>
+    <div class="q">
+      <label for="minutesPerCase">Review minutes per case</label>
+      <input id="minutesPerCase" type="number" min="0" step="1" value="10">
+    </div>
+    <div class="q">
+      <label for="agreementThreshold">Go threshold, agreement percent</label>
+      <input id="agreementThreshold" type="number" min="0" max="100" step="1" value="90">
+    </div>
+  </div>
+
+  <h2>2. Comparison answers: is there a human answer to compare against?</h2>
+  <p class="secnote">A shadow run without a human answer for every case is a recording, not a comparison. The human answer is the ground truth the assistant is measured against, and the trickiest cases are where the assistant earns or loses the trust.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="humanAnswersCaptured">Human answers are captured for every shadow case <span>(9 points)</span></label>
+      <select id="humanAnswersCaptured"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="goldStandard">Gold-standard answers exist for the trickiest cases <span>(9 points)</span></label>
+      <select id="goldStandard"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="comparisonScored">Comparison is scored against a rubric, not eyeballed <span>(8 points)</span></label>
+      <select id="comparisonScored"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>3. Review capacity: can the team read the comparison?</h2>
+  <p class="secnote">Disagreements are where the information is. Cases where both sides agree tell you little; the review has to be staffed for the cases where they differ, and somebody has to own the decision on each one.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="reviewersEnough">Enough reviewers are named for the daily case load <span>(9 points)</span></label>
+      <select id="reviewersEnough"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="reviewBooked">Review time is booked in calendars, not borrowed <span>(8 points)</span></label>
+      <select id="reviewBooked"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="disagreementsOwner">Every disagreement goes to a named owner who decides it <span>(8 points)</span></label>
+      <select id="disagreementsOwner"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>4. Safety and containment: does shadow stay shadow?</h2>
+  <p class="secnote">The defining property of a shadow run is that the user never sees the shadow answer. If a shadow answer can reach a real user, or write to a real record, it is not a shadow run, it is a live launch with no guardrails.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="shadowNeverReachesUser">Shadow answers never reach a real user <span>(9 points)</span></label>
+      <select id="shadowNeverReachesUser"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="noWrites">No shadow answer writes, sends, or changes anything <span>(8 points)</span></label>
+      <select id="noWrites"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="shadowLogged">The shadow run is logged separately from production <span>(8 points)</span></label>
+      <select id="shadowLogged"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>5. Go and no-go rules: is the decision written before the run?</h2>
+  <p class="secnote">Write the decision down before the first case. A run with no written threshold ends in an argument about what the numbers meant, and the loudest voice wins.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="goThresholdNamed">The go threshold is named in writing before the run <span>(8 points)</span></label>
+      <select id="goThresholdNamed"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="stopRule">A stop rule is named: what ends the run early <span>(8 points)</span></label>
+      <select id="stopRule"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="failuresNamed">What happens to the failures is named before they arrive <span>(8 points)</span></label>
+      <select id="failuresNamed"><option value="notsure">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Score my shadow run</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the shadow is scored</h3>
+    <ol>
+      <li><b>Twelve checks, weighted by group.</b> Comparison answers 26, review capacity 25, safety and containment 25, go and no-go rules 24. That adds up to 100.</li>
+      <li><b>Yes scores full, Not sure scores half, No scores nothing.</b> Answer Not sure when you do not know, because a shadow run you cannot measure is a shadow run you cannot decide on.</li>
+      <li><b>One open Critical check drops the verdict a full band.</b> The three Critical checks are enough reviewers named, shadow answers never reaching a real user, and the go threshold named in writing. A Not sure on a Critical check does not drop the band, but it still costs half the points. The verdict bands are 75 and above Ready to run the shadow, 50 to 74 Close the gaps first, and below 50 Not ready to shadow yet.</li>
+      <li><b>Containment caps the verdict at Not ready to shadow yet.</b> If a shadow answer can reach a real user, the verdict cannot be anything else, whatever the score says. The cap carries only its own note.</li>
+      <li><b>No human answers cap a Ready verdict at Close the gaps first.</b> With nothing to compare against, the shadow proves nothing, so the verdict cannot be Ready, whatever the score says. The cap only binds when the score would otherwise be Ready.</li>
+      <li><b>The run table is arithmetic, not opinion.</b> Total cases are cases a day times days. Review hours a day are cases a day times minutes a case, split across the reviewers. Expected disagreements are the cases the threshold says to expect if the assistant hits it exactly. The weights, verdict bands, day rates, and fix wording are planning rules from practice, not vendor numbers.</li>
+    </ol>
+  </div>
+
+  <p class="sources">Sources: Atlan, Shadow Deployment for ML Models: Strategy, Patterns and Risks, <a href="https://atlan.com/know/shadow-deployment-for-ml-models/">atlan.com/know/shadow-deployment-for-ml-models</a> (run the new version in parallel, log its outputs, compare them against the champion, users never see the new predictions). FISTA Solutions, How to Run a Shadow Deployment for an AI System, <a href="https://www.fistasolutions.com/blog/how-to-run-a-shadow-deployment-for-ai">fistasolutions.com/blog/how-to-run-a-shadow-deployment-for-ai</a> (set the promotion criteria first in writing, suppress every side effect, mirror a bounded sample, capture both outputs, compare systematically, decide against the criteria). Janaki Gattu, Harness Engineering: The Discipline That Separates Production AI from Demos, <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc</a> (judge the pilot on a verifiable outcome, the Harness Readiness Check). The <a href="https://janakigattu.github.io/projects/ai-pilot-planner/">AI Pilot Planner</a> is the step before the shadow run, and the <a href="https://janakigattu.github.io/projects/ai-assistant-rollout-planner/">AI Assistant Rollout Planner</a> is the step after it.</p>
+</main>
+<footer>
+  <h2>Shadow it before you ship it</h2>
+  <p>The demo will keep impressing the room, and the shadow run will keep telling the truth about the answers. A shadow run with a written threshold is evidence you can act on. A launch without one is a hope you cannot defend. <b>Email Janaki with your score and the run size</b>, and she will scope the shadow run around them.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=AI%20Assistant%20Shadow%20Mode%20Plan">Email Janaki</a>
+  <p style="margin-top:14px"><a href="https://janakigattu.github.io/">Book a session</a> &middot; <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a></p>
+</footer>
+</div>
+<script>
+// --- PURE LOGIC (extracted and tested in Node; no DOM below this line is used by tests) ---
+var QUESTIONS = [
+  {id: "humanAnswersCaptured", group: "Comparison answers", question: "Human answers are captured for every shadow case", weight: 9, critical: false, fix: "Capture the human answer for every case the shadow sees, in the same place and the same format, or the comparison has nothing to compare against.", effort: 1.5},
+  {id: "goldStandard", group: "Comparison answers", question: "Gold-standard answers exist for the trickiest cases", weight: 9, critical: false, fix: "Write the gold-standard answers for the twenty hardest cases before the run, agreed by the team that owns the answers.", effort: 1.5},
+  {id: "comparisonScored", group: "Comparison answers", question: "Comparison is scored against a rubric, not eyeballed", weight: 8, critical: false, fix: "Score every pair against a short written rubric: right, wrong, or partly right, with the reason named.", effort: 1},
+  {id: "reviewersEnough", group: "Review capacity", question: "Enough reviewers are named for the daily case load", weight: 9, critical: true, fix: "Name the reviewers and the hours per day before the run starts, and check the load against the case count.", effort: 0.5},
+  {id: "reviewBooked", group: "Review capacity", question: "Review time is booked in calendars, not borrowed", weight: 8, critical: false, fix: "Book the review time in calendars for the whole shadow run, and protect it like a meeting.", effort: 0.5},
+  {id: "disagreementsOwner", group: "Review capacity", question: "Every disagreement goes to a named owner who decides it", weight: 8, critical: false, fix: "Name one owner for disagreements, and write down what happens to a case neither side can settle.", effort: 1},
+  {id: "shadowNeverReachesUser", group: "Safety and containment", question: "Shadow answers never reach a real user", weight: 9, critical: true, fix: "Cut the path to the user before the run: the shadow answer goes to the log only, and the test proves it cannot reach a resident.", effort: 1},
+  {id: "noWrites", group: "Safety and containment", question: "No shadow answer writes, sends, or changes anything", weight: 8, critical: false, fix: "Replace every tool that writes with a recording stub that captures what would have happened, and verify the suppression before mirroring any traffic.", effort: 1.5},
+  {id: "shadowLogged", group: "Safety and containment", question: "The shadow run is logged separately from production", weight: 8, critical: false, fix: "Log the shadow run under its own name with the input, both answers, and the versions, so nothing mixes with production logs.", effort: 1},
+  {id: "goThresholdNamed", group: "Go and no-go rules", question: "The go threshold is named in writing before the run", weight: 8, critical: true, fix: "Write the number down before the first case: the agreement rate that means go, and who signs it.", effort: 0.5},
+  {id: "stopRule", group: "Go and no-go rules", question: "A stop rule is named: what ends the run early", weight: 8, critical: false, fix: "Name the stop rule in writing: the failure rate, the safety miss, or the single case that ends the run on the spot.", effort: 0.5},
+  {id: "failuresNamed", group: "Go and no-go rules", question: "What happens to the failures is named before they arrive", weight: 8, critical: false, fix: "Write down what happens to every failure: fix the data, fix the prompt, retrain the reviewer, or drop the use case.", effort: 1}
+];
+var USECASES = {
+  permits: {label: "Permit questions, public", scope: "Residents ask about permits, fees, and timelines. If the shadow answer leaks, a resident gets an answer nobody stands behind."},
+  opendata: {label: "Open data questions, public", scope: "Anyone can ask what the data says. The audience is the whole public, so the go threshold is the public threshold."},
+  helpdesk: {label: "GIS helpdesk, internal staff", scope: "Staff ask where the data lives and how to use the tools. A wrong shadow answer is cheap to catch and cheap to fix."},
+  intake: {label: "Document intake, public", scope: "Residents submit forms and documents through the assistant. A shadow answer that writes to a real record is a second production system."},
+  field: {label: "Field crew assistant, staff", scope: "Crews ask questions from a phone, in the field. The fallback is a radio call or a supervisor, not a web page."},
+  phone311: {label: "Resident services phone line", scope: "Residents phone in and the assistant answers first. When the shadow is wrong, a person must pick up, and the run has to prove it."}
+};
+var VERDICTS = [
+  {label: "Not ready to shadow yet", cls: "red"},
+  {label: "Close the gaps first", cls: "amber"},
+  {label: "Ready to run the shadow", cls: "green"}
+];
+var PHASES = [
+  {name: "Write the decision down before the run", detail: "The go threshold, the stop rule, and what happens to every failure, all in writing and signed before the first case.", share: 0.30},
+  {name: "Capture the human answers", detail: "Human answers for every case the shadow sees, and gold-standard answers for the twenty hardest cases, agreed by the team that owns them.", share: 0.25},
+  {name: "Contain the shadow", detail: "No path from a shadow answer to a real user, every writing tool replaced with a recording stub, suppression verified, and the shadow run logged under its own name.", share: 0.20},
+  {name: "Book the review and name the owner", detail: "Reviewers named, review time booked in calendars for the whole run, and one owner for every disagreement.", share: 0.15},
+  {name: "Score the comparison and decide", detail: "Every pair scored against a short written rubric, disagreements reviewed daily, and the go or no-go call made against the threshold written before the run.", share: 0.10}
+];
+function num(v) {
+  var n = Number(v);
+  return (isFinite(n) && n > 0) ? n : 0;
+}
+function fmt(n) {
+  return Math.round(n).toLocaleString("en-US");
+}
+function fmt1(n) {
+  return (Math.round(n * 10) / 10).toFixed(1);
+}
+function pointsFor(q, value) {
+  if (value === "yes") { return q.weight; }
+  if (value === "notsure") { return q.weight / 2; }
+  return 0;
+}
+function planShadow(state) {
+  var score = 0, gaps = [], criticalOpen = [], criticalCovered = 0, criticalTotal = 0;
+  QUESTIONS.forEach(function (q) {
+    var p = pointsFor(q, state[q.id]);
+    score += p;
+    if (p < q.weight) { gaps.push({id: q.id, group: q.group, question: q.question, fix: q.fix, effort: q.effort, lost: q.weight - p, critical: q.critical}); }
+    if (q.critical) {
+      criticalTotal += 1;
+      if (state[q.id] === "no") { criticalOpen.push(q.question); }
+      if (state[q.id] === "yes") { criticalCovered += 1; }
+    }
+  });
+  score = Math.round(score);
+  gaps.sort(function (a, b) { return (b.lost - a.lost) || (a.effort - b.effort); });
+  var band = score >= 75 ? 2 : (score >= 50 ? 1 : 0);
+  var downgraded = false, cappedA = false, cappedB = false;
+  if (state.shadowNeverReachesUser === "no") {
+    band = 0;
+    cappedA = true;
+  } else {
+    if (criticalOpen.length > 0 && band > 0) { band -= 1; downgraded = true; }
+    if (state.humanAnswersCaptured === "no" && band === 2) { band = 1; cappedB = true; }
+  }
+  var effort = Math.round(gaps.reduce(function (a, g) { return a + g.effort; }, 0) * 10) / 10;
+  var weeksOne = Math.round(effort / 5 * 10) / 10;
+  var weeksTwo = Math.round(effort / 10 * 10) / 10;
+  var phaseDays = PHASES.map(function (ph) { return Math.round(effort * ph.share * 10) / 10; });
+  var phaseSum = phaseDays.slice(0, 4).reduce(function (a, d) { return a + d; }, 0);
+  phaseDays[4] = Math.round((effort - phaseSum) * 10) / 10;
+  var phases = PHASES.map(function (ph, i) {
+    return {name: ph.name, detail: ph.detail, days: phaseDays[i]};
+  });
+  var cases = num(state.casesPerDay), days = num(state.shadowDays), reviewers = num(state.reviewers), minutes = num(state.minutesPerCase), threshold = num(state.agreementThreshold);
+  if (threshold > 100) { threshold = 100; }
+  var totalCases = cases * days;
+  var rawHours = cases * minutes / 60;
+  var reviewHoursPerDay = Math.round(rawHours * 10) / 10;
+  var hoursPerReviewer = reviewers > 0 ? Math.round(rawHours / reviewers * 10) / 10 : null;
+  var thresholdSet = threshold > 0;
+  var expectedDisagreements = thresholdSet ? Math.round(totalCases * (1 - threshold / 100)) : null;
+  if (expectedDisagreements !== null && expectedDisagreements < 0) { expectedDisagreements = 0; }
+  var run = {casesPerDay: cases, shadowDays: days, reviewers: reviewers, minutesPerCase: minutes, threshold: threshold, thresholdSet: thresholdSet, totalCases: totalCases, reviewHoursPerDay: reviewHoursPerDay, hoursPerReviewerPerDay: hoursPerReviewer, heavy: hoursPerReviewer !== null && hoursPerReviewer > 2, expectedDisagreements: expectedDisagreements};
+  return {score: score, verdict: VERDICTS[band].label, verdictCls: VERDICTS[band].cls, band: band, downgraded: downgraded, cappedA: cappedA, cappedB: cappedB, criticalOpen: criticalOpen, criticalCovered: criticalCovered, criticalTotal: criticalTotal, gaps: gaps, topFixes: gaps.slice(0, 3), effortDays: effort, weeksOne: weeksOne, weeksTwo: weeksTwo, phases: phases, run: run};
+}
+function scoreCls(score) { return score >= 75 ? "green" : (score >= 50 ? "amber" : "red"); }
+// --- DOM BELOW ---
+var selectedUseCase = null;
+function ans(id) { return document.getElementById(id).value; }
+function numVal(id) { return num(document.getElementById(id).value); }
+var PRESETS = {
+  ready: {casesPerDay: 20, shadowDays: 10, reviewers: 2, minutesPerCase: 10, agreementThreshold: 90, humanAnswersCaptured: "yes", goldStandard: "yes", comparisonScored: "yes", reviewersEnough: "yes", reviewBooked: "yes", disagreementsOwner: "yes", shadowNeverReachesUser: "yes", noWrites: "yes", shadowLogged: "yes", goThresholdNamed: "yes", stopRule: "yes", failuresNamed: "yes"},
+  department: {casesPerDay: 40, shadowDays: 10, reviewers: 1, minutesPerCase: 15, agreementThreshold: 90, humanAnswersCaptured: "notsure", goldStandard: "no", comparisonScored: "yes", reviewersEnough: "yes", reviewBooked: "notsure", disagreementsOwner: "no", shadowNeverReachesUser: "yes", noWrites: "yes", shadowLogged: "yes", goThresholdNamed: "yes", stopRule: "no", failuresNamed: "yes"},
+  public: {casesPerDay: 50, shadowDays: 5, reviewers: 1, minutesPerCase: 20, agreementThreshold: 85, humanAnswersCaptured: "no", goldStandard: "yes", comparisonScored: "no", reviewersEnough: "yes", reviewBooked: "yes", disagreementsOwner: "yes", shadowNeverReachesUser: "no", noWrites: "no", shadowLogged: "notsure", goThresholdNamed: "notsure", stopRule: "yes", failuresNamed: "yes"}
+};
+function applyState(state) {
+  document.getElementById("casesPerDay").value = state.casesPerDay;
+  document.getElementById("shadowDays").value = state.shadowDays;
+  document.getElementById("reviewers").value = state.reviewers;
+  document.getElementById("minutesPerCase").value = state.minutesPerCase;
+  document.getElementById("agreementThreshold").value = state.agreementThreshold;
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = state[q.id] || ""; });
+}
+function readState() {
+  var state = {casesPerDay: numVal("casesPerDay"), shadowDays: numVal("shadowDays"), reviewers: numVal("reviewers"), minutesPerCase: numVal("minutesPerCase"), agreementThreshold: numVal("agreementThreshold")};
+  QUESTIONS.forEach(function (q) { state[q.id] = ans(q.id); });
+  return state;
+}
+function fill(p) {
+  applyState(p);
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+document.querySelectorAll("#usecaseRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll("#usecaseRow .pick").forEach(function (x) { x.classList.remove("active"); });
+    b.classList.add("active");
+    selectedUseCase = b.getAttribute("data-usecase");
+    document.getElementById("msg").textContent = "";
+  });
+});
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fill(PRESETS[b.getAttribute("data-preset")]);
+    runPlan();
+  });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  document.getElementById("casesPerDay").value = "";
+  document.getElementById("shadowDays").value = "";
+  document.getElementById("reviewers").value = "";
+  document.getElementById("minutesPerCase").value = "";
+  document.getElementById("agreementThreshold").value = "";
+  QUESTIONS.forEach(function (q) { document.getElementById(q.id).value = ""; });
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    return '<div class="card cause"><h3>' + g.question + ' <span class="pill amber">' + g.lost + ' points open</span></h3><p>' + g.fix + ' About ' + g.effort + ' person-days.</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every input is covered. Keep it that way with a shadow check on every release and a measurement on every call.</p></div>';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.lost + " points open): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var phasesHtml = '<div class="card gate"><h3>The plan in five phases</h3><ol style="margin-left:20px;color:var(--muted)">' + r.phases.map(function (ph, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + ph.name + "</b> (" + ph.days + " days): " + ph.detail + "</li>"; }).join("") + '</ol></div>';
+  var useHtml = selectedUseCase ? '<p>Assistant under review: <b>' + USECASES[selectedUseCase].label + '</b></p>' : '';
+  var run = r.run;
+  var runRows = "<tr><td><b>Shadow cases per day</b></td><td>" + fmt(run.casesPerDay) + "</td></tr>" +
+    "<tr><td><b>Shadow days</b></td><td>" + fmt(run.shadowDays) + "</td></tr>" +
+    "<tr><td><b>Total shadow cases</b></td><td>" + fmt(run.totalCases) + "</td></tr>" +
+    "<tr><td><b>Named reviewers</b></td><td>" + (run.reviewers > 0 ? fmt(run.reviewers) : "None named") + "</td></tr>" +
+    "<tr><td><b>Review minutes per case</b></td><td>" + fmt(run.minutesPerCase) + "</td></tr>" +
+    "<tr><td><b>Review hours a day</b></td><td>" + fmt1(run.reviewHoursPerDay) + " hours</td></tr>" +
+    "<tr><td><b>Hours per reviewer per day</b></td><td>" + (run.hoursPerReviewerPerDay !== null ? fmt1(run.hoursPerReviewerPerDay) + " hours" : "Name a reviewer first") + "</td></tr>" +
+    "<tr><td><b>Go threshold</b></td><td>" + (run.thresholdSet ? run.threshold + " percent agreement" : "Not set") + "</td></tr>" +
+    "<tr><td><b>Expected disagreements</b></td><td>" + (run.expectedDisagreements !== null ? fmt(run.expectedDisagreements) + " cases to read closely" : "Set a threshold first") + "</td></tr>";
+  var runHtml = '<div class="card"><h3>The run, sized</h3><p>Total cases are cases a day times days. Review hours a day are cases a day times minutes a case, split across the reviewers. Expected disagreements are the cases the threshold says to expect if the assistant hits it exactly.</p><table><tr><th>Part of the run</th><th>Size</th></tr>' + runRows + '</table></div>';
+  if (run.heavy) {
+    runHtml += '<div class="card crit"><h3>Review load is too heavy: ' + fmt1(run.hoursPerReviewerPerDay) + ' hours a day for each reviewer</h3><p>More than 2 hours a day per reviewer is a second job, not a review. Cut the cases a day, add reviewers, or review the disagreements only.</p></div>';
+  }
+  if (!run.thresholdSet) {
+    runHtml += '<div class="card cause"><h3>No agreement threshold set</h3><p>The run still works, but the decision has no number to meet. Write the threshold down before the first case.</p></div>';
+  }
+  if (run.reviewers === 0) {
+    runHtml += '<div class="card cause"><h3>No reviewers named</h3><p>Name at least one reviewer, or the comparison is never read.</p></div>';
+  }
+  out.innerHTML =
+    '<div class="scorecard"><p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>' +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    useHtml +
+    '<p>Critical checks covered: <b>' + r.criticalCovered + ' of ' + r.criticalTotal + '</b></p>' +
+    '<p>Your plan leaves <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>, worth <b>' + r.effortDays + ' person-days</b> to fix (' + r.weeksOne + ' weeks for one person, ' + r.weeksTwo + ' for a team of two).' +
+    (r.downgraded ? ' <b>One open Critical check drops the verdict a full band whatever the score says.</b>' : '') +
+    (r.cappedA ? ' <b>A shadow run that can reach a real user is not a shadow run. It is a live launch with no guardrails, so the verdict caps at Not ready to shadow yet.</b>' : '') +
+    (r.cappedB ? ' <b>With no human answer to compare against, the shadow proves nothing, so the verdict caps at Close the gaps first.</b>' : '') + '</p></div>' +
+    topHtml + runHtml + phasesHtml + gapsHtml +
+    '<div class="card gate"><h3>After the plan: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    '<li><label><input type="checkbox"> Wrote the go threshold down before the first case</label></li>' +
+    '<li><label><input type="checkbox"> Named the stop rule that ends the run early</label></li>' +
+    '<li><label><input type="checkbox"> Wrote down what happens to every failure</label></li>' +
+    '<li><label><input type="checkbox"> Captured the human answer for every case the shadow sees</label></li>' +
+    '<li><label><input type="checkbox"> Wrote gold-standard answers for the twenty hardest cases</label></li>' +
+    '<li><label><input type="checkbox"> Scored the comparison against a short written rubric</label></li>' +
+    '<li><label><input type="checkbox"> Cut the path from the shadow answer to any real user and tested it</label></li>' +
+    '<li><label><input type="checkbox"> Replaced every writing tool with a recording stub and verified the suppression</label></li>' +
+    '<li><label><input type="checkbox"> Logged the shadow run under its own name, separate from production</label></li>' +
+    '<li><label><input type="checkbox"> Booked the review time in calendars and named one owner for disagreements</label></li>' +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runPlan() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var r = planShadow(readState());
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runPlan);
+</script>
+</body>
+</html>
