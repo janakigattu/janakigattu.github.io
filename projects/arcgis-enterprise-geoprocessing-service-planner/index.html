@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Geoprocessing Service Planner: size the service before you publish it, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Geoprocessing Service Planner by Janaki Gattu. Size a geoprocessing service before you publish it: the execution mode, the instances, the timeout, and the settings that keep one long job from blocking every other user. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grouphead{font-size:1.05rem;font-weight:800;margin:22px 0 4px;color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td .fix{color:var(--muted)}
+  .barwrap{background:var(--bg2);border-radius:999px;height:10px;margin-top:8px;overflow:hidden}
+  .barwrap .bar{height:100%;background:var(--accent)}
+  .barwrap .bar.amber{background:var(--amber)}
+  .barwrap .bar.red{background:var(--red)}
+  .gaps{margin-top:18px}
+  .gaps h3{font-size:1.05rem;margin-bottom:8px}
+  .gaps li{margin:0 0 10px 18px;color:var(--muted)}
+  .gaps li b{color:var(--text)}
+  .gaps li .fix{color:var(--muted)}
+  .checklist{margin-top:18px}
+  .checklist h3{font-size:1.05rem;margin-bottom:8px}
+  .checklist li{margin:0 0 6px 18px;color:var(--muted)}
+  .checklist li b{color:var(--text)}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.92rem}
+  .sources li{margin:0 0 6px 18px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-top:6px}
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--faint);font-size:.9rem}
+  @media print{header .back,.pickrow,.clearbtn,.runbtn,.printbtn,.qgrid,.grouphead{display:none}body{background:#fff;color:#000}.scorecard,.honest,.cta{background:#fff;border-color:#999}.lede,.scorecard p,.gaps li,.checklist li,.sources{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Working planner &middot; ArcGIS Enterprise</p>
+  <h1>ArcGIS Enterprise Geoprocessing Service Planner</h1>
+  <p class="lede">A Python tool that runs fine on your desktop can still bring a server to its knees. The service is where a good tool earns its keep, or where one long job blocks every other user. <b>Answer the questions, get the service configuration, the readiness score, and the work to close the gaps.</b></p>
+  <div class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. The service numbers on this page come from Esri documentation, cited below: synchronous jobs run in five seconds or less, the default usage timeout is 600 seconds, a result map service only works with an asynchronous service. The scoring weights and verdict bands are planning rules from practice, not vendor numbers.</div>
+</header>
+<main>
+  <h2>Start with a common case, or answer from scratch</h2>
+  <p class="secnote">Three presets. Pick one, then change anything that does not match your tool.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The tool, in one line</h2>
+  <div class="qgrid">
+    <div class="q"><label for="toolType">What kind of tool is it</label>
+      <select id="toolType">
+        <option value="script">Python script tool, written with arcpy</option>
+        <option value="model">ModelBuilder model</option>
+        <option value="notebook">ArcGIS Notebook</option>
+        <option value="print">Print service, Export Web Map tool</option>
+      </select>
+    </div>
+    <div class="q"><label for="taskCount">How many tasks in the toolbox</label>
+      <input id="taskCount" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="avgRunMin">Average run time <span>(minutes)</span></label>
+      <input id="avgRunMin" type="number" min="0" step="0.1" value="0">
+    </div>
+    <div class="q"><label for="longestRunMin">Longest run time <span>(minutes)</span></label>
+      <input id="longestRunMin" type="number" min="0" step="0.1" value="0">
+    </div>
+    <div class="q"><label for="jobsPerDay">Jobs a day, on a busy day</label>
+      <input id="jobsPerDay" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="peakUsers">Users at peak, at the same time</label>
+      <input id="peakUsers" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="outputType">What the client gets back</label>
+      <select id="outputType">
+        <option value="map">A map image, drawn by a result map service</option>
+        <option value="features">Features, drawn by the client</option>
+        <option value="file">A file to download, such as a PDF or a zip</option>
+        <option value="database">Nothing back: it writes to a database</option>
+        <option value="none">Nothing back: it writes a log or a report on the server</option>
+      </select>
+    </div>
+    <div class="q"><label for="outputFeatures">Most features returned in one job <span>(0 if it returns none)</span></label>
+      <input id="outputFeatures" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="dataRegistered">Is the data registered with the server</label>
+      <select id="dataRegistered">
+        <option value="yes">Yes, registered, same path on every machine</option>
+        <option value="no">No, not registered</option>
+        <option value="notsure">Not sure</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>2. Tool readiness</h2>
+  <p class="secnote">Answer honestly. Not sure counts as half the points and lands on the list of things to verify before publishing.</p>
+  <div id="toolChecks"></div>
+
+  <h2>3. Data and registration</h2>
+  <div id="dataChecks"></div>
+
+  <h2>4. Service settings</h2>
+  <div id="settingsChecks"></div>
+
+  <h2>5. Operations</h2>
+  <div id="opsChecks"></div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my service</button>
+  <button class="printbtn" id="printBtn" type="button">Print checklist</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>How the score works</h2>
+  <p class="secnote">Tool readiness is worth 35 points, data and registration 25, service settings 20, and operations 20. Yes earns the full points, No earns none, Not sure earns half. One rule overrides the score: if the tool does not run clean in ArcGIS Pro with the same inputs it will get from the service, the verdict is Not ready yet whatever the score says, because a tool that fails on the desktop fails on the server.</p>
+
+  <h2>What publishing adds</h2>
+  <p class="secnote">This planner sizes one service on its own settings. Publishing also means sharing it to the right place: a web tool shared to a federated portal becomes a portal item your apps can call, while a stand-alone server site gets a geoprocessing service. The ArcGIS Enterprise Upgrade Planner and the ArcGIS Enterprise Troubleshooting Agent on this site cover the two steps around it: the version the service runs on, and what to do when it stops answering.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Geoprocessing service settings: Parameters, ArcGIS Server documentation for ArcGIS Enterprise: synchronous jobs typically run in five seconds or less, an asynchronous client must check the status of a task, and a result map service can only be used when the service is asynchronous. <a href="https://enterprise.arcgis.com/en/server/10.6/publish-services/linux/geoprocessing-service-settings-parameters.htm">enterprise.arcgis.com</a></li>
+      <li>Geoprocessing service settings: Pooling and Processes, ArcGIS Server documentation for ArcGIS Enterprise: the maximum time a client can use a service defaults to 600 seconds, the maximum time a client will wait defaults to 60 seconds, minimum and maximum instances are per machine, and geoprocessing services only run in high isolation. <a href="https://enterprise.arcgis.com/en/server/10.6/publish-services/windows/geoprocessing-service-settings-pooling-and-processes.htm">enterprise.arcgis.com</a></li>
+      <li>Web tool and geoprocessing service settings, ArcGIS Pro: a web tool is shared to a portal with one or more federated servers, the default execution type is asynchronous, and the default minimum instances is 1 and maximum is 2. <a href="https://pro.arcgis.com/en/pro-app/3.6/help/analysis/geoprocessing/share-analysis/web-tool-settings.htm">pro.arcgis.com</a></li>
+      <li>Publishing additional services for printing, ArcGIS Enterprise: print services to be used with Portal for ArcGIS must be synchronous. <a href="https://enterprise.arcgis.com/en/server/10.4/create-web-apps/windows/tutorial-publishing-additional-services-for-printing.htm">enterprise.arcgis.com</a></li>
+    </ul>
+  </div>
+
+  <div class="cta">
+    <h2>Ready to publish, or stuck on the settings?</h2>
+    <p>Email Janaki at <a href="mailto:gjanaki360@gmail.com?subject=Geoprocessing%20service%20plan">gjanaki360@gmail.com</a> with the tool, the score, and the first gap, or <a href="../../index.html#book">book a session</a> and bring the tool that needs to become a service.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. Fifteen years in enterprise GIS, ten years administering ArcGIS Enterprise. <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a> &middot; <a href="https://github.com/janakigattu">GitHub</a></p>
+</footer>
+</div>
+<script>
+const CHECKS = [
+  {id:"runsClean", group:"tool", label:"The tool runs clean in ArcGIS Pro with the same inputs it will get from the service", weight:10, fix:"Run it in Pro with the exact inputs the service will receive, and fix every error there first. A tool that fails on the desktop fails on the server."},
+  {id:"noHardPaths", group:"tool", label:"No hard-coded paths: paths come from parameters or registered data", weight:10, fix:"Replace every hard-coded path with a parameter or a registered data source. A path that exists on your desktop does not exist on the server."},
+  {id:"paramsValidated", group:"tool", label:"Parameters have defaults, filters, and validation, so a bad input fails fast", weight:8, fix:"Add a default, a filter, and a validation check to each parameter. A bad input should fail in seconds with a plain message, not after ten minutes of processing."},
+  {id:"thirdParty", group:"tool", label:"Third-party Python packages are installed in the server Python on every machine, or none are used", weight:7, fix:"Install each third-party package in the ArcGIS Server Python on every machine in the site, and test the tool there. A package on your desktop is not on the server."},
+  {id:"dataReg", group:"data", label:"The data is registered with the server, the same path on every machine", weight:10, fix:"Register the data with the server before publishing. Unregistered data is copied at publish time, and the service then reads a stale copy."},
+  {id:"outputWritable", group:"data", label:"The output folder or database is writable by the ArcGIS Server account", weight:8, fix:"Check the ArcGIS Server account can write to the output folder or the database. A tool that reads fine and cannot write fails at the last step."},
+  {id:"inputLimits", group:"data", label:"Uploads and extents are limited, so one request cannot ask for the whole dataset", weight:7, fix:"Cap the upload size and the extent a request can cover. One user asking for everything is the job that blocks the service for everyone else."},
+  {id:"modeMatches", group:"settings", label:"The execution mode fits the job: synchronous only for quick jobs, asynchronous for long ones, synchronous for a print service", weight:8, fix:"Set synchronous only when the job runs in five seconds or less. Anything longer is asynchronous, and a print service shared to a portal must be synchronous."},
+  {id:"timeoutCovers", group:"settings", label:"The usage timeout covers the longest run, with room to spare", weight:7, fix:"Raise the maximum usage time above the longest run. The default is 600 seconds, and a job that runs longer than the timeout is killed mid-run."},
+  {id:"maxRecordsSet", group:"settings", label:"The maximum records returned is set deliberately, not left at the default by accident", weight:5, fix:"Decide the number before publishing: raise the cap if the client needs the features, or set it to 0 and return a map image instead."},
+  {id:"messageLevel", group:"ops", label:"The message level is Error or Warning in production, not Info with dataset paths", weight:6, fix:"Set the message level to Error or Warning. Info messages can carry dataset paths and names back to the client, which is a security risk."},
+  {id:"stagingTest", group:"ops", label:"A full test run was done on staging, with the same data and the same account", weight:8, fix:"Publish to staging first and run the tool with the same data and the same account. Staging is where the missing package and the wrong path show up, not production."},
+  {id:"jobsWatched", group:"ops", label:"Someone watches the jobs directory and the service logs after publish", weight:6, fix:"Name the person who checks the jobs directory and the service logs for the first week of real use, and the person who answers when a job fails."}
+];
+const GROUP_TITLES = {tool:"Tool readiness", data:"Data and registration", settings:"Service settings", ops:"Operations"};
+const PRESETS = [
+  {name:"Nightly address cleanup", desc:"Python script tool, 24 jobs a day, longest run 12 minutes. The clean case.", state:{toolType:"script", taskCount:1, avgRunMin:4, longestRunMin:12, jobsPerDay:24, peakUsers:2, outputType:"database", outputFeatures:0, dataRegistered:"yes", answers:{runsClean:"yes", noHardPaths:"yes", paramsValidated:"yes", thirdParty:"yes", dataReg:"yes", outputWritable:"yes", inputLimits:"yes", modeMatches:"yes", timeoutCovers:"yes", maxRecordsSet:"yes", messageLevel:"yes", stagingTest:"yes", jobsWatched:"yes"}}},
+  {name:"Parcel buffer web tool", desc:"ModelBuilder model in a web app, 120 jobs a day, 6 users at peak. The settings are not ready.", state:{toolType:"model", taskCount:1, avgRunMin:0.33, longestRunMin:1.5, jobsPerDay:120, peakUsers:6, outputType:"features", outputFeatures:800, dataRegistered:"yes", answers:{runsClean:"yes", noHardPaths:"yes", paramsValidated:"yes", thirdParty:"yes", dataReg:"yes", outputWritable:"yes", inputLimits:"notsure", modeMatches:"yes", timeoutCovers:"notsure", maxRecordsSet:"no", messageLevel:"no", stagingTest:"notsure", jobsWatched:"yes"}}},
+  {name:"Print service (Export Web Map)", desc:"Print service for a portal, 300 jobs a day, 8 users at peak. Synchronous by rule.", state:{toolType:"print", taskCount:2, avgRunMin:0.13, longestRunMin:0.75, jobsPerDay:300, peakUsers:8, outputType:"file", outputFeatures:0, dataRegistered:"notsure", answers:{runsClean:"yes", noHardPaths:"no", paramsValidated:"yes", thirdParty:"yes", dataReg:"notsure", outputWritable:"yes", inputLimits:"no", modeMatches:"yes", timeoutCovers:"yes", maxRecordsSet:"yes", messageLevel:"notsure", stagingTest:"no", jobsWatched:"notsure"}}}
+];
+const CHECKLIST = [
+  "Run the tool in ArcGIS Pro with the exact inputs the service will receive, and fix every error there first.",
+  "Replace hard-coded paths with parameters or registered data.",
+  "Register the data with the server, the same path on every machine in the site.",
+  "Confirm the output folder or database is writable by the ArcGIS Server account.",
+  "Choose the execution mode: synchronous only for jobs under five seconds, asynchronous for everything longer, synchronous for a print service.",
+  "Set the usage timeout above the longest run, with room to spare: the default is 600 seconds.",
+  "Set the maximum records returned deliberately, or set it to 0 and return a map image instead.",
+  "Set the message level to Error or Warning in production, so dataset paths do not leak to clients.",
+  "Publish to staging first and run the full test with the same data and the same account.",
+  "After publish, watch the jobs directory and the service logs for the first week of real use."
+];
+const PHASES = [
+  {name:"Configure the service", share:0.4},
+  {name:"Test on staging", share:0.35},
+  {name:"Publish and watch", share:0.25}
+];
+function round1(x){ return Math.round(x * 10) / 10; }
+function answerPoints(answer, weight){
+  if(answer === "yes") return weight;
+  if(answer === "notsure") return Math.floor(weight / 2);
+  return 0;
+}
+function planConfig(state){
+  const longestSec = (Number(state.longestRunMin) || 0) * 60;
+  const avgSec = (Number(state.avgRunMin) || 0) * 60;
+  const peak = Number(state.peakUsers) || 0;
+  const isPrint = state.toolType === "print";
+  let mode, modeNote, modeConflict = null;
+  if(isPrint){
+    mode = "Synchronous";
+    modeNote = "Print services shared to a portal must be synchronous, whatever the run time.";
+  } else if(longestSec <= 5 && avgSec <= 5){
+    mode = "Synchronous";
+    modeNote = "The longest run is five seconds or less, so the client can wait for the answer.";
+  } else {
+    mode = "Asynchronous";
+    modeNote = "The longest run is over five seconds, so the client submits a job and checks back for the result.";
+  }
+  if(state.outputType === "map" && mode === "Synchronous" && !isPrint){
+    mode = "Asynchronous";
+    modeConflict = "A result map service only works with an asynchronous service, so the mode is asynchronous even though the job is quick.";
+  }
+  const minInstances = peak >= 4 ? 2 : 1;
+  const maxInstances = Math.min(10, Math.max(2, peak));
+  const usageTimeout = Math.max(600, Math.ceil(longestSec * 1.5 / 60) * 60);
+  const waitTime = peak > maxInstances ? 120 : 60;
+  let resultMap, maxRecords, dataNote;
+  const outFeatures = Number(state.outputFeatures) || 0;
+  if(state.outputType === "map"){
+    resultMap = "Required";
+    maxRecords = "Set to 0, so the client gets the map image only and cannot download the features.";
+  } else if(state.outputType === "features" && outFeatures > 1000){
+    resultMap = "Recommended";
+    maxRecords = "Raise the cap above " + outFeatures.toLocaleString() + ", or return a map image instead of thousands of features.";
+  } else if(state.outputType === "features"){
+    resultMap = "Not needed";
+    maxRecords = "Leave the default: " + outFeatures.toLocaleString() + " features fit inside the cap.";
+  } else {
+    resultMap = "Not needed";
+    maxRecords = "Not applicable: this service returns no features.";
+  }
+  if(state.dataRegistered === "no"){
+    dataNote = "Publishing will copy the data to the server. Register it instead, or the service reads a stale copy.";
+  } else if(state.dataRegistered === "notsure"){
+    dataNote = "Confirm the data is registered before publishing. Unregistered data is copied at publish time and goes stale.";
+  } else {
+    dataNote = "Registered. The service reads the live data, on every machine in the site.";
+  }
+  return {mode:mode, modeNote:modeNote, modeConflict:modeConflict, minInstances:minInstances, maxInstances:maxInstances, usageTimeout:usageTimeout, waitTime:waitTime, resultMap:resultMap, maxRecords:maxRecords, dataNote:dataNote};
+}
+function compute(state){
+  const a = state.answers || {};
+  let score = 0;
+  const groups = {tool:0, data:0, settings:0, ops:0};
+  const groupMax = {tool:0, data:0, settings:0, ops:0};
+  const gaps = [];
+  const toVerify = [];
+  CHECKS.forEach(function(c){
+    groupMax[c.group] += c.weight;
+    const ans = a[c.id] || "notsure";
+    const pts = answerPoints(ans, c.weight);
+    score += pts; groups[c.group] += pts;
+    if(ans === "no") gaps.push(c);
+    if(ans === "notsure") toVerify.push(c);
+  });
+  const blocked = (a.runsClean || "notsure") === "no";
+  let verdict, band;
+  if(blocked || score < 60){ verdict = "Not ready yet"; band = "red"; }
+  else if(score < 85){ verdict = "Fix the gaps first"; band = "amber"; }
+  else { verdict = "Ready to publish"; band = "green"; }
+  const config = planConfig(state);
+  const effort = round1(gaps.length * 0.5 + toVerify.length * 0.25);
+  const weeksOne = round1(effort / 5);
+  const weeksTwo = round1(effort / 10);
+  const phases = PHASES.map(function(p, i){
+    if(effort <= 0) return 0;
+    if(i < 2) return round1(effort * p.share);
+    return round1(effort - round1(effort * PHASES[0].share) - round1(effort * PHASES[1].share));
+  });
+  return {score:score, groups:groups, groupMax:groupMax, gaps:gaps, toVerify:toVerify, blocked:blocked, verdict:verdict, band:band, config:config, effort:effort, weeksOne:weeksOne, weeksTwo:weeksTwo, phases:phases};
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderChecks(){
+  const hosts = {tool:"toolChecks", data:"dataChecks", settings:"settingsChecks", ops:"opsChecks"};
+  Object.keys(hosts).forEach(function(g){
+    const host = document.getElementById(hosts[g]);
+    let html = "";
+    CHECKS.filter(function(c){ return c.group === g; }).forEach(function(c){
+      html += '<div class="q" style="margin-bottom:14px"><label for="ans-' + c.id + '">' + esc(c.label) + '</label><select id="ans-' + c.id + '"><option value="yes">Yes</option><option value="no">No</option><option value="notsure" selected>Not sure</option></select></div>';
+    });
+    host.innerHTML = html;
+  });
+}
+function readState(){
+  const answers = {};
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    answers[c.id] = el ? el.value : "notsure";
+  });
+  return {
+    toolType: document.getElementById("toolType").value,
+    taskCount: document.getElementById("taskCount").value,
+    avgRunMin: document.getElementById("avgRunMin").value,
+    longestRunMin: document.getElementById("longestRunMin").value,
+    jobsPerDay: document.getElementById("jobsPerDay").value,
+    peakUsers: document.getElementById("peakUsers").value,
+    outputType: document.getElementById("outputType").value,
+    outputFeatures: document.getElementById("outputFeatures").value,
+    dataRegistered: document.getElementById("dataRegistered").value,
+    answers: answers
+  };
+}
+function applyState(s){
+  document.getElementById("toolType").value = s.toolType;
+  document.getElementById("taskCount").value = s.taskCount;
+  document.getElementById("avgRunMin").value = s.avgRunMin;
+  document.getElementById("longestRunMin").value = s.longestRunMin;
+  document.getElementById("jobsPerDay").value = s.jobsPerDay;
+  document.getElementById("peakUsers").value = s.peakUsers;
+  document.getElementById("outputType").value = s.outputType;
+  document.getElementById("outputFeatures").value = s.outputFeatures;
+  document.getElementById("dataRegistered").value = s.dataRegistered;
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    if(el) el.value = s.answers[c.id] || "notsure";
+  });
+}
+function renderResults(r, state){
+  const host = document.getElementById("results");
+  const toolNames = {script:"Python script tool", model:"ModelBuilder model", notebook:"ArcGIS Notebook", print:"Print service (Export Web Map)"};
+  const outputNames = {map:"a map image", features:"features", file:"a file to download", database:"nothing back, it writes to a database", none:"nothing back, it writes a log or a report on the server"};
+  const cfg = r.config;
+  let html = '<div class="scorecard"><div class="score ' + r.band + '">' + r.score + ' / 100</div><div class="verdict ' + r.band + '">' + esc(r.verdict) + '</div>';
+  if(r.blocked){
+    html += '<p><b>Hard blocker:</b> the tool does not run clean in ArcGIS Pro with the same inputs it will get from the service. A tool that fails on the desktop fails on the server, so the score does not matter until that is fixed.</p>';
+  }
+  html += '<p>Tool: <b>' + esc(toolNames[state.toolType] || state.toolType) + '</b>. Average run: <b>' + (Number(state.avgRunMin) || 0) + ' minutes</b>, longest: <b>' + (Number(state.longestRunMin) || 0) + ' minutes</b>. Jobs a day: <b>' + (Number(state.jobsPerDay) || 0) + '</b>, users at peak: <b>' + (Number(state.peakUsers) || 0) + '</b>. The client gets back <b>' + esc(outputNames[state.outputType] || state.outputType) + '</b>.</p>';
+  html += '<table><tr><th>Setting</th><th>Recommendation</th></tr>';
+  html += '<tr><td>Execution mode</td><td><b>' + esc(cfg.mode) + '</b>. ' + esc(cfg.modeNote) + (cfg.modeConflict ? ' <b>' + esc(cfg.modeConflict) + '</b>' : '') + '</td></tr>';
+  html += '<tr><td>Instances per machine</td><td><b>Minimum ' + cfg.minInstances + ', maximum ' + cfg.maxInstances + '</b>. Geoprocessing services only run in high isolation, so each instance is its own process: the machine needs the memory for all of them.</td></tr>';
+  html += '<tr><td>Maximum usage time</td><td><b>' + cfg.usageTimeout.toLocaleString() + ' seconds</b>. The default is 600 seconds. Set it above the longest run, with room to spare, or the job is killed mid-run.</td></tr>';
+  html += '<tr><td>Maximum wait time</td><td><b>' + cfg.waitTime + ' seconds</b>. When all instances are busy, requests queue. If this time passes before an instance frees up, the job fails.</td></tr>';
+  html += '<tr><td>Result map service</td><td><b>' + esc(cfg.resultMap) + '</b>. It only works with an asynchronous service.</td></tr>';
+  html += '<tr><td>Maximum records returned</td><td>' + esc(cfg.maxRecords) + '</td></tr>';
+  html += '<tr><td>Data</td><td>' + esc(cfg.dataNote) + '</td></tr>';
+  html += '</table>';
+  html += '<table><tr><th>Group</th><th>Score</th></tr>';
+  Object.keys(GROUP_TITLES).forEach(function(g){
+    const pct = r.groupMax[g] ? Math.round(100 * r.groups[g] / r.groupMax[g]) : 100;
+    const cls = pct >= 85 ? "" : pct >= 60 ? "amber" : "red";
+    html += '<tr><td>' + GROUP_TITLES[g] + '</td><td><b>' + r.groups[g] + ' of ' + r.groupMax[g] + '</b><div class="barwrap"><div class="bar ' + cls + '" style="width:' + pct + '%"></div></div></td></tr>';
+  });
+  html += '</table></div>';
+  if(r.gaps.length){
+    html += '<div class="gaps"><h3>The gaps to close (' + r.gaps.length + ')</h3><ul>';
+    r.gaps.forEach(function(c){
+      html += '<li><b>' + esc(c.label) + '.</b> <span class="fix">' + esc(c.fix) + '</span></li>';
+    });
+    html += '</ul></div>';
+  } else {
+    html += '<div class="gaps"><h3>The gaps to close (0)</h3><p style="color:var(--muted)">Nothing open. Publish to staging, run the full test, and watch the first week.</p></div>';
+  }
+  if(r.toVerify.length){
+    html += '<div class="gaps"><h3>Still needs a real answer (' + r.toVerify.length + ')</h3><ul>';
+    r.toVerify.forEach(function(c){ html += '<li><b>' + esc(c.label) + '.</b></li>'; });
+    html += '</ul></div>';
+  }
+  html += '<div class="gaps"><h3>The work to close the gaps</h3><p style="color:var(--muted)">About <b style="color:var(--text)">' + r.effort + ' person-days</b> of work: <b style="color:var(--text)">' + r.weeksOne + ' weeks</b> for one person, <b style="color:var(--text)">' + r.weeksTwo + ' weeks</b> for a team of two.</p>';
+  html += '<table><tr><th>Phase</th><th>Days</th></tr>';
+  PHASES.forEach(function(p, i){
+    html += '<tr><td>' + p.name + '</td><td><b>' + r.phases[i] + '</b></td></tr>';
+  });
+  html += '</table></div>';
+  html += '<div class="checklist"><h3>Pre-publish checklist, in order</h3><ol>';
+  CHECKLIST.forEach(function(item){ html += '<li>' + esc(item) + '</li>'; });
+  html += '</ol></div>';
+  host.innerHTML = html;
+}
+function run(){
+  const state = readState();
+  const r = compute(state);
+  renderResults(r, state);
+  const msg = document.getElementById("msg");
+  msg.textContent = r.verdict + ": " + r.score + " out of 100. " + (r.gaps.length ? r.gaps.length + " gap" + (r.gaps.length > 1 ? "s" : "") + " to close." : "No gaps open.");
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+function init(){
+  renderChecks();
+  const presetHost = document.getElementById("presets");
+  PRESETS.forEach(function(p, i){
+    const b = document.createElement("button");
+    b.className = "pick"; b.type = "button";
+    b.innerHTML = "<b>" + esc(p.name) + "</b><small>" + esc(p.desc) + "</small>";
+    b.addEventListener("click", function(){
+      presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      applyState(p.state);
+      run();
+    });
+    presetHost.appendChild(b);
+  });
+  document.getElementById("runBtn").addEventListener("click", run);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+    applyState({toolType:"script", taskCount:0, avgRunMin:0, longestRunMin:0, jobsPerDay:0, peakUsers:0, outputType:"map", outputFeatures:0, dataRegistered:"notsure", answers:{}});
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+}
+if(typeof document !== "undefined" && document.getElementById){
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", init); } else { init(); }
+}
+if(typeof module !== "undefined" && module.exports){ module.exports = {compute:compute, planConfig:planConfig, CHECKS:CHECKS, PRESETS:PRESETS, CHECKLIST:CHECKLIST, PHASES:PHASES}; }
+</script>
+</body>
+</html>
