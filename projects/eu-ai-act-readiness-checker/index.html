@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EU AI Act Readiness Checker: classify the assistant, name the duties, and close the gaps before the date, by Janaki Gattu</title>
+<meta name="description" content="A working EU AI Act Readiness Checker by Janaki Gattu. Classify an AI assistant under Regulation (EU) 2024/1689, see the obligations and the dates they take effect, and get a readiness score with the gaps to close. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grouphead{font-size:1.05rem;font-weight:800;margin:22px 0 4px;color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td b{color:#d4d4d4}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .pill.green{background:#052e16;color:var(--accent)}
+  .pill.amber{background:#451a03;color:var(--amber)}
+  .pill.red{background:#450a0a;color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+  .card h3{font-size:1.1rem;margin-bottom:6px}
+  .card p{color:var(--muted)}
+  .card p b{color:#d4d4d4}
+  .card.gate{border-left:3px solid var(--accent)}
+  .card.cause{border-left:3px solid var(--amber)}
+  .card.crit{border-left:3px solid var(--red)}
+  .checklist{list-style:none;margin-top:10px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .checklist li:last-child{border-bottom:none}
+  .checklist input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none;cursor:pointer}
+  .checklist li.done{color:var(--text)}
+  .howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:34px}
+  .howto h3{font-size:1.05rem;margin-bottom:10px}
+  .howto ol{margin-left:20px;color:var(--muted)}
+  .howto li{margin-bottom:8px}
+  .howto li b{color:#d4d4d4}
+  .sources{margin-top:34px;color:var(--faint);font-size:.88rem}
+  .sources a{color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:20px}
+  footer h2{margin-top:0}
+  footer p{color:var(--muted);max-width:640px}
+  footer p b{color:#d4d4d4}
+  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#052e16;font-weight:800;text-decoration:none;border-radius:999px;padding:12px 24px}
+  @media print{
+    body{background:#fff;color:#111}
+    header,.pickrow,.clearbtn,.qgrid,.runbtn,.printbtn,.howto,.sources,footer,.back{display:none!important}
+    .scorecard,.card{border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="https://janakigattu.github.io/">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">AI Services &middot; Governance</p>
+  <h1>EU AI Act Readiness Checker</h1>
+  <p class="lede">The Act does not ask whether you use AI. It asks what the AI does, who it decides about, and whether you can prove you checked. Pick your role, say where the system runs and what it does, answer thirteen readiness questions, and this checker names <b>the classification, the obligations with the dates they take effect, a readiness score, and the gaps to close before the date</b>.</p>
+  <p class="honest"><b>Runs entirely in your browser.</b> No backend, no API key, no account. Nothing you type is sent or stored anywhere. This checker is a planning tool, not legal advice: the dates reflect the Act as amended by the Digital Omnibus, Regulation (EU) 2026/1744, which moved the high-risk dates back. Confirm the classification with counsel before you rely on it. Answer Not sure when you do not know, because a gap you cannot see is a gap you cannot close.</p>
+</header>
+<main>
+  <h2>Start with a preset, or check your own assistant</h2>
+  <p class="secnote">A preset fills in the role, the use case, and all thirteen answers so you can see how the check works. Change any answer after loading one.</p>
+  <div class="pickrow presets" id="presetRow">
+    <button class="pick" type="button" data-preset="drafting">Internal drafting assistant<small>Deployer, EU users, internal drafting only. Minimal risk, score 100, Ready, 0 gaps.</small></button>
+    <button class="pick" type="button" data-preset="recruitment">Recruitment screening assistant<small>Deployer, EU users, CV screening. High risk under Annex III, score 65, Close the gaps first, 2 gaps, 6.0 days of fixes.</small></button>
+    <button class="pick" type="button" data-preset="chatbot">Customer support chatbot<small>Deployer, EU users, talks to customers and generates text. Limited risk, score 50, Close the gaps first, 1 gap, 1.0 day of fixes.</small></button>
+  </div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. Your role</h2>
+  <p class="secnote">The Act gives providers and deployers different duties. A provider builds the system and puts it on the market under its own name. A deployer uses it in their work. Pick both if your team does both.</p>
+  <div class="pickrow" id="roleRow">
+    <button class="pick" type="button" data-role="provider">Provider<small>You build the system or model and put it on the market under your name.</small></button>
+    <button class="pick" type="button" data-role="deployer">Deployer<small>You use a system someone else built, in your own work.</small></button>
+    <button class="pick" type="button" data-role="both">Both<small>You build it and you use it, so both sets of duties apply.</small></button>
+  </div>
+
+  <h2>2. Where it runs</h2>
+  <p class="secnote">The Act reaches any provider or deployer whose AI output is used in the EU, wherever the organisation sits. If there is no EU connection, the Act does not apply.</p>
+  <div class="pickrow" id="euRow">
+    <button class="pick" type="button" data-eu="eu-users">People in the EU use it<small>Staff, customers, or residents in the EU use the system directly.</small></button>
+    <button class="pick" type="button" data-eu="eu-output">Its output is used in the EU<small>Nobody in the EU touches it, but its output is used there.</small></button>
+    <button class="pick" type="button" data-eu="none">No EU users and no EU output<small>The system and its output stay outside the EU.</small></button>
+  </div>
+
+  <h2>3. What the assistant does</h2>
+  <p class="secnote">Pick the use closest to yours. The categories describe uses, not technologies: the same model lands in a different tier when the use changes. Annex III covers eight sensitive areas; Annex I covers AI that is a safety component of a regulated product.</p>
+  <div class="pickrow" id="usecaseRow">
+    <button class="pick" type="button" data-usecase="internal-drafting">Internal drafting and summarising<small>Drafts, summaries, and notes for internal use only. No decisions about people.</small></button>
+    <button class="pick" type="button" data-usecase="support-chat">Customer support chatbot<small>Answers customers in chat or voice. People talk to it directly.</small></button>
+    <button class="pick" type="button" data-usecase="content-gen">Content generation for publication<small>Text, images, audio, or video published as if human-made.</small></button>
+    <button class="pick" type="button" data-usecase="recruitment">CV screening and recruitment<small>Screens CVs, ranks candidates, or shortlists for interview. Annex III, employment.</small></button>
+    <button class="pick" type="button" data-usecase="credit">Creditworthiness or insurance pricing<small>Decides credit, pricing, or access to essential services. Annex III, essential services.</small></button>
+    <button class="pick" type="button" data-usecase="education">Exam scoring or admissions<small>Scores exams, grades work, or decides admissions. Annex III, education.</small></button>
+    <button class="pick" type="button" data-usecase="biometrics">Biometric identification or categorisation<small>Identifies people or sorts them by biometric traits. Annex III, biometrics.</small></button>
+    <button class="pick" type="button" data-usecase="infra">Operating critical infrastructure<small>Runs or protects energy, water, transport, or digital infrastructure. Annex III, critical infrastructure.</small></button>
+    <button class="pick" type="button" data-usecase="safety-product">Safety component of a regulated product<small>AI inside a medical device, machine, vehicle, or other regulated product. Annex I.</small></button>
+    <button class="pick" type="button" data-usecase="gpai-model">General-purpose AI model<small>A model others build on, such as a large language model. General-purpose AI duties apply.</small></button>
+  </div>
+
+  <h2>4. Prohibited practices</h2>
+  <p class="secnote">Article 5 bans a short list of practices outright. Any Yes here means the practice is prohibited, whatever the use case above says. These bans have applied since 2 February 2025.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="p1">Social scoring <span>Does it score people on their behaviour or traits to decide how they are treated?</span></label>
+      <select id="p1"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="p2">Emotion inference at work or in education <span>Does it read emotions from staff or students?</span></label>
+      <select id="p2"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="p3">Manipulative techniques <span>Does it use subliminal or deceptive methods that distort behaviour and cause harm?</span></label>
+      <select id="p3"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="p4">Exploiting vulnerabilities <span>Does it target people because of age, disability, or their circumstances?</span></label>
+      <select id="p4"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="p5">Untargeted face scraping or real-time biometric identification <span>Does it scrape facial images to build a database, or identify people in real time in public spaces for law enforcement?</span></label>
+      <select id="p5"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>5. Transparency triggers</h2>
+  <p class="secnote">Article 50 asks systems that talk to people or generate content to say so. These duties apply from 2 August 2026. A system that does none of these and is not high risk is minimal risk.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="t1">Talks directly with people <span>Does it talk with people in chat or voice?</span></label>
+      <select id="t1"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="t2">Generates synthetic content <span>Does it generate text, images, audio, or video that looks human-made?</span></label>
+      <select id="t2"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+    <div class="q">
+      <label for="t3">Creates deepfakes <span>Does it create deepfakes or realistic synthetic media of real people?</span></label>
+      <select id="t3"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>6. General-purpose AI model</h2>
+  <p class="secnote">Providers of general-purpose AI models carry their own duties under Article 53, in force since 2 August 2025, on top of whatever tier the system itself lands in.</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="gpaiSel">Are you the provider of a general-purpose AI model? <span>A model others build on, such as a large language model.</span></label>
+      <select id="gpaiSel"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select>
+    </div>
+  </div>
+
+  <h2>7. Thirteen readiness checks</h2>
+  <p class="secnote">Answer each one honestly. The score counts only the checks that apply to your classification, so a minimal-risk system is not marked down for duties it does not owe. Not sure counts as open, because a duty you cannot confirm is a duty you cannot prove.</p>
+  <p class="grouphead">Documentation and records</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="c-doc1">Technical documentation written <span>Article 11. What the system does, the data it was built on, how it was tested, and its limits.</span></label>
+      <select id="c-doc1"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-doc2">Instructions for use ready <span>Article 13. What the system is for, how to run it, and what to do when it is wrong.</span></label>
+      <select id="c-doc2"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-doc3">Logs kept <span>Articles 12 and 19. Automatic logs kept for the required period, so an incident can be traced.</span></label>
+      <select id="c-doc3"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+  </div>
+  <p class="grouphead">Oversight and quality</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="c-ov1">Human oversight named <span>Articles 14 and 26. A named person oversees the system and can stop it.</span></label>
+      <select id="c-ov1"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-ov2">Accuracy, robustness, and cybersecurity tested <span>Article 15. Tested against the levels you claim, with the results kept.</span></label>
+      <select id="c-ov2"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-ov3">Data governance in place <span>Article 10. Where the training and input data came from, how it was checked, and what bias you looked for.</span></label>
+      <select id="c-ov3"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+  </div>
+  <p class="grouphead">People and transparency</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="c-tr1">Transparency notice drafted <span>Article 50. Users are told they are dealing with AI, and AI-generated content is marked.</span></label>
+      <select id="c-tr1"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-tr2">AI literacy training done <span>Article 4, in force since 2 February 2025. Staff who build or use the system know what it can and cannot do.</span></label>
+      <select id="c-tr2"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-tr3">Fundamental rights impact assessment done <span>Article 27. Who the system affects, what could go wrong, and what you will do about it, where your role requires it.</span></label>
+      <select id="c-tr3"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+  </div>
+  <p class="grouphead">Compliance process</p>
+  <div class="qgrid">
+    <div class="q">
+      <label for="c-cp1">Conformity assessment planned <span>Article 43. Internal control or a notified body, and the declaration of conformity that follows.</span></label>
+      <select id="c-cp1"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-cp2">EU database registration planned <span>Article 49. Register the system in the EU database before it is placed on the market.</span></label>
+      <select id="c-cp2"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-cp3">Serious incident reporting in place <span>Article 73. Who reports, to whom, and within the deadline.</span></label>
+      <select id="c-cp3"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+    <div class="q">
+      <label for="c-gp1">Copyright policy and training-data summary ready <span>Article 53. The policy honours text-and-data-mining opt-outs, and the training content is summarised.</span></label>
+      <select id="c-gp1"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option><option value="not-sure">Not sure</option></select>
+    </div>
+  </div>
+
+  <button class="runbtn" id="runBtn" type="button">Check my readiness</button>
+  <button class="printbtn" id="printBtn" type="button">Print</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <div class="howto">
+    <h3>How the check works</h3>
+    <ol>
+      <li><b>Classify first.</b> The Act sorts systems by what they do: banned practices, high risk, transparency only, or minimal risk. The classification drives every duty that follows.</li>
+      <li><b>Read the date, not just the duty.</b> Prohibitions apply since 2 February 2025. General-purpose AI duties apply since 2 August 2025. Transparency duties apply from 2 August 2026. High-risk duties apply from 2 December 2027 for Annex III uses and from 2 August 2028 for Annex I products, after the Digital Omnibus moved both dates back. Many summaries online still show the old dates.</li>
+      <li><b>Score only what applies.</b> A minimal-risk system owes only AI literacy. A high-risk deployer owes oversight, logs, and the impact assessment, not the provider's conformity assessment. The score is the share of your applicable duties that are done.</li>
+      <li><b>Close the heaviest gap first.</b> The gaps are ordered by the points they are worth, so the first fix buys the most readiness. Work the list in order and re-run the check.</li>
+    </ol>
+  </div>
+
+  <div class="sources">
+    <p>Sources: Regulation (EU) 2024/1689, the EU AI Act, in force since 1 August 2024, with application dates set by Article 113; Regulation (EU) 2026/1744, the Digital Omnibus on AI, which moved the high-risk application dates to 2 December 2027 (Annex III) and 2 August 2028 (Annex I); <a href="https://www.docker.com/blog/what-does-eu-ai-act-compliance-require/">Docker, What Does EU AI Act Compliance Require?</a>; <a href="https://casrai.org/dictionary/term/eu-ai-act">CASRAI, EU AI Act: Risk Tiers, GPAI, Timeline</a>; and the governance frame from Janaki's article <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">Harness Engineering: The Discipline That Separates Production AI from a Demo</a>. The weights, verdict bands, and day rates are planning rules from practice, not vendor numbers. Fines: up to 35 million euro or 7 percent of worldwide annual turnover for prohibited practices, up to 15 million euro or 3 percent for most other violations.</p>
+  </div>
+</main>
+<footer>
+  <h2>Talk to Janaki</h2>
+  <p>Email Janaki with your classification and your score, or book a session to work through the gaps together. Bring the use case, the role, and the date the duties bite: <b>gjanaki360@gmail.com</b>.</p>
+  <a class="cta" href="mailto:gjanaki360@gmail.com?subject=EU%20AI%20Act%20readiness%20check">Email Janaki with my classification and score &rarr;</a>
+</footer>
+</div>
+<script>
+var USECASES = {
+  "internal-drafting": {label: "Internal drafting and summarising", tier: "minimal"},
+  "support-chat": {label: "Customer support chatbot", tier: "limited"},
+  "content-gen": {label: "Content generation for publication", tier: "limited"},
+  "recruitment": {label: "CV screening and recruitment", tier: "high-iii"},
+  "credit": {label: "Creditworthiness or insurance pricing", tier: "high-iii"},
+  "education": {label: "Exam scoring or admissions", tier: "high-iii"},
+  "biometrics": {label: "Biometric identification or categorisation", tier: "high-iii"},
+  "infra": {label: "Operating critical infrastructure", tier: "high-iii"},
+  "safety-product": {label: "Safety component of a regulated product", tier: "high-i"},
+  "gpai-model": {label: "General-purpose AI model", tier: "gpai"}
+};
+var CHECKS = [
+  {id: "doc1", label: "Technical documentation written", article: "Article 11", weight: 10, effort: 5, fix: "Write the technical documentation: what the system does, the data it was built on, how it was tested, and its limits."},
+  {id: "doc2", label: "Instructions for use ready", article: "Article 13", weight: 8, effort: 2, fix: "Write the instructions for use: what the system is for, how to run it, and what to do when it is wrong."},
+  {id: "doc3", label: "Logs kept", article: "Articles 12 and 19", weight: 8, effort: 3, fix: "Switch logging on and keep the logs for the period the Act requires, so an incident can be traced."},
+  {id: "ov1", label: "Human oversight named", article: "Articles 14 and 26", weight: 10, effort: 3, fix: "Name the person who oversees the system, give them the power to stop it, and write down when they must step in."},
+  {id: "ov2", label: "Accuracy, robustness, and cybersecurity tested", article: "Article 15", weight: 8, effort: 5, fix: "Test accuracy, robustness, and cybersecurity against the levels you claim, and keep the test results."},
+  {id: "ov3", label: "Data governance in place", article: "Article 10", weight: 8, effort: 4, fix: "Write down where the training and input data came from, how it was checked, and what bias you looked for."},
+  {id: "tr1", label: "Transparency notice drafted", article: "Article 50", weight: 8, effort: 1, fix: "Draft the notice users see: they are talking to AI, and the content is AI-generated."},
+  {id: "tr2", label: "AI literacy training done", article: "Article 4", weight: 8, effort: 2, fix: "Train the staff who build or use the system: what it can and cannot do, and what the Act asks of them."},
+  {id: "tr3", label: "Fundamental rights impact assessment done", article: "Article 27", weight: 8, effort: 4, fix: "Carry out the fundamental rights impact assessment: who the system affects, what could go wrong, and what you will do about it."},
+  {id: "cp1", label: "Conformity assessment planned", article: "Article 43", weight: 8, effort: 6, fix: "Plan the conformity assessment: internal control or a notified body, and the declaration of conformity that follows."},
+  {id: "cp2", label: "EU database registration planned", article: "Article 49", weight: 6, effort: 1, fix: "Register the system in the EU database before it is placed on the market."},
+  {id: "cp3", label: "Serious incident reporting in place", article: "Article 73", weight: 6, effort: 2, fix: "Set up serious-incident reporting: who reports, to whom, and within the deadline."},
+  {id: "gp1", label: "Copyright policy and training-data summary ready", article: "Article 53", weight: 4, effort: 3, fix: "Write the copyright policy, honour text-and-data-mining opt-outs, and publish the training-data summary."}
+];
+var PHASES = [
+  {name: "Classify and assign ownership", share: 0.20, detail: "Write the classification down with the article it rests on, name one owner, and confirm the date the duties bite."},
+  {name: "Write the documentation", share: 0.35, detail: "Technical documentation, instructions for use, and the data governance note, in that order."},
+  {name: "Build oversight, logging, and the notice", share: 0.30, detail: "Name the overseer and the stop rule, switch logging on, and draft the transparency notice."},
+  {name: "Test, register, and go live", share: 0.15, detail: "Run the accuracy and robustness tests, plan the conformity assessment, and register in the EU database."}
+];
+var TIER_LABELS = {
+  "prohibited": "Prohibited practice",
+  "high-iii": "High risk, Annex III",
+  "high-i": "High risk, Annex I",
+  "limited": "Limited risk, transparency duties",
+  "minimal": "Minimal risk",
+  "outside": "Outside the Act's scope",
+  "unclassified": "Not classified yet"
+};
+function applicableCheck(id, ctx) {
+  var isProvider = ctx.role === "provider" || ctx.role === "both";
+  var isDeployer = ctx.role === "deployer" || ctx.role === "both";
+  var high = ctx.tier === "high-iii" || ctx.tier === "high-i";
+  switch (id) {
+    case "doc1": return isProvider && (high || ctx.gpai);
+    case "doc2": return isProvider && high;
+    case "doc3": return high;
+    case "ov1": return high;
+    case "ov2": return isProvider && high;
+    case "ov3": return isProvider && high;
+    case "tr1": return ctx.tier === "limited" || (high && ctx.hasTransparency);
+    case "tr2": return true;
+    case "tr3": return isDeployer && high;
+    case "cp1": return isProvider && high;
+    case "cp2": return isProvider && high;
+    case "cp3": return high;
+    case "gp1": return ctx.gpai;
+  }
+  return false;
+}
+function obligationsFor(tier, role, gpai) {
+  var isProvider = role === "provider" || role === "both";
+  var isDeployer = role === "deployer" || role === "both";
+  var list = [];
+  if (tier === "prohibited") {
+    list.push({text: "Stop. The practice is banned outright.", article: "Article 5", from: "2 February 2025"});
+    list.push({text: "Fine of up to 35 million euro or 7 percent of worldwide annual turnover.", article: "Article 99", from: "2 February 2025"});
+    list.push({text: "A ninth ban, on apps that create sexualised images of real people without consent, applies from 2 December 2026.", article: "Article 5", from: "2 December 2026"});
+    return list;
+  }
+  if (tier === "high-iii" || tier === "high-i") {
+    var from = tier === "high-iii" ? "2 December 2027" : "2 August 2028";
+    if (isProvider) {
+      list.push({text: "Run a risk management system across the system lifetime.", article: "Article 9", from: from});
+      list.push({text: "Apply data governance to training, validation, and test data.", article: "Article 10", from: from});
+      list.push({text: "Write the technical documentation.", article: "Article 11", from: from});
+      list.push({text: "Keep automatic logs.", article: "Article 12", from: from});
+      list.push({text: "Write instructions for use, including the limits.", article: "Article 13", from: from});
+      list.push({text: "Build in human oversight, with a person able to stop the system.", article: "Article 14", from: from});
+      list.push({text: "Meet the accuracy, robustness, and cybersecurity levels claimed.", article: "Article 15", from: from});
+      list.push({text: "Pass a conformity assessment before placing it on the market.", article: "Article 43", from: from});
+      list.push({text: "Register the system in the EU database.", article: "Article 49", from: from});
+      list.push({text: "Report serious incidents.", article: "Article 73", from: from});
+    }
+    if (isDeployer) {
+      list.push({text: "Use the system as the provider's instructions say.", article: "Article 26", from: from});
+      list.push({text: "Keep a named person overseeing it, able to stop it.", article: "Article 26", from: from});
+      list.push({text: "Monitor how it runs and keep the logs.", article: "Article 26", from: from});
+      list.push({text: "Tell workers and their representatives when it is used at work.", article: "Article 26(7)", from: from});
+      list.push({text: "Carry out a fundamental rights impact assessment where the role requires it.", article: "Article 27", from: from});
+      list.push({text: "Report serious incidents to the provider.", article: "Article 26", from: from});
+    }
+  } else if (tier === "limited") {
+    list.push({text: "Tell people they are talking to AI, before the conversation starts.", article: "Article 50(1)", from: "2 August 2026"});
+    list.push({text: "Mark AI-generated text, images, audio, and video as AI-generated.", article: "Article 50(2)", from: "2 August 2026"});
+    list.push({text: "Disclose deepfakes and synthetic media of real people.", article: "Article 50(4)", from: "2 August 2026"});
+  } else if (tier === "minimal") {
+    list.push({text: "No mandatory duties under the Act for this use.", article: "Act", from: "No date"});
+    list.push({text: "Train the staff who build or use the system (AI literacy).", article: "Article 4", from: "2 February 2025"});
+    list.push({text: "Voluntary codes of conduct are the route to show good practice.", article: "Article 95", from: "Voluntary"});
+  } else if (tier === "outside") {
+    list.push({text: "The Act reaches any provider or deployer whose AI output is used in the EU, wherever the organisation sits. If that changes, classify again.", article: "Article 2", from: "In force since 1 August 2024"});
+  }
+  if (gpai && tier !== "prohibited") {
+    list.push({text: "Write the technical documentation for the model.", article: "Article 53(1)(a)", from: "2 August 2025"});
+    list.push({text: "Write the documentation downstream providers need.", article: "Article 53(1)(b)", from: "2 August 2025"});
+    list.push({text: "Publish a copyright policy that honours opt-outs.", article: "Article 53(1)(c)", from: "2 August 2025"});
+    list.push({text: "Publish a summary of the training content.", article: "Article 53(1)(d)", from: "2 August 2025"});
+    list.push({text: "Models trained with more than 10^25 floating point operations carry extra duties as systemic-risk models.", article: "Article 55", from: "2 August 2025"});
+  }
+  return list;
+}
+function round1(n) { return Math.round(n * 10) / 10; }
+function fmt(n) { return Number(n).toLocaleString("en-US"); }
+function fmt1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+function scoreCls(s) { return s >= 85 ? "green" : (s >= 50 ? "amber" : "red"); }
+function checkAct(s) {
+  var out = {tier: "unclassified", tierLabel: TIER_LABELS.unclassified, score: null, verdict: "Answer the first three questions first", verdictCls: "amber", obligations: [], gaps: [], topFixes: [], effortDays: 0, weeksOne: 0, weeksTwo: 0, phases: [], gpai: false, hasTransparency: false, applicableMax: 0, earned: 0, useCaseLabel: ""};
+  if (!s.role || !s.eu || !s.useCase) return out;
+  var uc = USECASES[s.useCase];
+  if (!uc) return out;
+  out.useCaseLabel = uc.label;
+  if (s.eu === "none") {
+    out.tier = "outside";
+    out.tierLabel = TIER_LABELS.outside;
+    out.verdict = "Outside the Act's scope";
+    out.verdictCls = "green";
+    out.obligations = obligationsFor("outside", s.role, false);
+    return out;
+  }
+  var prohibited = ["p1", "p2", "p3", "p4", "p5"].some(function (k) { return s.prohibited[k] === "yes"; });
+  var hasTransparency = ["t1", "t2", "t3"].some(function (k) { return s.transparency[k] === "yes"; });
+  out.hasTransparency = hasTransparency;
+  var gpai = s.gpai === "yes" || uc.tier === "gpai";
+  out.gpai = gpai;
+  var tier;
+  if (prohibited) tier = "prohibited";
+  else if (uc.tier === "high-iii") tier = "high-iii";
+  else if (uc.tier === "high-i") tier = "high-i";
+  else if (uc.tier === "limited" || hasTransparency) tier = "limited";
+  else tier = "minimal";
+  out.tier = tier;
+  out.tierLabel = TIER_LABELS[tier];
+  out.obligations = obligationsFor(tier, s.role, gpai);
+  if (tier === "prohibited") {
+    out.score = 0;
+    out.verdict = "Prohibited: do not deploy";
+    out.verdictCls = "red";
+    return out;
+  }
+  var ctx = {role: s.role, tier: tier, gpai: gpai, hasTransparency: hasTransparency};
+  var applicable = CHECKS.filter(function (c) { return applicableCheck(c.id, ctx); });
+  var max = 0, earned = 0;
+  applicable.forEach(function (c) {
+    max += c.weight;
+    if (s.checks[c.id] === "yes") earned += c.weight;
+  });
+  out.applicableMax = max;
+  out.earned = earned;
+  var score = max > 0 ? Math.round(100 * earned / max) : 0;
+  out.score = score;
+  if (score >= 85) { out.verdict = "Ready for the date the duties bite"; out.verdictCls = "green"; }
+  else if (score >= 50) { out.verdict = "Close the gaps before the date"; out.verdictCls = "amber"; }
+  else { out.verdict = "Not ready yet"; out.verdictCls = "red"; }
+  var gaps = [];
+  applicable.forEach(function (c) {
+    var a = s.checks[c.id] || "";
+    if (a !== "yes") {
+      gaps.push({id: c.id, question: c.label, article: c.article, weight: c.weight, effort: c.effort, fix: c.fix, answer: a === "no" ? "No" : (a === "not-sure" ? "Not sure" : "Not answered")});
+    }
+  });
+  gaps.sort(function (a, b) { return b.weight - a.weight || (a.id < b.id ? -1 : 1); });
+  out.gaps = gaps;
+  out.topFixes = gaps.slice(0, 3);
+  var effort = 0;
+  gaps.forEach(function (g) { effort += g.effort; });
+  out.effortDays = effort;
+  out.weeksOne = round1(effort / 5);
+  out.weeksTwo = round1(effort / 10);
+  var phases = [];
+  if (effort > 0) {
+    var acc = 0;
+    PHASES.forEach(function (ph, i) {
+      var days;
+      if (i < PHASES.length - 1) { days = round1(effort * ph.share); acc += days; }
+      else { days = round1(effort - acc); }
+      if (days < 0.1) days = 0.1;
+      phases.push({name: ph.name, detail: ph.detail, days: days});
+    });
+  } else {
+    PHASES.forEach(function (ph) { phases.push({name: ph.name, detail: ph.detail, days: 0}); });
+  }
+  out.phases = phases;
+  return out;
+}
+var selectedRole = "", selectedEu = "", selectedUseCase = "";
+function setActive(rowId, attr, value) {
+  document.querySelectorAll("#" + rowId + " .pick").forEach(function (b) {
+    b.classList.toggle("active", b.getAttribute(attr) === value);
+  });
+}
+document.querySelectorAll("#roleRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () { selectedRole = b.getAttribute("data-role"); setActive("roleRow", "data-role", selectedRole); });
+});
+document.querySelectorAll("#euRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () { selectedEu = b.getAttribute("data-eu"); setActive("euRow", "data-eu", selectedEu); });
+});
+document.querySelectorAll("#usecaseRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () { selectedUseCase = b.getAttribute("data-usecase"); setActive("usecaseRow", "data-usecase", selectedUseCase); });
+});
+function readState() {
+  var st = {role: selectedRole, eu: selectedEu, useCase: selectedUseCase, prohibited: {}, transparency: {}, gpai: "", checks: {}};
+  ["p1", "p2", "p3", "p4", "p5"].forEach(function (k) { st.prohibited[k] = document.getElementById(k).value || ""; });
+  ["t1", "t2", "t3"].forEach(function (k) { st.transparency[k] = document.getElementById(k).value || ""; });
+  st.gpai = document.getElementById("gpaiSel").value || "";
+  CHECKS.forEach(function (c) { st.checks[c.id] = document.getElementById("c-" + c.id).value || ""; });
+  return st;
+}
+var PRESETS = {
+  drafting: {role: "deployer", eu: "eu-users", useCase: "internal-drafting", prohibited: {p1: "no", p2: "no", p3: "no", p4: "no", p5: "no"}, transparency: {t1: "no", t2: "no", t3: "no"}, gpai: "no", checks: {tr2: "yes"}},
+  recruitment: {role: "deployer", eu: "eu-users", useCase: "recruitment", prohibited: {p1: "no", p2: "no", p3: "no", p4: "no", p5: "no"}, transparency: {t1: "no", t2: "no", t3: "no"}, gpai: "no", checks: {doc3: "yes", ov1: "yes", tr2: "yes", tr3: "not-sure", cp3: "no"}},
+  chatbot: {role: "deployer", eu: "eu-users", useCase: "support-chat", prohibited: {p1: "no", p2: "no", p3: "no", p4: "no", p5: "no"}, transparency: {t1: "yes", t2: "yes", t3: "no"}, gpai: "no", checks: {tr1: "no", tr2: "yes"}}
+};
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) return;
+  selectedRole = p.role; selectedEu = p.eu; selectedUseCase = p.useCase;
+  setActive("roleRow", "data-role", selectedRole);
+  setActive("euRow", "data-eu", selectedEu);
+  setActive("usecaseRow", "data-usecase", selectedUseCase);
+  ["p1", "p2", "p3", "p4", "p5"].forEach(function (k) { document.getElementById(k).value = p.prohibited[k] || ""; });
+  ["t1", "t2", "t3"].forEach(function (k) { document.getElementById(k).value = p.transparency[k] || ""; });
+  document.getElementById("gpaiSel").value = p.gpai || "";
+  CHECKS.forEach(function (c) { document.getElementById("c-" + c.id).value = p.checks[c.id] || ""; });
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+}
+document.querySelectorAll("#presetRow .pick").forEach(function (b) {
+  b.addEventListener("click", function () { applyPreset(b.getAttribute("data-preset")); });
+});
+document.getElementById("clearBtn").addEventListener("click", function () {
+  selectedRole = ""; selectedEu = ""; selectedUseCase = "";
+  setActive("roleRow", "data-role", "");
+  setActive("euRow", "data-eu", "");
+  setActive("usecaseRow", "data-usecase", "");
+  ["p1", "p2", "p3", "p4", "p5", "t1", "t2", "t3", "gpaiSel"].forEach(function (id) { document.getElementById(id).value = ""; });
+  CHECKS.forEach(function (c) { document.getElementById("c-" + c.id).value = ""; });
+  document.getElementById("msg").textContent = "";
+  document.getElementById("results").innerHTML = "";
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+function render(r) {
+  var out = document.getElementById("results");
+  var roleLabel = selectedRole === "provider" ? "Provider" : (selectedRole === "deployer" ? "Deployer" : "Provider and deployer");
+  var scoreHtml = r.score === null ? '<p class="score">Not scored</p>' : '<p class="score ' + scoreCls(r.score) + '">' + r.score + ' / 100</p>';
+  var useHtml = r.useCaseLabel ? '<p>Assistant under review: <b>' + r.useCaseLabel + '</b></p>' : '';
+  var gpaiHtml = r.gpai ? '<p><b>General-purpose AI model duties also apply</b> (Article 53, since 2 August 2025).</p>' : '';
+  var scoreNote = '';
+  if (r.tier === "prohibited") scoreNote = '<p>The practice is banned, so there is nothing to make ready. Stop the use, or change it so no banned practice remains.</p>';
+  else if (r.tier === "outside") scoreNote = '<p>No score applies, because the Act does not reach this system. Re-run the check if the system gains EU users or its output is used in the EU.</p>';
+  else if (r.tier === "minimal") scoreNote = '<p>Only one duty applies to a minimal-risk system: AI literacy, in force since 2 February 2025. Everything else is voluntary.</p>';
+  else scoreNote = '<p>Your plan leaves <b>' + r.gaps.length + ' open gap' + (r.gaps.length === 1 ? '' : 's') + '</b>, worth <b>' + fmt1(r.effortDays) + ' person-days</b> to fix (' + fmt1(r.weeksOne) + ' weeks for one person, ' + fmt1(r.weeksTwo) + ' for a team of two). The score counts only the duties that apply to this classification: <b>' + r.earned + ' of ' + r.applicableMax + ' points</b> are covered.</p>';
+  var obRows = r.obligations.map(function (o) {
+    return "<tr><td><b>" + o.text + "</b></td><td>" + o.article + "</td><td>" + o.from + "</td></tr>";
+  }).join("");
+  var obHtml = '<div class="card"><h3>The obligations that apply</h3><p>Read the date with the duty. The high-risk dates below are the Digital Omnibus dates; many summaries online still show the old ones.</p><table><tr><th>Obligation</th><th>Article</th><th>Applies from</th></tr>' + obRows + '</table></div>';
+  var gapsHtml = r.gaps.length ? r.gaps.map(function (g) {
+    return '<div class="card cause"><h3>' + g.question + ' <span class="pill amber">' + g.weight + ' points open</span></h3><p>' + g.article + ' &middot; Answer: <b>' + g.answer + '</b>. ' + g.fix + ' About ' + g.effort + ' person-days.</p></div>';
+  }).join("") : '<div class="card gate"><h3>No open gaps</h3><p>Every duty that applies is covered. Keep it that way with a re-check on every release and a review before each new use of the system.</p></div>';
+  var topHtml = r.topFixes.length ? '<div class="card crit"><h3>The three fixes that matter most</h3><ol style="margin-left:20px;color:var(--muted)">' + r.topFixes.map(function (f, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + f.question + "</b> (" + f.weight + " points open): " + f.fix + "</li>"; }).join("") + '</ol></div>' : '';
+  var phasesHtml = '<div class="card gate"><h3>The plan in four phases</h3><ol style="margin-left:20px;color:var(--muted)">' + r.phases.map(function (ph, i) { return "<li style=\"margin-bottom:8px\"><b>" + (i + 1) + ". " + ph.name + "</b> (" + fmt1(ph.days) + " days): " + ph.detail + "</li>"; }).join("") + '</ol></div>';
+  out.innerHTML =
+    '<div class="scorecard">' + scoreHtml +
+    '<p class="verdict ' + r.verdictCls + '">' + r.verdict + '</p>' +
+    '<p>Classification: <b>' + r.tierLabel + '</b> &middot; Role: <b>' + roleLabel + '</b></p>' +
+    useHtml + gpaiHtml + scoreNote + '</div>' +
+    obHtml + topHtml + phasesHtml + gapsHtml +
+    '<div class="card gate"><h3>After the plan: a short checklist</h3><p><span id="checkCount">Checklist: 0 of 10 done</span></p><ul class="checklist">' +
+    '<li><label><input type="checkbox"> Wrote the classification down with the article it rests on</label></li>' +
+    '<li><label><input type="checkbox"> Named one owner for AI Act compliance</label></li>' +
+    '<li><label><input type="checkbox"> Wrote the technical documentation</label></li>' +
+    '<li><label><input type="checkbox"> Wrote the instructions for use</label></li>' +
+    '<li><label><input type="checkbox"> Named the human overseer and the stop rule</label></li>' +
+    '<li><label><input type="checkbox"> Drafted the transparency notice for users</label></li>' +
+    '<li><label><input type="checkbox"> Trained the staff who build or use the system</label></li>' +
+    '<li><label><input type="checkbox"> Tested accuracy, robustness, and cybersecurity</label></li>' +
+    '<li><label><input type="checkbox"> Planned the conformity assessment and the EU database registration</label></li>' +
+    '<li><label><input type="checkbox"> Set up logging and serious-incident reporting</label></li>' +
+    '</ul></div>';
+  out.querySelectorAll(".checklist input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      var done = out.querySelectorAll(".checklist input:checked").length;
+      var cc = document.getElementById("checkCount");
+      if (cc) { cc.textContent = "Checklist: " + done + " of 10 done"; }
+    });
+  });
+}
+function runPlan() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  var st = readState();
+  if (!st.role || !st.eu || !st.useCase) {
+    msg.textContent = "Pick a role, an EU connection, and a use case first.";
+    document.getElementById("results").innerHTML = "";
+    return;
+  }
+  var r = checkAct(st);
+  render(r);
+}
+document.getElementById("runBtn").addEventListener("click", runPlan);
+</script>
+</body>
+</html>
