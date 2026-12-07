@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Attribute Rules Planner: catch bad data at the keyboard, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Enterprise Attribute Rules Planner by Janaki Gattu. Pick the rule types, test the Arcade, and get the readiness score, the gaps, and the work to close them. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grouphead{font-size:1.05rem;font-weight:800;margin:22px 0 4px;color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td .fix{color:var(--muted)}
+  .barwrap{background:var(--bg2);border-radius:999px;height:10px;margin-top:8px;overflow:hidden}
+  .barwrap .bar{height:100%;background:var(--accent)}
+  .barwrap .bar.amber{background:var(--amber)}
+  .barwrap .bar.red{background:var(--red)}
+  .gaps{margin-top:18px}
+  .gaps h3{font-size:1.05rem;margin-bottom:8px}
+  .gaps li{margin:0 0 10px 18px;color:var(--muted)}
+  .gaps li b{color:var(--text)}
+  .gaps li .fix{color:var(--muted)}
+  .checklist{margin-top:18px}
+  .checklist h3{font-size:1.05rem;margin-bottom:8px}
+  .checklist li{margin:0 0 6px 18px;color:var(--muted)}
+  .checklist li b{color:var(--text)}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.92rem}
+  .sources li{margin:0 0 6px 18px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-top:6px}
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--faint);font-size:.9rem}
+  @media print{header .back,.pickrow,.clearbtn,.runbtn,.printbtn,.qgrid,.grouphead{display:none}body{background:#fff;color:#000}.scorecard,.honest,.cta{background:#fff;border-color:#999}.lede,.scorecard p,.gaps li,.checklist li,.sources{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Working planner &middot; ArcGIS Enterprise</p>
+  <h1>ArcGIS Enterprise Attribute Rules Planner</h1>
+  <p class="lede">Bad data caught at the keyboard costs a minute. The same error found in a report costs a week. <b>Pick the rule types, test the Arcade, and get the readiness score, the rule counts, and the work to close the gaps.</b></p>
+  <div class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. The attribute rule facts on this page come from Esri documentation, cited below: three rule types, immediate rules that run during the edit and deferred rules that run when you evaluate them, and batch and validation rules that only run on branch versioned data through a service with the Validation capability. The scoring weights and verdict bands are planning rules from practice, not vendor numbers.</div>
+</header>
+<main>
+  <h2>Start with a common case, or answer from scratch</h2>
+  <p class="secnote">Three presets. Pick one, then change anything that does not match your data.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The rules, in numbers</h2>
+  <div class="qgrid">
+    <div class="q"><label for="domain">What does the data describe</label>
+      <select id="domain">
+        <option value="utility">Utility network assets</option>
+        <option value="parcels">Parcels and land records</option>
+        <option value="addresses">Addresses</option>
+        <option value="assets">Facilities and assets</option>
+        <option value="field">Field data collection</option>
+        <option value="other">Something else</option>
+      </select>
+    </div>
+    <div class="q"><label for="versioning">How is the data versioned</label>
+      <select id="versioning">
+        <option value="branch">Branch versioned</option>
+        <option value="traditional">Traditional versioned</option>
+        <option value="none">Not versioned</option>
+      </select>
+    </div>
+    <div class="q"><label for="calcImmediate">Immediate calculation rules</label>
+      <input id="calcImmediate" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="calcBatch">Batch calculation rules</label>
+      <input id="calcBatch" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="constraint">Constraint rules</label>
+      <input id="constraint" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="validation">Validation rules</label>
+      <input id="validation" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="fields">Fields the rules touch</label>
+      <input id="fields" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="editors">Editors who will edit this data</label>
+      <input id="editors" type="number" min="0" step="1" value="0">
+    </div>
+  </div>
+
+  <h2>2. Rule design</h2>
+  <p class="secnote">Answer honestly. Not sure counts as half the points and lands on the list of things to verify before building.</p>
+  <div id="designChecks"></div>
+
+  <h2>3. Data model fit</h2>
+  <div id="modelChecks"></div>
+
+  <h2>4. Testing and rollout</h2>
+  <div id="testingChecks"></div>
+
+  <h2>5. Operations</h2>
+  <div id="opsChecks"></div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my attribute rules</button>
+  <button class="printbtn" id="printBtn" type="button">Print checklist</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>How the score works</h2>
+  <p class="secnote">Rule design is worth 30 points, data model fit 30, testing and rollout 25, and operations 15. Yes earns the full points, No earns none, Not sure earns half. One rule overrides the score: if any Arcade expression has not been tested on real rows, the verdict is Not ready yet whatever the score says, because an untested expression is the fastest way to block every edit or write the wrong value into every feature.</p>
+
+  <h2>What evaluating a rule does</h2>
+  <p class="secnote">Immediate calculation and constraint rules run during the edit itself: the calculation runs first, then the constraint, and a constraint that fails returns its error message and can block the edit. Batch calculation and validation rules do not run during the edit. They run when you evaluate them, with the Error Inspector or the Evaluate Rules tool, batch first and then validation, and the errors they find become error features you can work through. A Validation Status field is added to the dataset when the first batch or validation rule is created, and it tracks whether each feature still needs a calculation or a validation. The GIS Data Quality Scorecard, the Enterprise Geodatabase Design Planner, and the ArcGIS Enterprise Branch Versioning Planner on this site cover the steps around it: the quality of the data the rules protect, the geodatabase the rules live in, and the versioning the deferred rules need.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Evaluate attribute rules, ArcGIS Pro documentation: immediate calculation and constraint rules are evaluated during the edit, calculation first and then constraint; batch calculation and validation rules are evaluated at a user-specified time with the Error Inspector or the Evaluate Rules tool, batch first and then validation; the Validation Status field is added when the first batch or validation rule is created. <a href="https://pro.arcgis.com/en/pro-app/3.3/help/data/geodatabases/overview/evaluate-attribute-rules.htm">pro.arcgis.com</a></li>
+      <li>Calculation attribute rules, ArcGIS Pro documentation: calculation rules populate a field automatically, as immediate rules or as batch rules evaluated at a user-specified time; batch calculation and validation rules are only supported on branch versioned datasets in an enterprise geodatabase, and are evaluated through a feature service with the Validation capability. <a href="https://pro.arcgis.com/en/pro-app/3.4/help/data/geodatabases/overview/calculation-attribute-rules.htm">pro.arcgis.com</a></li>
+      <li>Add Attribute Rule, ArcGIS Pro documentation: batch calculation and validation rules in an enterprise geodatabase need a database connection set to Branch versioning, the dataset must have a GlobalID field, editor tracking must be enabled to add them, and adding a rule needs an exclusive lock on the dataset; once a rule is added the minimum client is ArcGIS Pro 2.1 and the dataset is no longer available in ArcMap. <a href="https://pro.arcgis.com/en/pro-app/2.7/tool-reference/data-management/add-attribute-rule.htm">pro.arcgis.com</a></li>
+      <li>Attribute Rules: What is new in ArcGIS Pro 2.3 and ArcGIS Enterprise 10.7, Esri blog: immediate rules arrived in Pro 2.2, batch calculation and validation rules arrived in Pro 2.3 and Enterprise 10.7, and the Arcade FeatureSet type lets a rule look at other features, for example to stop parcels that intersect other parcels. <a href="https://www.esri.com/arcgis-blog/products/arcgis-pro/data-management/attribute-rules-whats-new-in-arcgis-pro-2-3-and-arcgis-enterprise-10-7">esri.com</a></li>
+      <li>Attribute Rule properties, ArcGIS Pro documentation: for calculation rules the evaluation order is the order the rules were added, so a rule that feeds another must be added first. <a href="https://pro.arcgis.com/en/pro-app/3.3/arcpy/functions/attribute-rule-properties.htm">pro.arcgis.com</a></li>
+    </ul>
+  </div>
+
+  <div class="cta">
+    <h2>Ready to build, or stuck on the Arcade?</h2>
+    <p>Email Janaki at <a href="mailto:gjanaki360@gmail.com?subject=Attribute%20rules%20plan">gjanaki360@gmail.com</a> with the domain, the score, and the first gap, or <a href="../../index.html#book">book a session</a> and bring the dataset that needs the rules.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. Fifteen years in enterprise GIS, ten years administering ArcGIS Enterprise. <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a> &middot; <a href="https://github.com/janakigattu">GitHub</a></p>
+</footer>
+</div>
+<script>
+const CHECKS = [
+  {id:"ruleTypeChosen", group:"design", label:"Each rule has the right type: calculation to fill a value, constraint to block a bad edit, validation to flag it later", weight:8, fix:"Pick the type by what the rule must do. A calculation fills a field. A constraint stops the edit when the value is wrong. A validation rule finds the bad features after the edit, it never blocks one. A validation rule used where a constraint belongs lets bad data in and finds it later."},
+  {id:"arcadeTested", group:"design", label:"Every Arcade expression is tested on real rows before it is added as a rule", weight:8, fix:"Run every expression against real rows in the Arcade editor first, including the rows that should fail. An untested expression is the fastest way to block every edit or write the wrong value into every feature."},
+  {id:"subtypesSet", group:"design", label:"Rules are assigned to the right subtypes, not to the whole feature class", weight:7, fix:"Assign each rule to the subtype it belongs to. A rule on the whole class fires on features it was never written for, and the first editor to hit it will ask for the rules to be switched off."},
+  {id:"evaluationOrderChecked", group:"design", label:"The evaluation order is reviewed where one calculation feeds another", weight:7, fix:"List the calculation rules in the order they must run. The order is the order they were added, so a rule that reads a field another rule fills must be added after it. Check for circular dependencies before adding anything."},
+  {id:"globalIdPresent", group:"model", label:"A GlobalID field exists on the dataset", weight:10, fix:"Add a GlobalID field before adding rules. Batch calculation and validation rules need one, and without it the rules cannot be added at all."},
+  {id:"editorTrackingOn", group:"model", label:"Editor tracking is enabled on the dataset", weight:10, fix:"Turn editor tracking on before adding batch or validation rules. They need it, and the Validation Status field is tracked alongside it. It also tells you who made the edit a rule flagged."},
+  {id:"branchVersioned", group:"model", label:"Branch versioning is set, or every rule is immediate only", weight:10, fix:"Batch calculation and validation rules only run on branch versioned data in an enterprise geodatabase. Either register the data as branch versioned, or keep every rule immediate: an immediate calculation or a constraint. A deferred rule on traditionally versioned data cannot be evaluated."},
+  {id:"testedOnCopy", group:"testing", label:"The rules are tested on a copy of the data, not on production", weight:9, fix:"Copy the data, add the rules there, and edit it the way the editors will. Adding a rule needs an exclusive lock, so testing on production means stopping the services and locking the editors out."},
+  {id:"evaluatedBeforePublish", group:"testing", label:"Batch and validation rules are evaluated and their errors cleared before the service is published", weight:8, fix:"Evaluate the batch and validation rules on the copy and clear the errors in the Error Inspector before publishing. A service published with unevaluated rules ships the errors to the editors."},
+  {id:"validationCapabilityOn", group:"testing", label:"The feature service is published with the Validation capability enabled", weight:8, fix:"Enable the Validation capability when the service is published. Without it, batch and validation rules on the web layer cannot be evaluated, and the Error Inspector has nothing to work with."},
+  {id:"errorMessagesPlain", group:"ops", label:"Constraint error messages are written in plain language an editor can act on", weight:5, fix:"Write each message as what is wrong and what to do: the field, the allowed value, and the fix. An error number with no words sends the editor to the administrator, and the administrator to the documentation."},
+  {id:"rulesDocumented", group:"ops", label:"Every rule is documented: what it checks, who owns it, and its error number", weight:5, fix:"Write one line per rule: the name, the type, the field, the owner, and the error number. The next person to change the schema needs that list, not a guess."},
+  {id:"reviewAfterSchemaChange", group:"ops", label:"Rules are reviewed after every schema change, before editors are told to carry on", weight:5, fix:"Make it a step in the schema change: list the rules on the changed fields, re-test the expressions, and re-evaluate the deferred rules. A renamed field breaks every expression that names it, and the break shows up at the next edit."}
+];
+const GROUP_TITLES = {design:"Rule design", model:"Data model fit", testing:"Testing and rollout", ops:"Operations"};
+const PRESETS = [
+  {name:"Small water district", desc:"Water assets, branch versioned, 8 rules on 5 fields. Nearly ready.", state:{domain:"utility", versioning:"branch", calcImmediate:3, calcBatch:1, constraint:2, validation:2, fields:5, editors:3, answers:{ruleTypeChosen:"yes", arcadeTested:"yes", subtypesSet:"yes", evaluationOrderChecked:"yes", globalIdPresent:"yes", editorTrackingOn:"yes", branchVersioned:"yes", testedOnCopy:"yes", evaluatedBeforePublish:"yes", validationCapabilityOn:"yes", errorMessagesPlain:"yes", rulesDocumented:"yes", reviewAfterSchemaChange:"notsure"}}},
+  {name:"Mid-size electric utility", desc:"Electric assets, branch versioned, 17 rules on 9 fields. Two gaps and two open questions.", state:{domain:"utility", versioning:"branch", calcImmediate:6, calcBatch:2, constraint:5, validation:4, fields:9, editors:8, answers:{ruleTypeChosen:"yes", arcadeTested:"yes", subtypesSet:"yes", evaluationOrderChecked:"no", globalIdPresent:"yes", editorTrackingOn:"yes", branchVersioned:"yes", testedOnCopy:"yes", evaluatedBeforePublish:"yes", validationCapabilityOn:"notsure", errorMessagesPlain:"notsure", rulesDocumented:"yes", reviewAfterSchemaChange:"no"}}},
+  {name:"First attribute rules, large parcel fabric", desc:"Parcels, traditional versioning, 36 rules on 14 fields. The design is not settled.", state:{domain:"parcels", versioning:"traditional", calcImmediate:8, calcBatch:6, constraint:10, validation:12, fields:14, editors:15, answers:{ruleTypeChosen:"yes", arcadeTested:"notsure", subtypesSet:"no", evaluationOrderChecked:"notsure", globalIdPresent:"yes", editorTrackingOn:"yes", branchVersioned:"no", testedOnCopy:"no", evaluatedBeforePublish:"notsure", validationCapabilityOn:"no", errorMessagesPlain:"no", rulesDocumented:"notsure", reviewAfterSchemaChange:"no"}}}
+];
+const CHECKLIST = [
+  "List every rule with its type: calculation to fill a value, constraint to block a bad edit, validation to flag it later.",
+  "Check the dataset has a GlobalID field and editor tracking is on.",
+  "Decide the versioning: branch versioned for batch and validation rules, or immediate rules only.",
+  "Write each Arcade expression and test it on real rows, including the rows that should fail.",
+  "Assign each rule to the right subtype, and list the calculation rules in the order they must run.",
+  "Test the rules on a copy of the data, not on production.",
+  "Evaluate the batch and validation rules and clear the errors in the Error Inspector.",
+  "Publish the feature service with the Validation capability enabled.",
+  "Write each constraint error message in plain language: what is wrong, the allowed value, and the fix.",
+  "Document every rule with its owner and error number, and review the rules after every schema change."
+];
+const PHASES = [
+  {name:"Define the rules and expressions", share:0.4},
+  {name:"Test on a copy and evaluate", share:0.35},
+  {name:"Publish and hand over", share:0.25}
+];
+function round1(x){ return Math.round(x * 10) / 10; }
+function answerPoints(answer, weight){
+  if(answer === "yes") return weight;
+  if(answer === "notsure") return Math.floor(weight / 2);
+  return 0;
+}
+function planConfig(state){
+  const calcI = Number(state.calcImmediate) || 0;
+  const calcB = Number(state.calcBatch) || 0;
+  const con = Number(state.constraint) || 0;
+  const val = Number(state.validation) || 0;
+  const fields = Number(state.fields) || 0;
+  const editors = Number(state.editors) || 0;
+  const total = calcI + calcB + con + val;
+  const immediate = calcI + con;
+  const deferred = calcB + val;
+  const perField = fields > 0 ? round1(total / fields) : 0;
+  const perEditor = editors > 0 ? round1(total / editors) : 0;
+  let domainNote;
+  if(state.domain === "utility") domainNote = "Utility example: a validation rule that flags a device with no subnetwork controller, and a calculation rule that fills the subnetwork name.";
+  else if(state.domain === "parcels") domainNote = "Parcel example: a validation rule that flags a parcel overlapping another parcel, using a FeatureSet in Arcade.";
+  else if(state.domain === "addresses") domainNote = "Address example: a constraint rule that blocks an address with no house number, and a calculation rule that builds the full address from its parts.";
+  else if(state.domain === "assets") domainNote = "Asset example: a calculation rule that fills the install date from the work order, and a validation rule that flags an asset with no inspection date.";
+  else if(state.domain === "field") domainNote = "Field example: a constraint rule that blocks a form with no photo where one is required, and a calculation rule that stamps the crew and the date.";
+  else domainNote = "One rule per check: a calculation to fill a value, a constraint to block a bad edit, a validation to flag it later.";
+  let versionNote;
+  if(deferred > 0 && state.versioning !== "branch") versionNote = deferred + " deferred rule" + (deferred > 1 ? "s need" : " needs") + " branch versioning: batch calculation and validation rules only run on branch versioned data in an enterprise geodatabase. Switch the versioning, or make every rule immediate.";
+  else if(deferred > 0) versionNote = deferred + " deferred rule" + (deferred > 1 ? "s" : "") + " will run through the Validation capability: publish the service with Validation enabled and evaluate with the Error Inspector.";
+  else versionNote = "No deferred rules: every rule runs during the edit, so the Validation capability is not needed to evaluate them.";
+  let scaleNote = "";
+  if(total >= 25) scaleNote = "At " + total + " rules, manage them with the Export and Import Attribute Rules tools instead of adding them one by one, and keep the export in source control.";
+  if(perField > 3) scaleNote += (scaleNote ? " " : "") + "More than three rules on the average field: check the evaluation order, because one calculation feeding another runs in the order the rules were added.";
+  let editorNote = "";
+  if(editors > 0 && perEditor > 10) editorNote = perEditor + " rules per editor is a lot to keep straight: name one owner for the rule set, not one owner per rule.";
+  return {total:total, immediate:immediate, deferred:deferred, perField:perField, perEditor:perEditor, domainNote:domainNote, versionNote:versionNote, scaleNote:scaleNote, editorNote:editorNote};
+}
+function compute(state){
+  const a = state.answers || {};
+  let score = 0;
+  const groups = {design:0, model:0, testing:0, ops:0};
+  const groupMax = {design:0, model:0, testing:0, ops:0};
+  const gaps = [];
+  const toVerify = [];
+  CHECKS.forEach(function(c){
+    groupMax[c.group] += c.weight;
+    const ans = a[c.id] || "notsure";
+    const pts = answerPoints(ans, c.weight);
+    score += pts; groups[c.group] += pts;
+    if(ans === "no") gaps.push(c);
+    if(ans === "notsure") toVerify.push(c);
+  });
+  const blocked = (a.arcadeTested || "notsure") === "no";
+  let verdict, band;
+  if(blocked || score < 60){ verdict = "Not ready yet"; band = "red"; }
+  else if(score < 85){ verdict = "Fix the gaps first"; band = "amber"; }
+  else { verdict = "Ready to build"; band = "green"; }
+  const config = planConfig(state);
+  const effort = round1(gaps.length * 0.5 + toVerify.length * 0.25);
+  const weeksOne = round1(effort / 5);
+  const weeksTwo = round1(effort / 10);
+  const phases = PHASES.map(function(p, i){
+    if(effort <= 0) return 0;
+    if(i < 2) return round1(effort * p.share);
+    return round1(effort - round1(effort * PHASES[0].share) - round1(effort * PHASES[1].share));
+  });
+  return {score:score, groups:groups, groupMax:groupMax, gaps:gaps, toVerify:toVerify, blocked:blocked, verdict:verdict, band:band, config:config, effort:effort, weeksOne:weeksOne, weeksTwo:weeksTwo, phases:phases};
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderChecks(){
+  const hosts = {design:"designChecks", model:"modelChecks", testing:"testingChecks", ops:"opsChecks"};
+  Object.keys(hosts).forEach(function(g){
+    const host = document.getElementById(hosts[g]);
+    let html = "";
+    CHECKS.filter(function(c){ return c.group === g; }).forEach(function(c){
+      html += '<div class="q" style="margin-bottom:14px"><label for="ans-' + c.id + '">' + esc(c.label) + '</label><select id="ans-' + c.id + '"><option value="yes">Yes</option><option value="no">No</option><option value="notsure" selected>Not sure</option></select></div>';
+    });
+    host.innerHTML = html;
+  });
+}
+function readState(){
+  const answers = {};
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    answers[c.id] = el ? el.value : "notsure";
+  });
+  return {
+    domain: document.getElementById("domain").value,
+    versioning: document.getElementById("versioning").value,
+    calcImmediate: document.getElementById("calcImmediate").value,
+    calcBatch: document.getElementById("calcBatch").value,
+    constraint: document.getElementById("constraint").value,
+    validation: document.getElementById("validation").value,
+    fields: document.getElementById("fields").value,
+    editors: document.getElementById("editors").value,
+    answers: answers
+  };
+}
+function applyState(s){
+  document.getElementById("domain").value = s.domain;
+  document.getElementById("versioning").value = s.versioning;
+  document.getElementById("calcImmediate").value = s.calcImmediate;
+  document.getElementById("calcBatch").value = s.calcBatch;
+  document.getElementById("constraint").value = s.constraint;
+  document.getElementById("validation").value = s.validation;
+  document.getElementById("fields").value = s.fields;
+  document.getElementById("editors").value = s.editors;
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    if(el) el.value = s.answers[c.id] || "notsure";
+  });
+}
+function renderResults(r, state){
+  const host = document.getElementById("results");
+  const domainNames = {utility:"Utility network assets", parcels:"Parcels and land records", addresses:"Addresses", assets:"Facilities and assets", field:"Field data collection", other:"Something else"};
+  const versionNames = {branch:"Branch versioned", traditional:"Traditional versioned", none:"Not versioned"};
+  const cfg = r.config;
+  let html = '<div class="scorecard"><div class="score ' + r.band + '">' + r.score + ' / 100</div><div class="verdict ' + r.band + '">' + esc(r.verdict) + '</div>';
+  if(r.blocked){
+    html += '<p><b>Hard blocker:</b> at least one Arcade expression has not been tested on real rows. An untested expression is the fastest way to block every edit or write the wrong value into every feature, so the score does not matter until every expression is tested.</p>';
+  }
+  html += '<p>Data: <b>' + esc(domainNames[state.domain] || state.domain) + '</b>. Versioning: <b>' + esc(versionNames[state.versioning] || state.versioning) + '</b>. Rules: <b>' + cfg.total + '</b> in total, <b>' + cfg.immediate + '</b> immediate and <b>' + cfg.deferred + '</b> deferred. Fields touched: <b>' + (Number(state.fields) || 0) + '</b>, editors: <b>' + (Number(state.editors) || 0) + '</b>.</p>';
+  html += '<table><tr><th>Count</th><th>Number</th></tr>';
+  html += '<tr><td>Total rules</td><td><b>' + cfg.total + '</b>. Immediate calculation ' + (Number(state.calcImmediate) || 0) + ', batch calculation ' + (Number(state.calcBatch) || 0) + ', constraint ' + (Number(state.constraint) || 0) + ', validation ' + (Number(state.validation) || 0) + '.</td></tr>';
+  html += '<tr><td>Rules per field</td><td><b>' + cfg.perField + '</b>. ' + esc(cfg.domainNote) + '</td></tr>';
+  html += '<tr><td>Rules per editor</td><td><b>' + cfg.perEditor + '</b>' + (cfg.editorNote ? '. ' + esc(cfg.editorNote) : '.') + '</td></tr>';
+  html += '<tr><td>Versioning</td><td>' + esc(cfg.versionNote) + '</td></tr>';
+  if(cfg.scaleNote) html += '<tr><td>Scale</td><td>' + esc(cfg.scaleNote) + '</td></tr>';
+  html += '</table>';
+  html += '<table><tr><th>Group</th><th>Score</th></tr>';
+  Object.keys(GROUP_TITLES).forEach(function(g){
+    const pct = r.groupMax[g] ? Math.round(100 * r.groups[g] / r.groupMax[g]) : 100;
+    const cls = pct >= 85 ? "" : pct >= 60 ? "amber" : "red";
+    html += '<tr><td>' + GROUP_TITLES[g] + '</td><td><b>' + r.groups[g] + ' of ' + r.groupMax[g] + '</b><div class="barwrap"><div class="bar ' + cls + '" style="width:' + pct + '%"></div></div></td></tr>';
+  });
+  html += '</table></div>';
+  if(r.gaps.length){
+    html += '<div class="gaps"><h3>The gaps to close (' + r.gaps.length + ')</h3><ul>';
+    r.gaps.forEach(function(c){
+      html += '<li><b>' + esc(c.label) + '.</b> <span class="fix">' + esc(c.fix) + '</span></li>';
+    });
+    html += '</ul></div>';
+  } else {
+    html += '<div class="gaps"><h3>The gaps to close (0)</h3><p style="color:var(--muted)">Nothing open. Test the expressions, evaluate the deferred rules, and publish with the Validation capability on.</p></div>';
+  }
+  if(r.toVerify.length){
+    html += '<div class="gaps"><h3>Still needs a real answer (' + r.toVerify.length + ')</h3><ul>';
+    r.toVerify.forEach(function(c){ html += '<li><b>' + esc(c.label) + '.</b></li>'; });
+    html += '</ul></div>';
+  }
+  html += '<div class="gaps"><h3>The work to close the gaps</h3><p style="color:var(--muted)">About <b style="color:var(--text)">' + r.effort + ' person-days</b> of work: <b style="color:var(--text)">' + r.weeksOne + ' weeks</b> for one person, <b style="color:var(--text)">' + r.weeksTwo + ' weeks</b> for a team of two.</p>';
+  html += '<table><tr><th>Phase</th><th>Days</th></tr>';
+  PHASES.forEach(function(p, i){
+    html += '<tr><td>' + p.name + '</td><td><b>' + r.phases[i] + '</b></td></tr>';
+  });
+  html += '</table></div>';
+  html += '<div class="checklist"><h3>Pre-build checklist, in order</h3><ol>';
+  CHECKLIST.forEach(function(item){ html += '<li>' + esc(item) + '</li>'; });
+  html += '</ol></div>';
+  host.innerHTML = html;
+}
+function run(){
+  const state = readState();
+  const r = compute(state);
+  renderResults(r, state);
+  const msg = document.getElementById("msg");
+  msg.textContent = r.verdict + ": " + r.score + " out of 100. " + (r.gaps.length ? r.gaps.length + " gap" + (r.gaps.length > 1 ? "s" : "") + " to close." : "No gaps open.");
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+function init(){
+  renderChecks();
+  const presetHost = document.getElementById("presets");
+  PRESETS.forEach(function(p, i){
+    const b = document.createElement("button");
+    b.className = "pick"; b.type = "button";
+    b.innerHTML = "<b>" + esc(p.name) + "</b><small>" + esc(p.desc) + "</small>";
+    b.addEventListener("click", function(){
+      presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      applyState(p.state);
+      run();
+    });
+    presetHost.appendChild(b);
+  });
+  document.getElementById("runBtn").addEventListener("click", run);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+    applyState({domain:"utility", versioning:"branch", calcImmediate:0, calcBatch:0, constraint:0, validation:0, fields:0, editors:0, answers:{}});
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+}
+if(typeof document !== "undefined" && document.getElementById){
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", init); } else { init(); }
+}
+if(typeof module !== "undefined" && module.exports){ module.exports = {compute:compute, planConfig:planConfig, CHECKS:CHECKS, PRESETS:PRESETS, CHECKLIST:CHECKLIST, PHASES:PHASES}; }
+</script>
+</body>
+</html>
