@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Voice Channel Planner: plan the phone line before it goes live, by Janaki Gattu</title>
+<meta name="description" content="A working AI Assistant Voice Channel Planner by Janaki Gattu. Plan the phone line for an AI assistant: a readiness score, the call sizing, and the fixes, before the first caller dials in. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grouphead{font-size:1.05rem;font-weight:800;margin:22px 0 4px;color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td .fix{color:var(--muted)}
+  .barwrap{background:var(--bg2);border-radius:999px;height:10px;margin-top:8px;overflow:hidden}
+  .barwrap .bar{height:100%;background:var(--accent)}
+  .barwrap .bar.amber{background:var(--amber)}
+  .barwrap .bar.red{background:var(--red)}
+  .gaps{margin-top:18px}
+  .gaps h3{font-size:1.05rem;margin-bottom:8px}
+  .gaps li{margin:0 0 10px 18px;color:var(--muted)}
+  .gaps li b{color:var(--text)}
+  .gaps li .fix{color:var(--muted)}
+  .checklist{margin-top:18px}
+  .checklist h3{font-size:1.05rem;margin-bottom:8px}
+  .checklist li{margin:0 0 6px 18px;color:var(--muted)}
+  .checklist li b{color:var(--text)}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.92rem}
+  .sources li{margin:0 0 6px 18px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-top:6px}
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--faint);font-size:.9rem}
+  @media print{header .back,.pickrow,.clearbtn,.runbtn,.printbtn,.qgrid,.grouphead{display:none}body{background:#fff;color:#000}.scorecard,.honest,.cta{background:#fff;border-color:#999}.lede,.scorecard p,.gaps li,.checklist li,.sources{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Working planner &middot; AI assistants</p>
+  <h1>AI Assistant Voice Channel Planner</h1>
+  <p class="lede">A resident who phones in does not type. If the assistant cannot hear them over a bad connection, cannot understand them, or cannot hand them to a person, the phone line is a dead end with a voice on it. <b>Answer twelve questions, and get a readiness score, the call sizing, and the fixes, before the first caller dials in.</b></p>
+  <div class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. The IVR rules are the published best practice, cited below. The weights, the verdict bands, the caps, and the sizing rules are planning rules from practice, not vendor numbers.</div>
+</header>
+<main>
+  <h2>Start with a common case, or answer from scratch</h2>
+  <p class="secnote">Three presets. Pick one, then change anything that does not match your assistant.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The assistant and the calls</h2>
+  <div class="qgrid">
+    <div class="q"><label for="useCase">What the phone line does</label>
+      <select id="useCase">
+        <option value="permit">Permit questions: answers questions about permits and inspections</option>
+        <option value="resident">Resident services: answers questions about bills, bins, and services</option>
+        <option value="helpdesk">GIS helpdesk: answers internal questions from GIS documents</option>
+        <option value="field">Field crew: answers questions from the crew on the road</option>
+        <option value="booking">Appointments: books and changes appointments</option>
+        <option value="multilingual">Multilingual line: answers in the caller's language</option>
+      </select>
+    </div>
+    <div class="q"><label for="calls">Calls a day <span>(how many callers)</span></label>
+      <input id="calls" type="number" min="0" step="1" value="60">
+    </div>
+    <div class="q"><label for="avgMinutes">Average minutes a call <span>(talk time)</span></label>
+      <input id="avgMinutes" type="number" min="0" step="0.5" value="4">
+    </div>
+    <div class="q"><label for="peak">Most calls at once <span>(peak concurrent calls)</span></label>
+      <input id="peak" type="number" min="0" step="1" value="3">
+    </div>
+    <div class="q"><label for="transferPct">Calls that need a person <span>(percent, 0 to 100)</span></label>
+      <input id="transferPct" type="number" min="0" max="100" step="1" value="15">
+    </div>
+    <div class="q"><label for="agents">Named people taking transfers <span>(how many)</span></label>
+      <input id="agents" type="number" min="0" step="1" value="2">
+    </div>
+  </div>
+
+  <h2>2. The twelve questions</h2>
+  <p class="secnote">Answer honestly. Not sure counts as half points, and it stays on the list of things to verify. The score is the weight of the answers you picked, and every gap comes with the fix.</p>
+  <div id="questions"></div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan the voice channel</button>
+  <button class="printbtn" id="printBtn" type="button">Print checklist</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>How the score works</h2>
+  <p class="secnote">Twelve questions carry 100 points across four groups: Speech and understanding 30, Conversation on the phone 26, Transfer and fallback 24, Recording, consent, and operations 20. At 85 or more the line is Ready to answer the phones. At 60 to 84, Fix the gaps first. Below 60, Not ready to take calls. Three rules override the score. First, no transfer to a named person caps the verdict at Not ready to take calls, whatever the score says: a phone line with no way to reach a person is not a phone line. Second, speech recognition never tested on real callers caps a Ready verdict at Fix the gaps first. Third, one open critical check, a missing keypad fallback or an action taken with no read-back, drops the verdict a full band. The call sizing uses the numbers you entered: talk minutes a day, calls contained without a person, transfers a day, and the talk hours each named person carries. Above four talk hours a day per person, the transfer load is heavy and needs more people or fewer transfers.</p>
+
+  <h2>What the planner does not do</h2>
+  <p class="secnote">This planner does not buy the phone lines, write the prompts, or test the speech recognition for you. It does not replace a telephony contract, a recording consent review, or an accessibility check of the phone service itself. What it does is make the phone line real before anyone dials in: the speech, the keypad, the transfer, the recording, and the people who answer when the assistant cannot.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>IVR best practice: combine speech recognition with a keypad (DTMF) shortcut, confirm ambiguous inputs before proceeding, and pass the call to a human when recognition fails. Bland AI, "26 Essential IVR Best Practices": <a href="https://www.bland.ai/blog/ivr-best-practices">bland.ai/blog/ivr-best-practices</a></li>
+      <li>Menu rules: three to four options at the top level, no more than two to three levels of nesting, an escape to a human at every level, and a greeting under eight seconds. EaseDial, "IVR Best Practices: Better Call Flows": <a href="https://easedial.com/blog/ivr-best-practices/">easedial.com/blog/ivr-best-practices/</a></li>
+      <li>Containment: a well-run IVR self-service touchpoint aims for 80% of calls resolved without a transfer, and only low-complexity call types belong on it. SQM Group, "IVR Self-Service Touchpoint": <a href="https://www.sqmgroup.com/resources/library/blog/ivr-self-service-touchpoint">sqmgroup.com/resources/library/blog/ivr-self-service-touchpoint</a></li>
+      <li>Harness Engineering, Janaki Gattu, LinkedIn article: judge the pilot on a verifiable outcome, and the fallback on the third failed call. <a href="https://www.linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/">linkedin.com/pulse/harness-engineering-discipline-separates-production-ai-janaki-gattu-jdcdc/</a></li>
+      <li>Prior steps on this site: AI Assistant Conversation Flow Designer (the call flow itself), AI Assistant Escalation Planner (who answers when the assistant cannot), AI Assistant Accessibility Reviewer (the duty to serve the whole public), AI Assistant Fallback and Degradation Planner (what happens when a call fails inside a conversation).</li>
+    </ul>
+  </div>
+
+  <div class="cta">
+    <h2>When did your callers last reach a person?</h2>
+    <p>Email Janaki at <a href="mailto:gjanaki360@gmail.com?subject=AI%20assistant%20voice%20channel">gjanaki360@gmail.com</a> with the assistant, the readiness score, and the first gap, or <a href="../../index.html#book">book a session</a> and bring the phone line your callers keep hanging up on.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. Fifteen years in enterprise GIS, ten years administering ArcGIS Enterprise. <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a> &middot; <a href="https://github.com/janakigattu">GitHub</a></p>
+</footer>
+</div>
+<script>
+const QUESTIONS = [
+  {id:"speechTested", group:"speech", weight:12, label:"Has the speech recognition been tested on real callers?", options:[
+    {v:"yes", t:"Yes, tested on real callers, on real lines", pts:12},
+    {v:"notsure", t:"Tested in the office only", pts:6},
+    {v:"no", t:"No, never tested on a real caller", pts:0}
+  ], fix:"Test the speech recognition on real callers, on the lines they actually call from, before launch. Five test calls with five different callers."},
+  {id:"accents", group:"speech", weight:10, label:"Accents and background noise", options:[
+    {v:"yes", t:"Yes, tested with the accents and noise our callers bring", pts:10},
+    {v:"notsure", t:"Tested on one voice, on one quiet line", pts:5},
+    {v:"no", t:"No, never tested for accents or background noise", pts:0}
+  ], fix:"Test with the accents, the background noise, and the mobile phones your callers use. If it only works in the office, it does not work."},
+  {id:"dtmf", group:"speech", weight:8, label:"Keypad (DTMF) fallback when speech fails", options:[
+    {v:"yes", t:"Yes, every prompt has a keypad shortcut, said out loud", pts:8},
+    {v:"notsure", t:"Keypad works on some prompts", pts:4},
+    {v:"no", t:"No, voice only, no keypad fallback", pts:0}
+  ], fix:"Give every prompt a keypad shortcut and say it out loud. Press 1 for permits, press 0 for a person, at every step."},
+  {id:"shortAnswers", group:"conversation", weight:10, label:"Short spoken answers", options:[
+    {v:"yes", t:"Yes, answers are short, spoken in plain words", pts:10},
+    {v:"notsure", t:"Some answers run long", pts:5},
+    {v:"no", t:"No, answers read out long paragraphs", pts:0}
+  ], fix:"Rewrite every answer to fit in two short sentences. If it takes longer to say than to read, cut it."},
+  {id:"confirm", group:"conversation", weight:8, label:"Confirm before acting", options:[
+    {v:"yes", t:"Yes, numbers and actions are read back before acting", pts:8},
+    {v:"notsure", t:"Some actions confirmed, some not", pts:4},
+    {v:"no", t:"No, acts on what it heard, no read-back", pts:0}
+  ], fix:"Read back numbers, dates, and addresses before acting on them. One wrong digit on the phone is a wrong permit."},
+  {id:"repeat", group:"conversation", weight:8, label:"Caller can repeat or go back", options:[
+    {v:"yes", t:"Yes, caller can say repeat, or go back a step", pts:8},
+    {v:"notsure", t:"Repeat works, going back does not", pts:4},
+    {v:"no", t:"No, no repeat, no going back, start again", pts:0}
+  ], fix:"Add repeat and go back to every prompt. A caller who missed one word should not have to start the call again."},
+  {id:"transferNamed", group:"transfer", weight:10, label:"Transfer to a named person", options:[
+    {v:"yes", t:"Yes, every transfer goes to a named person or queue", pts:10},
+    {v:"notsure", t:"Transfers go to a general queue", pts:5},
+    {v:"no", t:"No, no transfer, the call ends", pts:0}
+  ], fix:"Name the person or queue for every transfer, and test it. A transfer to nowhere is a caller lost."},
+  {id:"context", group:"transfer", weight:8, label:"Transfer carries the context", options:[
+    {v:"yes", t:"Yes, the transfer carries what the caller already said", pts:8},
+    {v:"notsure", t:"Some context carries, some does not", pts:4},
+    {v:"no", t:"No, the caller starts over with the person", pts:0}
+  ], fix:"Carry the caller's words with the transfer: what they asked, what they already gave. Nobody should have to repeat themselves to a person."},
+  {id:"worksWhenDown", group:"transfer", weight:6, label:"Phone line works when the assistant is down", options:[
+    {v:"yes", t:"Yes, tested: the line answers and takes a message when the assistant is down", pts:6},
+    {v:"notsure", t:"A message is taken, untested", pts:3},
+    {v:"no", t:"No, when the assistant is down, the line is dead", pts:0}
+  ], fix:"Test the line with the assistant switched off. The caller should hear a message and a callback offer, not silence."},
+  {id:"consent", group:"ops", weight:8, label:"Recording consent spoken at the start", options:[
+    {v:"yes", t:"Yes, recording consent is spoken at the start of every call", pts:8},
+    {v:"notsure", t:"Consent is in the terms, not spoken", pts:4},
+    {v:"no", t:"No, calls are recorded with no consent spoken", pts:0}
+  ], fix:"Speak the recording consent at the start of every call, and say how long the recording is kept."},
+  {id:"retention", group:"ops", weight:6, label:"Recordings stored with a retention rule", options:[
+    {v:"yes", t:"Yes, recordings have a written retention rule, and it is followed", pts:6},
+    {v:"notsure", t:"A rule exists, nobody checks it", pts:3},
+    {v:"no", t:"No, no retention rule, recordings pile up", pts:0}
+  ], fix:"Write the retention rule down: how long recordings are kept, who can listen, and when they are deleted. Then follow it."},
+  {id:"reviewWeekly", group:"ops", weight:6, label:"Call quality reviewed every week", options:[
+    {v:"yes", t:"Yes, ten real calls listened to every week, fixes logged", pts:6},
+    {v:"notsure", t:"Calls reviewed when someone complains", pts:3},
+    {v:"no", t:"No, nobody listens to the calls", pts:0}
+  ], fix:"Listen to ten real calls every week and log the prompt that failed most. That log is the next fix."}
+];
+const GROUP_TITLES = {speech:"Speech and understanding", conversation:"Conversation on the phone", transfer:"Transfer and fallback", ops:"Recording, consent, and operations"};
+const GROUP_ORDER = ["speech", "conversation", "transfer", "ops"];
+const GROUP_MAX = {speech:30, conversation:26, transfer:24, ops:20};
+const CRITICAL = ["dtmf", "confirm"];
+const PHASES = [
+  {name:"Design and test the calls", share:0.35},
+  {name:"Build the transfer and the fallback", share:0.35},
+  {name:"Launch and listen", share:0.30}
+];
+const CHECKLIST = [
+  "Name the assistant, the phone number, and the five to eight call types it answers.",
+  "Test speech recognition on real callers, on a noisy line, before launch.",
+  "Give every prompt a keypad shortcut, and say it out loud.",
+  "Keep spoken answers short, and read back numbers before acting on them.",
+  "Name the person or queue every transfer goes to, and carry the context with the call.",
+  "Say at the start that the call is recorded, and how long the recording is kept.",
+  "Test the line with the assistant switched off, and write down what the caller hears.",
+  "Listen to ten real calls a week, and fix the prompt that failed most.",
+  "Publish the phone hours and the callback option, and keep them true.",
+  "Re-test after every prompt change, with the same five test calls."
+];
+const USE_CASE_NAMES = {permit:"Permit questions", resident:"Resident services", helpdesk:"GIS helpdesk", field:"Field crew", booking:"Appointments", multilingual:"Multilingual line"};
+const PRESETS = [
+  {name:"Small town permit line, well built", desc:"Permit questions line. 60 calls a day, 4 minutes a call, 15% need a person, 2 people taking transfers.", state:{useCase:"permit", calls:60, avgMinutes:4, peak:3, transferPct:15, agents:2, answers:{speechTested:"yes", accents:"yes", dtmf:"yes", shortAnswers:"yes", confirm:"yes", repeat:"yes", transferNamed:"yes", context:"yes", worksWhenDown:"yes", consent:"yes", retention:"yes", reviewWeekly:"yes"}}},
+  {name:"County resident services line, half built", desc:"Resident services line. 200 calls a day, 5 minutes a call, 25% need a person, 4 people taking transfers.", state:{useCase:"resident", calls:200, avgMinutes:5, peak:8, transferPct:25, agents:4, answers:{speechTested:"no", accents:"yes", dtmf:"notsure", shortAnswers:"yes", confirm:"notsure", repeat:"yes", transferNamed:"yes", context:"notsure", worksWhenDown:"no", consent:"yes", retention:"notsure", reviewWeekly:"no"}}},
+  {name:"Chat assistant with a phone number bolted on", desc:"Appointment booking line. 120 calls a day, 6 minutes a call, 40% need a person, 1 person taking transfers.", state:{useCase:"booking", calls:120, avgMinutes:6, peak:5, transferPct:40, agents:1, answers:{speechTested:"no", accents:"no", dtmf:"no", shortAnswers:"no", confirm:"no", repeat:"notsure", transferNamed:"no", context:"no", worksWhenDown:"no", consent:"no", retention:"notsure", reviewWeekly:"no"}}}
+];
+function round1(x){ return Math.round(x * 10) / 10; }
+function num(x){
+  const n = parseFloat(x);
+  if(isNaN(n) || n < 0) return 0;
+  return n;
+}
+function compute(state){
+  const answers = state.answers || {};
+  let score = 0;
+  const groups = {speech:0, conversation:0, transfer:0, ops:0};
+  const gaps = [];
+  const toVerify = [];
+  QUESTIONS.forEach(function(q){
+    const v = answers[q.id] || "notsure";
+    const opt = q.options.filter(function(o){ return o.v === v; })[0];
+    const pts = opt ? opt.pts : 0;
+    score += pts; groups[q.group] += pts;
+    if(v === "no"){
+      gaps.push({label:q.label, weight:q.weight, lost:q.weight, fix:q.fix});
+    } else if(v === "notsure"){
+      toVerify.push({label:q.label, weight:q.weight, lost:q.weight - pts, fix:q.fix});
+    }
+  });
+  gaps.sort(function(a, b){ return b.lost - a.lost; });
+  score = Math.round(score);
+  const calls = num(state.calls);
+  const avgMin = num(state.avgMinutes);
+  const peak = num(state.peak);
+  let tp = num(state.transferPct);
+  if(tp > 100) tp = 100;
+  const agents = num(state.agents);
+  const talkMinutes = Math.round(calls * avgMin);
+  const talkHours = round1(talkMinutes / 60);
+  const transfers = Math.round(calls * tp / 100);
+  const contained = calls - transfers;
+  const agentTalkMin = transfers * avgMin;
+  const agentHours = round1(agentTalkMin / 60);
+  const perAgent = agents > 0 ? round1(agentTalkMin / 60 / agents) : null;
+  const heavy = perAgent !== null && perAgent > 4;
+  const effort = round1(gaps.length * 0.5 + toVerify.length * 0.25);
+  const weeksOne = round1(effort / 5);
+  const weeksTwo = round1(effort / 10);
+  const phases = PHASES.map(function(p, i){
+    if(effort <= 0) return 0;
+    if(i < 2) return round1(effort * p.share);
+    return round1(effort - round1(effort * PHASES[0].share) - round1(effort * PHASES[1].share));
+  });
+  let verdict, band, note;
+  if(score >= 85){ verdict = "Ready to answer the phones"; band = "green"; }
+  else if(score >= 60){ verdict = "Fix the gaps first"; band = "amber"; }
+  else { verdict = "Not ready to take calls"; band = "red"; }
+  const criticalOpen = CRITICAL.filter(function(id){ return (answers[id] || "notsure") === "no"; });
+  if(criticalOpen.length && band === "green"){
+    verdict = "Fix the gaps first"; band = "amber";
+    note = "A critical check is open, so the verdict drops a full band: " + criticalOpen.map(function(id){
+      const q = QUESTIONS.filter(function(x){ return x.id === id; })[0];
+      return q.label;
+    }).join(", ") + ".";
+  } else if(criticalOpen.length && band === "amber"){
+    verdict = "Not ready to take calls"; band = "red";
+    note = "A critical check is open, so the verdict drops a full band: " + criticalOpen.map(function(id){
+      const q = QUESTIONS.filter(function(x){ return x.id === id; })[0];
+      return q.label;
+    }).join(", ") + ".";
+  }
+  if((answers.transferNamed || "notsure") === "no"){
+    verdict = "Not ready to take calls"; band = "red";
+    note = "No transfer to a named person: a phone line with no way to reach a person is not a phone line, so the verdict stays at Not ready to take calls whatever the score says.";
+  } else if((answers.speechTested || "notsure") === "no" && band === "green"){
+    verdict = "Fix the gaps first"; band = "amber";
+    note = "Speech recognition never tested on real callers: a Ready verdict is capped at Fix the gaps first until the speech is tested on the lines your callers use.";
+  }
+  return {score:score, groups:groups, groupMax:GROUP_MAX, gaps:gaps, toVerify:toVerify, verdict:verdict, band:band, note:note || null, calls:calls, avgMin:avgMin, peak:peak, transferPct:tp, agents:agents, talkMinutes:talkMinutes, talkHours:talkHours, transfers:transfers, contained:contained, agentHours:agentHours, perAgent:perAgent, heavy:heavy, effort:effort, weeksOne:weeksOne, weeksTwo:weeksTwo, phases:phases};
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderQuestions(){
+  const host = document.getElementById("questions");
+  let html = "";
+  GROUP_ORDER.forEach(function(g){
+    html += '<p class="grouphead">' + GROUP_TITLES[g] + ' (' + GROUP_MAX[g] + ' points)</p><div class="qgrid">';
+    QUESTIONS.filter(function(q){ return q.group === g; }).forEach(function(q){
+      html += '<div class="q"><label for="q-' + q.id + '">' + esc(q.label) + ' <span>(' + q.weight + ' points)</span></label><select id="q-' + q.id + '">';
+      const ordered = q.options.slice().sort(function(a, b){
+        const rank = function(v){ return v === "notsure" ? 0 : v === "yes" ? 1 : 2; };
+        return rank(a.v) - rank(b.v);
+      });
+      ordered.forEach(function(o){
+        html += '<option value="' + o.v + '">' + esc(o.t) + '</option>';
+      });
+      html += '</select></div>';
+    });
+    html += '</div>';
+  });
+  host.innerHTML = html;
+}
+function readState(){
+  const answers = {};
+  QUESTIONS.forEach(function(q){
+    const el = document.getElementById("q-" + q.id);
+    if(el) answers[q.id] = el.value;
+  });
+  return {
+    useCase: document.getElementById("useCase").value,
+    calls: document.getElementById("calls").value,
+    avgMinutes: document.getElementById("avgMinutes").value,
+    peak: document.getElementById("peak").value,
+    transferPct: document.getElementById("transferPct").value,
+    agents: document.getElementById("agents").value,
+    answers: answers
+  };
+}
+function applyState(s){
+  document.getElementById("useCase").value = s.useCase;
+  document.getElementById("calls").value = s.calls;
+  document.getElementById("avgMinutes").value = s.avgMinutes;
+  document.getElementById("peak").value = s.peak;
+  document.getElementById("transferPct").value = s.transferPct;
+  document.getElementById("agents").value = s.agents;
+  QUESTIONS.forEach(function(q){
+    const el = document.getElementById("q-" + q.id);
+    if(el && s.answers && s.answers[q.id]) el.value = s.answers[q.id];
+  });
+}
+function renderResults(r, state){
+  const host = document.getElementById("results");
+  let html = '<div class="scorecard"><div class="score ' + r.band + '">' + r.score + ' / 100</div><div class="verdict ' + r.band + '">' + esc(r.verdict) + '</div>';
+  if(r.note){
+    html += '<p><b>Why the verdict is capped or dropped:</b> ' + esc(r.note) + '</p>';
+  }
+  html += '<p>Assistant: <b>' + esc(USE_CASE_NAMES[state.useCase] || state.useCase) + '</b>. Calls a day: <b>' + r.calls + '</b>. Average call: <b>' + r.avgMin + ' minutes</b>.</p>';
+  html += '<table><tr><th>Group</th><th>Readiness</th></tr>';
+  GROUP_ORDER.forEach(function(g){
+    const pct = r.groupMax[g] ? Math.round(100 * r.groups[g] / r.groupMax[g]) : 100;
+    const cls = pct >= 80 ? "" : pct >= 55 ? "amber" : "red";
+    html += '<tr><td>' + GROUP_TITLES[g] + '</td><td><b>' + r.groups[g] + ' of ' + r.groupMax[g] + '</b><div class="barwrap"><div class="bar ' + cls + '" style="width:' + pct + '%"></div></div></td></tr>';
+  });
+  html += '</table></div>';
+  html += '<div class="gaps"><h3>The calls, sized</h3><p style="color:var(--muted)"><b style="color:var(--text)">' + r.talkMinutes + ' talk minutes a day</b> (' + r.talkHours + ' hours), <b style="color:var(--text)">' + r.contained + ' calls contained</b> without a person, <b style="color:var(--text)">' + r.transfers + ' transfers a day</b>. The transfers are <b style="color:var(--text)">' + r.agentHours + ' talk hours a day</b> across ' + r.agents + ' named ' + (r.agents === 1 ? 'person' : 'people') + (r.perAgent === null ? '' : ', <b style="color:var(--text)">' + r.perAgent + ' hours each</b>') + '. Peak lines needed: <b style="color:var(--text)">' + r.peak + '</b> at once.</p>';
+  if(r.heavy){
+    html += '<p style="color:var(--muted)"><b style="color:var(--text)">Heavy transfer load:</b> more than four talk hours a day per person is too much on top of their other work. Add people, or cut the transfers by fixing the prompts that send callers to a person.</p>';
+  }
+  html += '</div>';
+  if(r.gaps.length){
+    html += '<div class="gaps"><h3>The gaps to close (' + r.gaps.length + ')</h3><ul>';
+    r.gaps.forEach(function(g){
+      html += '<li><b>' + esc(g.label) + ' (' + g.lost + ' points short).</b> <span class="fix">' + esc(g.fix) + '</span></li>';
+    });
+    html += '</ul></div>';
+  } else {
+    html += '<div class="gaps"><h3>The gaps to close (0)</h3><p style="color:var(--muted)">Every question is answered at full marks. The line is ready to answer the phones.</p></div>';
+  }
+  if(r.toVerify.length){
+    html += '<div class="gaps"><h3>Still to verify (' + r.toVerify.length + ')</h3><ul>';
+    r.toVerify.forEach(function(g){
+      html += '<li><b>' + esc(g.label) + ' (' + g.lost + ' points short).</b> <span class="fix">' + esc(g.fix) + '</span></li>';
+    });
+    html += '</ul></div>';
+  }
+  html += '<div class="gaps"><h3>The work to close the gaps</h3><p style="color:var(--muted)">About <b style="color:var(--text)">' + r.effort + ' person-days</b> of work. That is <b style="color:var(--text)">' + r.weeksOne + ' weeks</b> for one person, <b style="color:var(--text)">' + r.weeksTwo + ' weeks</b> for a team of two.</p>';
+  html += '<table><tr><th>Phase</th><th>Days</th></tr>';
+  PHASES.forEach(function(p, i){
+    html += '<tr><td>' + p.name + '</td><td><b>' + r.phases[i] + '</b></td></tr>';
+  });
+  html += '</table></div>';
+  html += '<div class="checklist"><h3>Voice channel checklist, in order</h3><ol>';
+  CHECKLIST.forEach(function(item){ html += '<li>' + esc(item) + '</li>'; });
+  html += '</ol></div>';
+  host.innerHTML = html;
+}
+function run(){
+  const state = readState();
+  const r = compute(state);
+  renderResults(r, state);
+  const msg = document.getElementById("msg");
+  msg.textContent = r.verdict + ": " + r.score + " out of 100. " + r.calls + " calls a day, " + r.talkMinutes + " talk minutes.";
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+function init(){
+  renderQuestions();
+  const presetHost = document.getElementById("presets");
+  PRESETS.forEach(function(p, i){
+    const b = document.createElement("button");
+    b.className = "pick"; b.type = "button";
+    b.innerHTML = "<b>" + esc(p.name) + "</b><small>" + esc(p.desc) + "</small>";
+    b.addEventListener("click", function(){
+      presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      applyState(p.state);
+      run();
+    });
+    presetHost.appendChild(b);
+  });
+  document.getElementById("runBtn").addEventListener("click", run);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+    applyState({useCase:"permit", calls:60, avgMinutes:4, peak:3, transferPct:15, agents:2, answers:{}});
+    QUESTIONS.forEach(function(q){
+      const el = document.getElementById("q-" + q.id);
+      if(el) el.selectedIndex = 0;
+    });
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+}
+if(typeof document !== "undefined" && document.getElementById){
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", init); } else { init(); }
+}
+if(typeof module !== "undefined" && module.exports){ module.exports = {compute:compute, QUESTIONS:QUESTIONS, GROUP_TITLES:GROUP_TITLES, GROUP_ORDER:GROUP_ORDER, GROUP_MAX:GROUP_MAX, CRITICAL:CRITICAL, PRESETS:PRESETS, CHECKLIST:CHECKLIST, PHASES:PHASES, USE_CASE_NAMES:USE_CASE_NAMES, renderResults:renderResults, readState:readState, applyState:applyState, num:num}; }
+</script>
+</body>
+</html>
