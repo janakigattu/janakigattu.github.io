@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Data Reviewer Planner: catch the errors before your users do, by Janaki Gattu</title>
+<meta name="description" content="A working ArcGIS Data Reviewer Planner by Janaki Gattu. Pick the checks, plan the correction workflow, and get the readiness score, the check counts, and the work to close the gaps. Runs entirely in your browser.">
+<style>
+  :root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#a3a3a3;--faint:#737373;--line:#262626;--accent:#4ade80;--amber:#fbbf24;--red:#f87171}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+  .back{color:var(--muted);text-decoration:none;font-size:.92rem}
+  .back:hover{color:var(--text)}
+  .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin:22px 0 10px}
+  h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  .lede{color:var(--muted);max-width:680px;font-size:1.05rem}
+  .lede b{color:#d4d4d4}
+  .honest{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:.92rem}
+  .honest b{color:var(--accent)}
+  main{padding:28px 0 64px}
+  h2{font-size:1.35rem;margin:34px 0 6px}
+  h2:first-child{margin-top:0}
+  .secnote{color:var(--muted);margin-bottom:16px}
+  .pickrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--text);cursor:pointer;font-family:inherit;font-size:.95rem;font-weight:700;text-align:left;flex:1;min-width:200px}
+  .pick small{display:block;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.45}
+  .pick:hover{border-color:var(--accent)}
+  .pick.active{border-color:var(--accent);background:#052e16}
+  .pickrow.presets .pick{min-width:220px}
+  .clearbtn{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;font-weight:700;padding:9px 20px;margin-top:14px}
+  .clearbtn:hover{color:var(--text);border-color:var(--accent)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  @media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+  .q label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+  .q label span{color:var(--muted);font-weight:400}
+  .q select,.q input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.95rem;padding:12px 14px}
+  .q select:focus,.q input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grouphead{font-size:1.05rem;font-weight:800;margin:22px 0 4px;color:#d4d4d4}
+  .runbtn{display:inline-block;margin-top:24px;background:var(--accent);color:#052e16;font-weight:800;font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .runbtn:hover{opacity:.9}
+  .printbtn{display:inline-block;margin-top:24px;margin-left:10px;background:none;border:1px solid var(--line);color:var(--text);font-weight:800;font-family:inherit;font-size:1rem;border-radius:999px;padding:13px 28px;cursor:pointer}
+  .printbtn:hover{border-color:var(--accent)}
+  .msg{color:var(--amber);margin-top:16px;font-weight:700}
+  .scorecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+  .scorecard .score{font-size:2.6rem;font-weight:800;line-height:1.1}
+  .scorecard .score.green{color:var(--accent)}
+  .scorecard .score.amber{color:var(--amber)}
+  .scorecard .score.red{color:var(--red)}
+  .scorecard .verdict{font-size:1.25rem;font-weight:800;margin-top:6px}
+  .scorecard .verdict.green{color:var(--accent)}
+  .scorecard .verdict.amber{color:var(--amber)}
+  .scorecard .verdict.red{color:var(--red)}
+  .scorecard p{color:var(--muted);margin-top:6px}
+  .scorecard p b{color:#d4d4d4}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+  td .fix{color:var(--muted)}
+  .barwrap{background:var(--bg2);border-radius:999px;height:10px;margin-top:8px;overflow:hidden}
+  .barwrap .bar{height:100%;background:var(--accent)}
+  .barwrap .bar.amber{background:var(--amber)}
+  .barwrap .bar.red{background:var(--red)}
+  .gaps{margin-top:18px}
+  .gaps h3{font-size:1.05rem;margin-bottom:8px}
+  .gaps li{margin:0 0 10px 18px;color:var(--muted)}
+  .gaps li b{color:var(--text)}
+  .gaps li .fix{color:var(--muted)}
+  .checklist{margin-top:18px}
+  .checklist h3{font-size:1.05rem;margin-bottom:8px}
+  .checklist li{margin:0 0 6px 18px;color:var(--muted)}
+  .checklist li b{color:var(--text)}
+  .sources{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.92rem}
+  .sources li{margin:0 0 6px 18px}
+  .cta{margin-top:34px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cta h2{margin-top:0}
+  .cta p{color:var(--muted);margin-top:6px}
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--faint);font-size:.9rem}
+  @media print{header .back,.pickrow,.clearbtn,.runbtn,.printbtn,.qgrid,.grouphead{display:none}body{background:#fff;color:#000}.scorecard,.honest,.cta{background:#fff;border-color:#999}.lede,.scorecard p,.gaps li,.checklist li,.sources{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="../../index.html">&larr; Back to Janaki Gattu</a>
+  <p class="eyebrow">Working planner &middot; ArcGIS Enterprise</p>
+  <h1>ArcGIS Data Reviewer Planner</h1>
+  <p class="lede">An error your checks miss is found by a user, a customer, or an auditor, and each one costs more than the last. <b>Pick the checks, plan the correction workflow, and get the readiness score, the check counts, and the work to close the gaps.</b></p>
+  <div class="honest"><b>Runs entirely in your browser.</b> Nothing you type is sent or stored anywhere. The Data Reviewer facts on this page come from Esri documentation, cited below: checks that automate the validation of one condition, Reviewer rules stored in the geodatabase, an error life cycle of review, correction, and verification, and a Reviewer workspace route that is deprecated in favour of Data Reviewer-based validation attribute rules. The scoring weights and verdict bands are planning rules from practice, not vendor numbers.</div>
+</header>
+<main>
+  <h2>Start with a common case, or answer from scratch</h2>
+  <p class="secnote">Three presets. Pick one, then change anything that does not match your data.</p>
+  <div class="pickrow presets" id="presets"></div>
+  <button class="clearbtn" id="clearBtn" type="button">Clear all</button>
+
+  <h2>1. The checks, in numbers</h2>
+  <div class="qgrid">
+    <div class="q"><label for="domain">What does the data describe</label>
+      <select id="domain">
+        <option value="parcels">Parcels and land records</option>
+        <option value="addresses">Addresses</option>
+        <option value="roads">Roads and centre lines</option>
+        <option value="utilities">Utility network assets</option>
+        <option value="water">Water and hydro</option>
+        <option value="other">Something else</option>
+      </select>
+    </div>
+    <div class="q"><label for="currentState">Where are the checks today</label>
+      <select id="currentState">
+        <option value="none">No automated checks yet</option>
+        <option value="rbj">ArcMap .rbj batch jobs</option>
+        <option value="pro">Reviewer rules in ArcGIS Pro</option>
+        <option value="mixed">Some .rbj jobs, some Pro rules</option>
+      </select>
+    </div>
+    <div class="q"><label for="attributeChecks">Attribute and table checks (domain, SQL, regex, table to table, unique ID)</label>
+      <input id="attributeChecks" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="spatialChecks">Spatial checks (feature on feature, geometry on geometry, spatial parameters)</label>
+      <input id="spatialChecks" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="geometryChecks">Geometry checks (invalid and duplicate geometry, slivers, dangles, Z values)</label>
+      <input id="geometryChecks" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="databaseChecks">Database checks (domain, subtype, topology, connectivity, relationships)</label>
+      <input id="databaseChecks" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="featureClasses">Feature classes the checks run on</label>
+      <input id="featureClasses" type="number" min="0" step="1" value="0">
+    </div>
+    <div class="q"><label for="reviewers">People who work the error list</label>
+      <input id="reviewers" type="number" min="0" step="1" value="0">
+    </div>
+  </div>
+
+  <h2>2. Check design</h2>
+  <p class="secnote">Answer honestly. Not sure counts as half the points and lands on the list of things to verify before building.</p>
+  <div id="designChecks"></div>
+
+  <h2>3. Migration path</h2>
+  <div id="migrationChecks"></div>
+
+  <h2>4. Correction workflow</h2>
+  <div id="correctionChecks"></div>
+
+  <h2>5. Operations</h2>
+  <div id="opsChecks"></div>
+
+  <button class="runbtn" id="runBtn" type="button">Plan my Data Reviewer checks</button>
+  <button class="printbtn" id="printBtn" type="button">Print checklist</button>
+  <p class="msg" id="msg"></p>
+  <div id="results"></div>
+
+  <h2>How the score works</h2>
+  <p class="secnote">Check design is worth 30 points, migration path 30, correction workflow 25, and operations 15. Yes earns the full points, No earns none, Not sure earns half. One rule overrides the score: if the checks have never been run on a sample of real data, the verdict is Not ready yet whatever the score says, because a check that has never run on real data is a guess, not a check.</p>
+
+  <h2>What a Data Reviewer check does</h2>
+  <p class="secnote">A Data Reviewer check automates the validation of one specific condition against your features: a domain value out of range, a parcel overlapping another parcel, a road that ends in mid-air, a duplicate address. The checks are grouped into batch jobs, and the results are error records with a life cycle of three cycles: review, correction, and verification. Each cycle records who changed the error and when, so the error list is also the audit trail. In ArcGIS Pro the checks are Reviewer rules, created in Pro and stored in the geodatabase that holds the data. The older route, batch jobs saved as .rbj files against a Reviewer workspace, is deprecated and no longer supported in ArcGIS Pro, so the supported path is Data Reviewer-based validation attribute rules, and .rbj files convert with the Export Batch Job to Attribute Rules tool. This planner covers the batch validation step: the ArcGIS Enterprise Attribute Rules Planner on this site covers the rules that catch errors at edit time, and the GIS Data Quality Scorecard measures the data the checks protect.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Terminology used in data validation, ArcGIS Pro documentation: a Data Reviewer check automates the validation of a specific condition; Reviewer rules are preconfigured checks created in ArcGIS Pro and stored in the geodatabase that contains the features; the error life cycle has three cycles, review, correction, and verification; Reviewer batch jobs are containers for configured checks; the Reviewer workspace route is deprecated and the recommendation is to migrate to Data Reviewer-based validation attribute rules. <a href="https://pro.arcgis.com/en/pro-app/latest/help/data/validating-data/terminology-used-in-data-validation.htm">pro.arcgis.com</a></li>
+      <li>Batch jobs and Data Reviewer, ArcMap documentation: the check catalogue by category, Default Checks (Invalid Geometry, Multipart Line and Polygon, Non-Linear Segment, Polyline or Path Closes on Self), Database Validation Checks (Connectivity, Domain, Relationships, Subtype, Topology), Duplicate Geometry Checks, Event Checks (Invalid Event Measures), Feature on Feature Checks (Geometry on Geometry, Intersection on Geometry, Polygon Overlap and Gap is Sliver), Polygon Checks, Polyline Checks (Cutbacks, Evaluate Polyline Length, Find Dangles, Monotonicity, Orphan, Unnecessary Nodes), Spatial Parameter Evaluation Checks, Table Checks (Execute SQL, Regular Expression, Table to Table Attribute, Unique ID), Z Value Checks, and Advanced Checks (Composite, Custom, Metadata, Sampling, Valency); batch jobs are saved as Reviewer Batch Job files (.rbj). <a href="https://desktop.arcgis.com/en/arcmap/latest/guide-books/extensions/data-reviewer/batch-jobs-and-data-reviewer.htm">desktop.arcgis.com</a></li>
+      <li>Migration from ArcMap to ArcGIS Pro for data validation, ArcGIS Pro documentation: existing Reviewer sessions and batch jobs created in ArcMap can be reused in ArcGIS Pro, and batch jobs are added to a project as .rbj files from the Catalog pane. <a href="https://pro.arcgis.com/en/pro-app/2.6/help/data/validating-data/migration-from-10-x-to-pro-for-data-validation.htm">pro.arcgis.com</a></li>
+    </ul>
+  </div>
+
+  <div class="cta">
+    <h2>Ready to run the checks, or stuck on the .rbj files?</h2>
+    <p>Email Janaki at <a href="mailto:gjanaki360@gmail.com?subject=Data%20Reviewer%20plan">gjanaki360@gmail.com</a> with the domain, the score, and the first gap, or <a href="../../index.html#book">book a session</a> and bring the dataset that needs the checks.</p>
+  </div>
+</main>
+<footer>
+  <p>Built by Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect. Fifteen years in enterprise GIS, ten years administering ArcGIS Enterprise. <a href="https://www.linkedin.com/in/janaki-gis-enterprise">LinkedIn</a> &middot; <a href="https://github.com/janakigattu">GitHub</a></p>
+</footer>
+</div>
+<script>
+const CHECKS = [
+  {id:"checksNamed", group:"design", label:"Each check has a named condition and the feature class it runs on", weight:8, fix:"Write one line per check: the condition it tests, the feature class, and the severity. A check with no named condition is a guess, and a guess cannot be tested."},
+  {id:"checksMatchErrors", group:"design", label:"The checks cover the error types the team actually finds, not the full catalogue", weight:8, fix:"List the errors the team actually finds in the last three months and write one check per error type. A check for an error nobody has ever seen wastes a run and hides the real problems."},
+  {id:"severitySet", group:"design", label:"Each check has a severity set: what stops a publish and what is only a warning", weight:7, fix:"Set the severity per check. A missing value on a required field stops a publish. A sliver under a metre is a warning. One severity for everything means everything is urgent, so nothing is."},
+  {id:"trialRun", group:"design", label:"The checks are run on a sample of real data before they go live", weight:7, fix:"Run the checks on a sample of real data first and read every error they find. A check that has never run on real data is a guess, not a check, and the first real run will bury the error list in false positives."},
+  {id:"checksLiveInGeodatabase", group:"migration", label:"The checks live as Reviewer rules in the geodatabase, not as a file on a shared drive", weight:10, fix:"Put the checks in as Reviewer rules in the geodatabase that holds the data. A .rbj file on a shared drive is a copy nobody owns, and the next person to run the checks will run the wrong version."},
+  {id:"legacyConverted", group:"migration", label:"Legacy .rbj batch jobs are converted, or there are none to convert", weight:10, fix:"Convert any .rbj batch jobs with the Export Batch Job to Attribute Rules tool. The Reviewer workspace route is deprecated and no longer supported in ArcGIS Pro, so a batch job that is never converted stops working when ArcMap does."},
+  {id:"licenceInPlace", group:"migration", label:"The Data Reviewer licence is in place for everyone who runs the checks", weight:10, fix:"Check the licence before the first run: Data Reviewer for ArcGIS Pro, or Data Reviewer for ArcGIS Enterprise for branch versioned enterprise data. A run that fails on licensing wastes the whole session."},
+  {id:"errorOwner", group:"correction", label:"Every error has a named owner in the review cycle", weight:9, fix:"Name one owner for the error list. An error with no owner is an error nobody fixes, and the next run finds it again."},
+  {id:"correctionNamed", group:"correction", label:"The correction cycle has a named fixer and a deadline for each error", weight:8, fix:"Give each error a fixer and a date. Review finds the error, correction fixes it, verification checks it: three cycles, and a fix with no date never happens."},
+  {id:"recheckBeforePublish", group:"correction", label:"Verified errors are re-checked before the data is published", weight:8, fix:"Re-run the checks on the corrected features before publishing. A fix that is never re-checked is a claim, not a correction, and the error comes back in the published data."},
+  {id:"scheduledRuns", group:"ops", label:"The checks run on a schedule, not when someone remembers", weight:5, fix:"Put the runs on a schedule: weekly for data that changes weekly, before every publish for the rest. A check that runs when someone remembers runs after the error has already shipped."},
+  {id:"errorsReportedPerCheck", group:"ops", label:"Error counts are reported per check, so a noisy check gets fixed", weight:5, fix:"Report the error count per check after every run. A check that reports hundreds of errors every run is either finding a real problem or is wrong, and either way it needs looking at."},
+  {id:"reviewedAfterSchemaChange", group:"ops", label:"The checks are reviewed after every schema change", weight:5, fix:"Make it a step in the schema change: list the checks on the changed fields and re-run them on a sample. A renamed field breaks every check that names it, and the break shows up as silence, not as an error."}
+];
+const GROUP_TITLES = {design:"Check design", migration:"Migration path", correction:"Correction workflow", ops:"Operations"};
+const PRESETS = [
+  {name:"County parcels, tidy", desc:"Parcels, Reviewer rules in Pro, 18 checks on 4 feature classes. Nearly ready.", state:{domain:"parcels", currentState:"pro", attributeChecks:6, spatialChecks:5, geometryChecks:4, databaseChecks:3, featureClasses:4, reviewers:3, answers:{checksNamed:"yes", checksMatchErrors:"yes", severitySet:"yes", trialRun:"yes", checksLiveInGeodatabase:"yes", legacyConverted:"yes", licenceInPlace:"yes", errorOwner:"yes", correctionNamed:"yes", recheckBeforePublish:"yes", scheduledRuns:"yes", errorsReportedPerCheck:"yes", reviewedAfterSchemaChange:"notsure"}}},
+  {name:"City addresses, half built", desc:"Addresses, .rbj batch jobs, 18 checks on 6 feature classes. Two gaps and three open questions.", state:{domain:"addresses", currentState:"rbj", attributeChecks:8, spatialChecks:3, geometryChecks:5, databaseChecks:2, featureClasses:6, reviewers:4, answers:{checksNamed:"yes", checksMatchErrors:"yes", severitySet:"notsure", trialRun:"yes", checksLiveInGeodatabase:"no", legacyConverted:"yes", licenceInPlace:"yes", errorOwner:"yes", correctionNamed:"notsure", recheckBeforePublish:"yes", scheduledRuns:"no", errorsReportedPerCheck:"yes", reviewedAfterSchemaChange:"notsure"}}},
+  {name:"Utility network, first checks", desc:"Utilities, no automated checks yet, 4 checks on 8 feature classes. The design is not settled.", state:{domain:"utilities", currentState:"none", attributeChecks:2, spatialChecks:1, geometryChecks:1, databaseChecks:0, featureClasses:8, reviewers:2, answers:{checksNamed:"yes", checksMatchErrors:"no", severitySet:"notsure", trialRun:"no", checksLiveInGeodatabase:"notsure", legacyConverted:"yes", licenceInPlace:"no", errorOwner:"no", correctionNamed:"no", recheckBeforePublish:"notsure", scheduledRuns:"no", errorsReportedPerCheck:"notsure", reviewedAfterSchemaChange:"no"}}}
+];
+const CHECKLIST = [
+  "List the errors the team actually finds, and write one check per error type.",
+  "Decide where the checks live: Reviewer rules in the geodatabase, not a .rbj file on a shared drive.",
+  "Convert any legacy .rbj batch jobs with the Export Batch Job to Attribute Rules tool.",
+  "Confirm the Data Reviewer licence is in place for everyone who runs the checks.",
+  "Set the severity on each check: what stops a publish and what is only a warning.",
+  "Run the checks on a sample of real data before they go live.",
+  "Name an owner for the review cycle, a fixer for the correction cycle, and a verifier for the verification cycle.",
+  "Run the checks on a schedule, and report the error count per check.",
+  "Re-check verified errors before the data is published.",
+  "Review the checks after every schema change, and retire any check that only ever reports false positives."
+];
+const PHASES = [
+  {name:"Write the checks and set the severities", share:0.4},
+  {name:"Trial run and fix the noisy checks", share:0.35},
+  {name:"Schedule the runs and hand over the error list", share:0.25}
+];
+function round1(x){ return Math.round(x * 10) / 10; }
+function answerPoints(answer, weight){
+  if(answer === "yes") return weight;
+  if(answer === "notsure") return Math.floor(weight / 2);
+  return 0;
+}
+function planConfig(state){
+  const attr = Number(state.attributeChecks) || 0;
+  const spat = Number(state.spatialChecks) || 0;
+  const geom = Number(state.geometryChecks) || 0;
+  const db = Number(state.databaseChecks) || 0;
+  const classes = Number(state.featureClasses) || 0;
+  const reviewers = Number(state.reviewers) || 0;
+  const total = attr + spat + geom + db;
+  const perClass = classes > 0 ? round1(total / classes) : 0;
+  const perReviewer = reviewers > 0 ? round1(total / reviewers) : 0;
+  let domainNote;
+  if(state.domain === "parcels") domainNote = "Parcel example: a Polygon Overlap/Gap is Sliver check for overlaps, a Duplicate Geometry check for the same parcel twice, and a Domain check for zoning codes.";
+  else if(state.domain === "addresses") domainNote = "Address example: a Table to Table Attribute check against the master address list, a Unique ID check for duplicate addresses, and an Execute SQL check for house numbers outside the street range.";
+  else if(state.domain === "roads") domainNote = "Road example: a Find Dangles check for dead ends that should connect, a Monotonicity check for measure values that run backwards, and an Evaluate Polyline Length check for segments too short to be real.";
+  else if(state.domain === "utilities") domainNote = "Utility example: a Connectivity Rules check for devices that should connect, a Geometry on Geometry check for a valve digitised inside a building, and a Domain check for material codes.";
+  else if(state.domain === "water") domainNote = "Water example: an Invalid Event Measures check for route measures outside the range, a Polygon Sliver check for slivers between water bodies, and a Domain check for pipe diameters.";
+  else domainNote = "One check per error type: an attribute check for bad values, a spatial check for bad relationships, a geometry check for bad shapes, and a database check for broken rules.";
+  let categoryNote;
+  if(total === 0) categoryNote = "No checks counted yet: start with the checks that match the errors the team actually finds, not the full catalogue.";
+  else if(attr >= spat && attr >= geom && attr >= db) categoryNote = "Most checks are attribute checks: domain values, SQL conditions, regular expressions, and table to table comparisons. They catch bad values, not bad shapes.";
+  else if(spat >= geom && spat >= db) categoryNote = "Most checks are spatial checks: feature on feature relationships, geometry on geometry, and spatial parameters. They catch features in the wrong place, not wrong values.";
+  else if(geom >= db) categoryNote = "Most checks are geometry checks: invalid geometry, duplicate geometry, slivers, dangles, and Z values. They catch broken shapes before anything else runs.";
+  else categoryNote = "Most checks are database checks: domains, subtypes, topology rules, connectivity, and relationships. They catch data that breaks the model itself.";
+  let migrationNote;
+  if(state.currentState === "none") migrationNote = "No automated checks yet. Start with the checks that match the errors the team actually finds, and put them in as Reviewer rules in the geodatabase from the start.";
+  else if(state.currentState === "rbj") migrationNote = "Your checks live in .rbj batch jobs. Convert them with the Export Batch Job to Attribute Rules tool: the Reviewer workspace route is deprecated and no longer supported in ArcGIS Pro.";
+  else if(state.currentState === "pro") migrationNote = "Your checks are Reviewer rules in the geodatabase. They run with the Error Inspector and the errors land in the attribute rule error layers.";
+  else migrationNote = "Some checks are .rbj batch jobs and some are Pro rules. Convert the .rbj jobs first, so every check runs the same way and every error lands in the same list.";
+  let scaleNote = "";
+  if(total >= 25) scaleNote = "At " + total + " checks, group them by theme, one group per feature class or error type, so a run stays readable and a noisy check is easy to find.";
+  if(perClass > 6) scaleNote += (scaleNote ? " " : "") + "More than six checks on the average feature class: split the checks into groups by error type, or the error list will bury the real problems.";
+  let reviewerNote = "";
+  if(reviewers > 0 && perReviewer > 10) reviewerNote = perReviewer + " checks per reviewer is a lot to work through: name one owner for the error list, not one owner per check.";
+  return {total:total, perClass:perClass, perReviewer:perReviewer, domainNote:domainNote, categoryNote:categoryNote, migrationNote:migrationNote, scaleNote:scaleNote, reviewerNote:reviewerNote};
+}
+function compute(state){
+  const a = state.answers || {};
+  let score = 0;
+  const groups = {design:0, migration:0, correction:0, ops:0};
+  const groupMax = {design:0, migration:0, correction:0, ops:0};
+  const gaps = [];
+  const toVerify = [];
+  CHECKS.forEach(function(c){
+    groupMax[c.group] += c.weight;
+    const ans = a[c.id] || "notsure";
+    const pts = answerPoints(ans, c.weight);
+    score += pts; groups[c.group] += pts;
+    if(ans === "no") gaps.push(c);
+    if(ans === "notsure") toVerify.push(c);
+  });
+  const blocked = (a.trialRun || "notsure") === "no";
+  let verdict, band;
+  if(blocked || score < 60){ verdict = "Not ready yet"; band = "red"; }
+  else if(score < 85){ verdict = "Fix the gaps first"; band = "amber"; }
+  else { verdict = "Ready to build"; band = "green"; }
+  const config = planConfig(state);
+  const effort = round1(gaps.length * 0.5 + toVerify.length * 0.25);
+  const weeksOne = round1(effort / 5);
+  const weeksTwo = round1(effort / 10);
+  const phases = PHASES.map(function(p, i){
+    if(effort <= 0) return 0;
+    if(i < 2) return round1(effort * p.share);
+    return round1(effort - round1(effort * PHASES[0].share) - round1(effort * PHASES[1].share));
+  });
+  return {score:score, groups:groups, groupMax:groupMax, gaps:gaps, toVerify:toVerify, blocked:blocked, verdict:verdict, band:band, config:config, effort:effort, weeksOne:weeksOne, weeksTwo:weeksTwo, phases:phases};
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderChecks(){
+  const hosts = {design:"designChecks", migration:"migrationChecks", correction:"correctionChecks", ops:"opsChecks"};
+  Object.keys(hosts).forEach(function(g){
+    const host = document.getElementById(hosts[g]);
+    let html = "";
+    CHECKS.filter(function(c){ return c.group === g; }).forEach(function(c){
+      html += '<div class="q" style="margin-bottom:14px"><label for="ans-' + c.id + '">' + esc(c.label) + '</label><select id="ans-' + c.id + '"><option value="yes">Yes</option><option value="no">No</option><option value="notsure" selected>Not sure</option></select></div>';
+    });
+    host.innerHTML = html;
+  });
+}
+function readState(){
+  const answers = {};
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    answers[c.id] = el ? el.value : "notsure";
+  });
+  return {
+    domain: document.getElementById("domain").value,
+    currentState: document.getElementById("currentState").value,
+    attributeChecks: document.getElementById("attributeChecks").value,
+    spatialChecks: document.getElementById("spatialChecks").value,
+    geometryChecks: document.getElementById("geometryChecks").value,
+    databaseChecks: document.getElementById("databaseChecks").value,
+    featureClasses: document.getElementById("featureClasses").value,
+    reviewers: document.getElementById("reviewers").value,
+    answers: answers
+  };
+}
+function applyState(s){
+  document.getElementById("domain").value = s.domain;
+  document.getElementById("currentState").value = s.currentState;
+  document.getElementById("attributeChecks").value = s.attributeChecks;
+  document.getElementById("spatialChecks").value = s.spatialChecks;
+  document.getElementById("geometryChecks").value = s.geometryChecks;
+  document.getElementById("databaseChecks").value = s.databaseChecks;
+  document.getElementById("featureClasses").value = s.featureClasses;
+  document.getElementById("reviewers").value = s.reviewers;
+  CHECKS.forEach(function(c){
+    const el = document.getElementById("ans-" + c.id);
+    if(el) el.value = s.answers[c.id] || "notsure";
+  });
+}
+function renderResults(r, state){
+  const host = document.getElementById("results");
+  const domainNames = {parcels:"Parcels and land records", addresses:"Addresses", roads:"Roads and centre lines", utilities:"Utility network assets", water:"Water and hydro", other:"Something else"};
+  const stateNames = {none:"No automated checks yet", rbj:"ArcMap .rbj batch jobs", pro:"Reviewer rules in ArcGIS Pro", mixed:"Some .rbj jobs, some Pro rules"};
+  const cfg = r.config;
+  let html = '<div class="scorecard"><div class="score ' + r.band + '">' + r.score + ' / 100</div><div class="verdict ' + r.band + '">' + esc(r.verdict) + '</div>';
+  if(r.blocked){
+    html += '<p><b>Hard blocker:</b> the checks have never been run on a sample of real data. A check that has never run on real data is a guess, not a check, so the score does not matter until the trial run happens.</p>';
+  }
+  html += '<p>Data: <b>' + esc(domainNames[state.domain] || state.domain) + '</b>. Checks today: <b>' + esc(stateNames[state.currentState] || state.currentState) + '</b>. Checks: <b>' + cfg.total + '</b> in total, on <b>' + (Number(state.featureClasses) || 0) + '</b> feature classes, worked by <b>' + (Number(state.reviewers) || 0) + '</b> people.</p>';
+  html += '<table><tr><th>Count</th><th>Number</th></tr>';
+  html += '<tr><td>Total checks</td><td><b>' + cfg.total + '</b>. Attribute ' + (Number(state.attributeChecks) || 0) + ', spatial ' + (Number(state.spatialChecks) || 0) + ', geometry ' + (Number(state.geometryChecks) || 0) + ', database ' + (Number(state.databaseChecks) || 0) + '.</td></tr>';
+  html += '<tr><td>Checks per feature class</td><td><b>' + cfg.perClass + '</b>. ' + esc(cfg.domainNote) + '</td></tr>';
+  html += '<tr><td>Checks per reviewer</td><td><b>' + cfg.perReviewer + '</b>' + (cfg.reviewerNote ? '. ' + esc(cfg.reviewerNote) : '.') + '</td></tr>';
+  html += '<tr><td>Category split</td><td>' + esc(cfg.categoryNote) + '</td></tr>';
+  html += '<tr><td>Migration</td><td>' + esc(cfg.migrationNote) + '</td></tr>';
+  if(cfg.scaleNote) html += '<tr><td>Scale</td><td>' + esc(cfg.scaleNote) + '</td></tr>';
+  html += '</table>';
+  html += '<table><tr><th>Group</th><th>Score</th></tr>';
+  Object.keys(GROUP_TITLES).forEach(function(g){
+    const pct = r.groupMax[g] ? Math.round(100 * r.groups[g] / r.groupMax[g]) : 100;
+    const cls = pct >= 85 ? "" : pct >= 60 ? "amber" : "red";
+    html += '<tr><td>' + GROUP_TITLES[g] + '</td><td><b>' + r.groups[g] + ' of ' + r.groupMax[g] + '</b><div class="barwrap"><div class="bar ' + cls + '" style="width:' + pct + '%"></div></div></td></tr>';
+  });
+  html += '</table></div>';
+  if(r.gaps.length){
+    html += '<div class="gaps"><h3>The gaps to close (' + r.gaps.length + ')</h3><ul>';
+    r.gaps.forEach(function(c){
+      html += '<li><b>' + esc(c.label) + '.</b> <span class="fix">' + esc(c.fix) + '</span></li>';
+    });
+    html += '</ul></div>';
+  } else {
+    html += '<div class="gaps"><h3>The gaps to close (0)</h3><p style="color:var(--muted)">Nothing open. Run the trial on a sample of real data, schedule the runs, and hand over the error list.</p></div>';
+  }
+  if(r.toVerify.length){
+    html += '<div class="gaps"><h3>Still needs a real answer (' + r.toVerify.length + ')</h3><ul>';
+    r.toVerify.forEach(function(c){ html += '<li><b>' + esc(c.label) + '.</b></li>'; });
+    html += '</ul></div>';
+  }
+  html += '<div class="gaps"><h3>The work to close the gaps</h3><p style="color:var(--muted)">About <b style="color:var(--text)">' + r.effort + ' person-days</b> of work: <b style="color:var(--text)">' + r.weeksOne + ' weeks</b> for one person, <b style="color:var(--text)">' + r.weeksTwo + ' weeks</b> for a team of two.</p>';
+  html += '<table><tr><th>Phase</th><th>Days</th></tr>';
+  PHASES.forEach(function(p, i){
+    html += '<tr><td>' + p.name + '</td><td><b>' + r.phases[i] + '</b></td></tr>';
+  });
+  html += '</table></div>';
+  html += '<div class="checklist"><h3>Pre-build checklist, in order</h3><ol>';
+  CHECKLIST.forEach(function(item){ html += '<li>' + esc(item) + '</li>'; });
+  html += '</ol></div>';
+  host.innerHTML = html;
+}
+function run(){
+  const state = readState();
+  const r = compute(state);
+  renderResults(r, state);
+  const msg = document.getElementById("msg");
+  msg.textContent = r.verdict + ": " + r.score + " out of 100. " + (r.gaps.length ? r.gaps.length + " gap" + (r.gaps.length > 1 ? "s" : "") + " to close." : "No gaps open.");
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+function init(){
+  renderChecks();
+  const presetHost = document.getElementById("presets");
+  PRESETS.forEach(function(p, i){
+    const b = document.createElement("button");
+    b.className = "pick"; b.type = "button";
+    b.innerHTML = "<b>" + esc(p.name) + "</b><small>" + esc(p.desc) + "</small>";
+    b.addEventListener("click", function(){
+      presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      applyState(p.state);
+      run();
+    });
+    presetHost.appendChild(b);
+  });
+  document.getElementById("runBtn").addEventListener("click", run);
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    presetHost.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("active"); });
+    applyState({domain:"parcels", currentState:"none", attributeChecks:0, spatialChecks:0, geometryChecks:0, databaseChecks:0, featureClasses:0, reviewers:0, answers:{}});
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("msg").textContent = "";
+  });
+}
+if(typeof document !== "undefined" && document.getElementById){
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", init); } else { init(); }
+}
+if(typeof module !== "undefined" && module.exports){ module.exports = {compute:compute, planConfig:planConfig, CHECKS:CHECKS, PRESETS:PRESETS, CHECKLIST:CHECKLIST, PHASES:PHASES}; }
+</script>
+</body>
+</html>
