@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orchestration: More Agents Means More Coordination, Not More Output | Janaki Gattu</title>
+<meta name="description" content="Agent orchestration by Janaki Gattu. At 2am on a migration weekend, five agents were working the same enterprise GIS system. One was validating layers. One was…">
+<link rel="canonical" href="https://janakigattu.github.io/articles/orchestration-more-agents-more-coordination/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://janakigattu.github.io/articles/orchestration-more-agents-more-coordination/">
+<meta property="og:title" content="Orchestration: More Agents Means More Coordination, Not More Output">
+<meta property="og:description" content="Agent orchestration by Janaki Gattu. At 2am on a migration weekend, five agents were working the same enterprise GIS system. One was validating layers. One was…">
+<meta property="og:site_name" content="Janaki Gattu">
+<meta property="article:published_time" content="2026-11-30">
+<meta property="article:modified_time" content="2026-12-08">
+<meta property="article:author" content="https://www.linkedin.com/in/janaki-gis-enterprise">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Orchestration: More Agents Means More Coordination, Not More Output",
+  "description": "Agent orchestration by Janaki Gattu. At 2am on a migration weekend, five agents were working the same enterprise GIS system. One was validating layers. One was…",
+  "author": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "jobTitle": "Enterprise GIS Consultant and GIS Solutions Architect",
+    "url": "https://janakigattu.github.io/",
+    "sameAs": [
+      "https://www.linkedin.com/in/janaki-gis-enterprise"
+    ]
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "dateModified": "2026-12-08",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://janakigattu.github.io/articles/orchestration-more-agents-more-coordination/"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "about": [
+    {
+      "@type": "Thing",
+      "name": "agent orchestration"
+    },
+    {
+      "@type": "Thing",
+      "name": "multi-agent systems"
+    },
+    {
+      "@type": "Thing",
+      "name": "agentic AI"
+    }
+  ],
+  "keywords": "agent orchestration, multi-agent systems, agentic AI",
+  "inLanguage": "en",
+  "url": "https://janakigattu.github.io/articles/orchestration-more-agents-more-coordination/",
+  "datePublished": "2026-11-30",
+  "sameAs": "https://www.linkedin.com/pulse/orchestration-more-agents-means-coordination-output-janaki-gattu-n2n1c/"
+}
+</script>
+<style>
+:root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#b8b8b8;--faint:#8a8a8a;--line:#2a2a2a;--accent:#4ade80;--amber:#fbbf24}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.navwrap{max-width:1120px;margin:auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{color:var(--text);font-weight:800;text-decoration:none}.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:22px}.navlinks a{color:var(--muted);text-decoration:none;font-size:.94rem}.navlinks a:hover{color:var(--text)}
+.wrap{max-width:860px;margin:auto;padding:56px 24px 80px}.wide{max-width:1120px}
+.kicker{color:var(--accent);font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem;margin:0 0 14px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 22px;background:linear-gradient(90deg,#4ade80,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.summary{font-size:1.18rem;line-height:1.65;color:#e5e5e5;border-left:3px solid var(--accent);padding-left:18px;margin:28px 0}
+.byline{color:var(--muted);font-weight:650;margin:18px 0 6px}.meta{color:var(--faint);margin:0 0 30px}
+.article-body{font-size:1.06rem}.article-body p{margin:0 0 1.25em;color:#e7e7e7}.article-body h2{font-size:1.65rem;line-height:1.25;margin:2em 0 .7em;color:var(--text)}.article-body h3{font-size:1.25rem;line-height:1.35;margin:1.7em 0 .6em;color:var(--amber)}
+.article-body ul,.article-body ol{margin:0 0 1.4em;padding-left:1.45em;color:#e7e7e7}.article-body li{margin:.45em 0}.article-body hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+.article-body blockquote{margin:2em 0;padding:4px 0 4px 22px;border-left:3px solid var(--amber);font-size:1.22rem;line-height:1.55;color:#fff}.article-body blockquote p{margin:0;color:#fff}
+.source-link,.related{border-top:1px solid var(--line);margin-top:48px;padding-top:28px}.related h2{font-size:1.45rem}.related ul{padding-left:1.2em}.related li{margin:.55em 0}
+.intro{font-size:1.15rem;color:#d4d4d4;max-width:820px}.group{margin-top:54px}.group h2{font-size:1.8rem;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column}.card:hover{border-color:#3f3f3f}.card .date{color:var(--amber);font-size:.8rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.card h3{font-size:1.12rem;line-height:1.35;margin:10px 0}.card h3 a{color:var(--text);text-decoration:none}.card h3 a:hover{color:var(--accent)}.card p{color:var(--muted);margin:0 0 16px}.card .read{margin-top:auto;font-weight:750;text-decoration:none}
+footer{border-top:1px solid var(--line);color:var(--faint);padding:28px 24px;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.grid{grid-template-columns:1fr}.navlinks a:not(:last-child){display:none}.wrap{padding-top:38px}}
+</style>
+</head>
+<body>
+<nav><div class="navwrap"><a class="logo" href="../../">Janaki Gattu<span>.</span></a><div class="navlinks"><a href="../../">Home</a><a href="../../articles/">Articles</a><a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a></div></div></nav>
+<main class="wrap">
+<p class="kicker"><a href="../">Articles</a> · Agentic AI in Practice</p>
+<h1>Orchestration: More Agents Means More Coordination, Not More Output</h1>
+<p class="summary">At 2am on a migration weekend, five agents were working the same enterprise GIS system. One was validating layers. One was migrating them. One was checking topology. One was publishing services. One was telling the team how it was going.</p>
+<p class="byline">By Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect based in Sacramento, California.</p>
+<p class="meta">Published <time datetime="2026-11-30">30 November 2026</time> · Agentic AI in Practice</p>
+<article class="article-body">
+<p>By 2:30am, the migration agent and the publishing agent had both tried to write to the same service, and the publishing agent won, publishing a service the migration agent was still halfway through rebuilding. The validation agent flagged errors in a service that no longer existed, because it was reading a copy of the state from an hour earlier. The notification agent told the team the migration had succeeded, because nobody had told it that success meant all five jobs finishing, not one.</p>
+<p>No single agent was wrong. Each one did its own job correctly. The system failed because nobody designed how the five jobs fit together. That is orchestration, and it is the sixth skill in this series because the harness from Article 1 sets the limits, the loop from Article 2 sets the rhythm, the context from Article 3 sets what the agent can see, the tools from Article 4 set what it can do, and the memory from Article 5 sets what the agent believes, but none of those matter if two agents work against each other in the same system at the same time. Orchestration decides whether five agents pulling in five directions add up to one job done, or five jobs half done.</p>
+<hr>
+<h2>Orchestration is a design problem, not a headcount problem</h2>
+<p>The instinct is simple, and it is wrong in the same way every time. A job is slow, so add an agent. A job has five parts, so add five agents. This works in a demo, where the five agents run for three minutes on clean data while everyone watches. In production, the second agent costs coordination, and coordination is the work nobody budgets for.</p>
+<p>Orchestration is the answer to four questions. Who does what. In what order. Who decides when two agents disagree. And how does each agent know what the others have done. If those four questions have no written answer, the agents will answer them by accident, in production, at 2am, and the answer will be whichever agent happened to act last.</p>
+<p>Think of an orchestra, not a crowd. A crowd of musicians is five violinists playing five different pieces at the same time, each one technically correct. An orchestra is the same five musicians with a conductor, a score, and an agreed order of entry. The conductor does not play a note. The conductor keeps time, cues the entries, and stops the section that came in early. A multi-agent system needs that conductor role, whether it is a person, a supervisor agent, or a set of rules written down before the run starts. Without it, you do not have a team. You have five soloists sharing a stage.</p>
+<p>The cost of coordination is easy to miss because it does not show up in any single agent&#x27;s log. Each agent&#x27;s log looks fine. The validation agent validated. The migration agent migrated. The failure lives in the gaps between the logs, in the write that landed a second too early and the read that happened a minute too late. Orchestration is the work of closing those gaps on purpose, before the run, instead of discovering them in the incident review after it.</p>
+<hr>
+<h2>The three ways agents step on each other</h2>
+<p>Multi-agent failures come down to three conflicts, and each one needs different handling. Teams that treat them as one problem end up with one fix, usually a bigger queue, and the same failures in a new shape.</p>
+<h3>1. The same write, at the same time</h3>
+<p>Two agents write to the same thing, and the last write wins, and nobody knows which write was last. In enterprise GIS work, this is two agents editing the same hosted feature layer, one overwriting the field mapping the other just applied. It is the migration agent rebuilding a service while the publishing agent publishes it. It is two agents both updating the same item description, each one erasing the other&#x27;s edit, and the final version belonging to whichever agent saved last, for no reason anyone chose.</p>
+<p>The fix is not to tell the agents to be careful. The fix is a rule about writing: one writer per shared thing, or a lock, or a queue that puts writes in order. If two agents must touch the same service, one of them writes and the other asks. The rule has to exist before the run, because during the run the agents will not negotiate. They will write.</p>
+<h3>2. Acting on stale state</h3>
+<p>Agent B reads state that agent A changed minutes ago, and acts on the old version as if it were current. The validation agent flagged errors in a service that no longer existed, because it was reading a copy of the state from an hour earlier. In GIS terms, an agent publishes a layer that was renamed, validates a schema that was replaced, or checks a service that was retired, all while its own log records a clean, correct run.</p>
+<p>Stale reads are the quietest failure in a multi-agent system, because each agent&#x27;s log looks correct on its own. The validation log is accurate about the state it saw. The state it saw was simply old. The cure is to make every agent read shared state fresh before it acts, from one place, and to make that place the only place the state lives. Copies drift. Every copy is a stale read waiting for its moment.</p>
+<h3>3. Nobody owns the decision</h3>
+<p>Two agents both think they decide, or neither does. The publish decision, the rollback decision, the decision about whether the job is done. When ownership is unclear, agents either both act, which is the 2am collision, or both wait, which is the run that sits unfinished while each agent waits for the other to move first.</p>
+<p>In the migration weekend story, the notification agent decided the migration had succeeded, because nobody had told it that success was a decision owned by someone else. A decision with no owner is a decision made by whoever speaks first, and in a system of agents, whoever speaks first is usually whichever agent finished first, which has nothing to do with whether the job is done. Every decision two agents could both make needs a named owner, written down, before the run.</p>
+<hr>
+<h2>What most teams get wrong</h2>
+<p>Five mistakes, and every one of them comes from treating orchestration as plumbing rather than as design.</p>
+<p><strong>They add agents before they add coordination.</strong> Headcount first, wiring later. The wiring is the product. A second agent without coordination is not twice the output. It is twice the surface where things can collide, and the collision is discovered in production, not in the design review, because there was no design review.</p>
+<p><strong>They let every agent talk to every other agent.</strong> With five agents, that is twenty conversations. With ten, it is ninety. Point to point messaging grows until nobody can trace a decision, and when something goes wrong, the team reconstructs it from five separate logs that disagree about what happened when. One hub, one queue, one shared state store: one place where the truth lives, and every agent talks to that place instead of to each other.</p>
+<p><strong>They share state by copying it.</strong> Each agent keeps its own copy of the plan, the layer list, the status. The copies drift within minutes, and each agent is then confidently wrong about what the others have done. One source of truth, read fresh, or accept the drift. There is no third option, and the teams that choose the third option are the ones writing the incident review.</p>
+<p><strong>They treat the queue as the design.</strong> A task queue is plumbing, not orchestration. It moves work from one place to another. It does not decide order, priority, ownership, or what happens when a step fails. A queue with no rules about who writes, who decides, and what done means is a faster way to deliver the same collision.</p>
+<p><strong>They test one agent at a time.</strong> Single agent tests pass, because the failure only appears when agents run together, which is exactly the configuration nobody tested. The first time the agents share a system is the first time the system is tested, and it is tested in production, on live data, at 2am. Test the team, not the players.</p>
+<hr>
+<h2>The Orchestration Check</h2>
+<p>Before any multi-agent system goes to production, its orchestration should pass six gates. Each gate is a question with a verifiable answer. If the answer to any gate is that the work comes later, the orchestration is not production ready.</p>
+<ol><li><strong>Can you name who does what, and who decides when two agents disagree?</strong> Written down, one owner per decision. If the answer is a shrug, the decision will be made by whichever agent acts first.</li><li><strong>Is there one source of truth for shared state, and does every agent read it fresh before acting?</strong> If agents keep private copies, the copies will drift, and the drift will be discovered by a user, not by a test.</li><li><strong>Can two agents write to the same thing at the same time, and if they can, what stops them?</strong> A lock, a single writer rule, or a queue that puts writes in order. If nothing stops them, the last write wins, and nobody chose it.</li><li><strong>Does every handoff carry its context: what was done, what is left, what changed since the last handoff?</strong> A handoff without context is a guess, and a guess about a half-finished migration is how a service gets published mid-rebuild.</li><li><strong>Can the system stop cleanly halfway?</strong> If one agent fails, do the others pause, roll back, or keep going on stale assumptions? A system that cannot stop cannot be trusted to continue.</li><li><strong>Have you run the agents together, under load, with a failure injected?</strong> Kill one agent mid-run and watch the rest. Where they keep going on stale state, fix the orchestration, not the agent. The agents are doing what they were told. The orchestration is what told them.</li></ol>
+<p>Be honest with the check and it will show you the work. Most first multi-agent systems fail three or four gates, and that is normal. The failure is shipping anyway and hearing about the missing gates from a user instead of from the check.</p>
+<hr>
+<h2>A scenario from enterprise work</h2>
+<p>Take the migration weekend from the opening, and run it twice: once with five agents and no orchestration, once with the same five agents and orchestration designed first.</p>
+<p>Without orchestration, the five agents start together on Friday night. The migration agent rebuilds services. The publishing agent publishes each service as soon as it appears, including one the migration agent is still rebuilding. The validation agent reads a layer list copied at the start of the run, and spends an hour flagging errors in services that were renamed in the first twenty minutes. The topology agent checks a dataset that the migration agent has already replaced, and reports the old dataset as clean. The notification agent sees the publishing agent finish first, and tells the team the migration succeeded. On Monday morning, the team finds a published service that is half rebuilt, a validation report about services that no longer exist, and a notification that says everything went well. Each agent&#x27;s log is clean. The system failed in the gaps between the logs.</p>
+<p>With orchestration, the same night goes differently. The run is drawn as a sequence before it starts: validate, migrate, check topology, publish, notify, in that order, and no agent starts its step until the shared state store says the previous step is done. One writer per service: the migration agent writes, the publishing agent asks, and the publishing agent holds the publish decision and no other agent publishes. Every agent reads the layer list fresh from the one source of truth before it acts, so nobody validates a renamed service. Handoffs carry context: what was done, what is left, what changed. The notification agent reports only when the state store says all five jobs are complete, because success is a decision with an owner, and the owner is the state store, not the fastest agent. When the topology agent fails at 1am, the others pause instead of continuing on stale assumptions, the team fixes the topology issue, and the run resumes from the handoff, not from the beginning.</p>
+<p>Nothing about the agents changed. What changed is that the order was written down, the writes had one owner, the state had one home, and the decision about done belonged to someone. In enterprise and public-sector work, that is not a nice quality to have. A migration that publishes a half-rebuilt service to a public group is an incident, and the incident review will not blame the model. It will blame the team that added a fifth agent without adding the coordination the fifth agent needed.</p>
+<hr>
+<h2>Where to start</h2>
+<p>Do not start by adding a sixth agent. Start by drawing the job the five agents already have.</p>
+<ol><li>Draw the job as a sequence, not a pile of agents. Order first, agents second. If you cannot draw the order, you do not have a multi-agent system. You have five agents and a hope.</li><li>Give every shared thing one writer. If two agents must write to the same service, one of them writes and the other asks. Write the rule down, and make the system enforce it, not the agents remember it.</li><li>Put shared state in one place and make every agent read it fresh. The layer list, the status, the plan: one home, read before every act. A copy is a stale read waiting for its moment.</li><li>Write down who decides, for every decision that two agents could both make. Publish, rollback, done: each one gets a name. A decision with no owner is made by the fastest agent, which is not a decision at all.</li><li>Make handoffs explicit: done, left to do, what changed. A handoff is a small document, not a wave. The next agent should be able to start from the handoff alone, without guessing what the last agent did.</li><li>Test the failure, not just the success. Kill one agent mid-run and watch the rest. Each time they keep going on stale state, you have found an orchestration gap to fix, not an agent to blame.</li></ol>
+<p>Do this for one system and the missing coordination shows up before the next 2am run. Orchestration is the part of the system that only shows up when more than one agent is running, which is why it is the part teams skip, and why it is the part that decides whether the second agent helps or hurts.</p>
+<hr>
+<h2>What good looks like</h2>
+<p>Good orchestration is invisible when it works. A run book that reads like a train timetable, each agent knowing its stop, its handoff, and its owner. Nothing clever, nothing emergent, nothing that needs a whiteboard to explain after the fact. The agents start in order, hand off with context, write only what they own, and stop cleanly when one of them fails.</p>
+<p>A well-orchestrated system makes five agents look like one careful team, because the wiring was drawn before the run started. The models will keep improving; the wiring is the part that decides whether the second agent helps or hurts. Orchestration is where the real leverage sits, because orchestration is what decides whether adding agents adds output, or just adds coordination, and a system that adds coordination faster than it adds output is a system that gets slower every time it grows.</p>
+<blockquote><p>Adding a second agent does not double your output. It doubles your coordination surface.</p></blockquote>
+<hr>
+<p><em>How many agents are running in your system right now, and who decides when two of them disagree? Tell me in the comments. I read every one, and the most common answer will shape a follow-up article.</em></p>
+<p><em>Next in this series: Guardrails, the limits that hold when the agents do not, and why a guardrail you can switch off is not a guardrail.</em></p>
+<hr>
+</article>
+<section class="source-link"><h2>Read on LinkedIn</h2><p>This article also appears on LinkedIn: <a href="https://www.linkedin.com/pulse/orchestration-more-agents-means-coordination-output-janaki-gattu-n2n1c/" target="_blank" rel="noopener">Orchestration: More Agents Means More Coordination, Not More Output</a>.</p></section>
+<section class="related"><h2>Related articles</h2><ul><li><a href="../guardrails-limits-that-hold/">Guardrails: The Limits That Hold When the Agent Does Not</a></li><li><a href="../evals-how-to-know-whether-your-agent-is-getting-better/">Evals: How to Know Whether Your Agent Is Getting Better or Just Getting More Confident</a></li><li><a href="../human-in-the-loop-person-who-stays-in-the-loop/">Human-in-the-Loop: The Person Who Stays in the Loop on Purpose</a></li><li><a href="../observability-records-that-turn-a-failure-into-a-fix/">Observability: The Records That Turn a Failure Into a Fix</a></li></ul><p><a href="../">Browse all articles</a> · <a href="../../">Janaki Gattu home</a></p></section>
+</main>
+<footer>Janaki Gattu · Enterprise GIS Consultant and GIS Solutions Architect · Sacramento, California</footer>
+</body>
+</html>
