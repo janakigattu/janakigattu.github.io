@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Help That Lives Where You Write the Code | Janaki Gattu</title>
+<meta name="description" content="ArcGIS Notebooks assistant by Janaki Gattu. Every GIS team has a notebook like this one. It was written two years ago by someone who has since moved on. It loads…">
+<link rel="canonical" href="https://janakigattu.github.io/articles/arcgis-notebooks-assistant-python-help/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://janakigattu.github.io/articles/arcgis-notebooks-assistant-python-help/">
+<meta property="og:title" content="Python Help That Lives Where You Write the Code">
+<meta property="og:description" content="ArcGIS Notebooks assistant by Janaki Gattu. Every GIS team has a notebook like this one. It was written two years ago by someone who has since moved on. It loads…">
+<meta property="og:site_name" content="Janaki Gattu">
+<meta property="article:published_time" content="2026-11-27">
+<meta property="article:modified_time" content="2026-12-08">
+<meta property="article:author" content="https://www.linkedin.com/in/janaki-gis-enterprise">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Python Help That Lives Where You Write the Code",
+  "description": "ArcGIS Notebooks assistant by Janaki Gattu. Every GIS team has a notebook like this one. It was written two years ago by someone who has since moved on. It loads…",
+  "author": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "jobTitle": "Enterprise GIS Consultant and GIS Solutions Architect",
+    "url": "https://janakigattu.github.io/",
+    "sameAs": [
+      "https://www.linkedin.com/in/janaki-gis-enterprise"
+    ]
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "dateModified": "2026-12-08",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://janakigattu.github.io/articles/arcgis-notebooks-assistant-python-help/"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "about": [
+    {
+      "@type": "Thing",
+      "name": "ArcGIS Notebooks assistant"
+    },
+    {
+      "@type": "Thing",
+      "name": "ArcPy"
+    },
+    {
+      "@type": "Thing",
+      "name": "ArcGIS AI assistants"
+    }
+  ],
+  "keywords": "ArcGIS Notebooks assistant, ArcPy, ArcGIS AI assistants",
+  "inLanguage": "en",
+  "url": "https://janakigattu.github.io/articles/arcgis-notebooks-assistant-python-help/",
+  "datePublished": "2026-11-27",
+  "sameAs": "https://www.linkedin.com/pulse/python-help-lives-where-you-write-code-janaki-gattu-hbtnc/"
+}
+</script>
+<style>
+:root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#b8b8b8;--faint:#8a8a8a;--line:#2a2a2a;--accent:#4ade80;--amber:#fbbf24}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.navwrap{max-width:1120px;margin:auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{color:var(--text);font-weight:800;text-decoration:none}.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:22px}.navlinks a{color:var(--muted);text-decoration:none;font-size:.94rem}.navlinks a:hover{color:var(--text)}
+.wrap{max-width:860px;margin:auto;padding:56px 24px 80px}.wide{max-width:1120px}
+.kicker{color:var(--accent);font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem;margin:0 0 14px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 22px;background:linear-gradient(90deg,#4ade80,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.summary{font-size:1.18rem;line-height:1.65;color:#e5e5e5;border-left:3px solid var(--accent);padding-left:18px;margin:28px 0}
+.byline{color:var(--muted);font-weight:650;margin:18px 0 6px}.meta{color:var(--faint);margin:0 0 30px}
+.article-body{font-size:1.06rem}.article-body p{margin:0 0 1.25em;color:#e7e7e7}.article-body h2{font-size:1.65rem;line-height:1.25;margin:2em 0 .7em;color:var(--text)}.article-body h3{font-size:1.25rem;line-height:1.35;margin:1.7em 0 .6em;color:var(--amber)}
+.article-body ul,.article-body ol{margin:0 0 1.4em;padding-left:1.45em;color:#e7e7e7}.article-body li{margin:.45em 0}.article-body hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+.article-body blockquote{margin:2em 0;padding:4px 0 4px 22px;border-left:3px solid var(--amber);font-size:1.22rem;line-height:1.55;color:#fff}.article-body blockquote p{margin:0;color:#fff}
+.source-link,.related{border-top:1px solid var(--line);margin-top:48px;padding-top:28px}.related h2{font-size:1.45rem}.related ul{padding-left:1.2em}.related li{margin:.55em 0}
+.intro{font-size:1.15rem;color:#d4d4d4;max-width:820px}.group{margin-top:54px}.group h2{font-size:1.8rem;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column}.card:hover{border-color:#3f3f3f}.card .date{color:var(--amber);font-size:.8rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.card h3{font-size:1.12rem;line-height:1.35;margin:10px 0}.card h3 a{color:var(--text);text-decoration:none}.card h3 a:hover{color:var(--accent)}.card p{color:var(--muted);margin:0 0 16px}.card .read{margin-top:auto;font-weight:750;text-decoration:none}
+footer{border-top:1px solid var(--line);color:var(--faint);padding:28px 24px;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.grid{grid-template-columns:1fr}.navlinks a:not(:last-child){display:none}.wrap{padding-top:38px}}
+</style>
+</head>
+<body>
+<nav><div class="navwrap"><a class="logo" href="../../">Janaki Gattu<span>.</span></a><div class="navlinks"><a href="../../">Home</a><a href="../../articles/">Articles</a><a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a></div></div></nav>
+<main class="wrap">
+<p class="kicker"><a href="../">Articles</a> · AI Assistants in ArcGIS</p>
+<h1>Python Help That Lives Where You Write the Code</h1>
+<p class="summary">Every GIS team has a notebook like this one. It was written two years ago by someone who has since moved on. It loads three layers, cleans a table, runs an analysis, and writes the result to a hosted feature layer. It worked the last time anyone ran it. Nobody on the team today can say exactly what it does, line by line, and nobody wants to be the person who changes it first.</p>
+<p class="byline">By Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect based in Sacramento, California.</p>
+<p class="meta">Published <time datetime="2026-11-27">27 November 2026</time> · AI Assistants in ArcGIS</p>
+<article class="article-body">
+<p>That notebook is where automation work actually happens in most GIS shops. Not in a formal codebase, and not in a developer&#x27;s tool, but in a document that holds code, results, and notes in one place, passed from one analyst to the next. The ArcGIS Notebooks assistant meets you there. It is in beta, it is reached from the ribbon, and it does three things inside the notebook: it generates Python code, explains code that is already there, and troubleshoots code that has stopped working.</p>
+<p>This article is the third in a twelve-part series on the AI assistants across ArcGIS. The first looked at the Item details assistant and the metadata every other assistant depends on. The second stayed at the desktop with the Pro assistant. This one goes to the notebook, where analysts who do not code full time still write the code that keeps their work moving, and asks how much help is useful, and how much still needs your judgment?</p>
+<hr>
+<h2>What the assistant actually does</h2>
+<p>Esri&#x27;s June 2026 update describes the job plainly: the Notebooks assistant brings AI directly into the notebook experience to help users work faster and with more confidence by generating, explaining, and troubleshooting Python code. Reached from the ribbon, it simplifies building analyses, automating workflows, and understanding existing code, and it reduces time spent searching documentation or fixing errors.</p>
+<p>The three verbs are worth taking one at a time, because each one answers a different pain.</p>
+<p>Generating code is the one most people picture first. You describe the task in plain words, and the assistant drafts the Python that does it. That draft is a starting point, not a finished script. Its value is speed: the blank cell is the hardest part of automation, and a first draft turns a vague intention into something you can read and change.</p>
+<p>Explaining code is the quieter capability, and for most teams the more useful one. A notebook inherited from a colleague, or from yourself six months ago, is full of decisions nobody wrote down. The assistant can walk through a block of code and say what it does, in plain language, so you understand it before you change it. That is the difference between editing with confidence and editing by trial and error.</p>
+<p>Troubleshooting is the capability you reach for when something breaks. An error message in a notebook is often cryptic, and the usual response is a search through documentation and forums, which takes you out of the work entirely. The assistant works from the code in front of you, so the fix it proposes is about your notebook, not a generic example.</p>
+<hr>
+<h2>Where it saves real time</h2>
+<p>This assistant suits analysts who automate but do not code full time. Most GIS analysts are not developers. They write Python because a task repeats, because a dataset needs cleaning every month, or because a workflow has too many manual steps to trust to memory. They write it in bursts, then go weeks without touching it, and each return means relearning their own code. An assistant that explains and drafts in place shortens every return.</p>
+<p>The clearest win is the inherited notebook. Every team has one, and the cost of not understanding it is real: workarounds pile up around code nobody dares to touch, and the same analysis gets rebuilt from scratch because rebuilding feels safer than editing. An explanation in plain language lowers that cost. You read what the code does, change one thing, run it, and see the result. The notebook stops being a black box and becomes a working document again.</p>
+<p>The second win is the error that stops a task at the worst moment. A field name changed upstream, a service is temporarily unavailable, a library call behaves differently than last quarter. The error message tells you something failed, and rarely tells you why. An assistant that reads the code around the error and proposes a fix keeps the task moving, and you can read and judge it before you accept it. The assistant proposes. You decide.</p>
+<p>The third win is the first draft of a repetitive automation: load the data, clean the table, run the analysis, write the result. The shape is the same every time, and only the details change. A generated first draft means the analyst starts from structure instead of from nothing, and the saved time goes to the part that needs a person: checking the result.</p>
+<hr>
+<h2>Where you still have to check</h2>
+<p>Beta means the assistant is still being shaped, so treat it as a capable colleague whose work you review. Read generated code before it runs, the way you would read a script a new team member wrote. That reading is not overhead. It is the work, and it is what keeps a time-saving feature from becoming a cleanup job.</p>
+<p>The most important check is the one the assistant cannot do for you. It can write code that runs and explain code that is there, but it cannot know your data: which field is authoritative, which coordinate system your organisation standardises on, or what a correct result looks like for your analysis. Those answers sit with people, not with the code, and a notebook that produces output is not the same as a notebook that produces the right output.</p>
+<blockquote><p>A notebook that runs is not the same as a notebook that is right.</p></blockquote>
+<p>There is a second check that matters more over time. Troubleshooting help can fix the error in front of you and miss the cause behind it. A script that fails because a field name changed upstream is fixed by updating the name, but the real question is why the change was not communicated, and whether the next change will break it again. The assistant answers the question you asked. Noticing the question behind it is still your job.</p>
+<p>Run generated code on a copy of the data first, especially when it writes results back to a hosted layer or a shared database. Check the output against a result you already trust, even if that means running the old manual process once more for comparison. Keep the review step in place for every notebook that touches production data, no matter how routine the change looks. Routine changes cause the most damage when they go wrong, because nobody watches them closely.</p>
+<hr>
+<h2>Why the notebook is the right place for this help</h2>
+<p>This assistant lives in the notebook and not in a separate chat window for a reason. A notebook holds code, outputs, and notes together, so the explanation sits next to the thing it explains, and the result of a fix is visible in the next cell. Help that arrives somewhere else has to be carried back to the work. Help in the notebook is already there.</p>
+<p>That closeness matters for sharing, too. A notebook can be handed to a colleague, run again next quarter, or scheduled to run on its own, and each use depends on someone understanding what it does. The assistant makes that understanding cheaper to get, which makes the notebook cheaper to share. Teams that share notebooks stop rebuilding the same workflow in four different ways.</p>
+<p>For Enterprise GIS shops, the timing is worth stating plainly. The Notebooks assistant is in beta, and beta assistants keep their current access route, while generally available assistants are included with user types at no additional cost. Esri&#x27;s November update says twelve AI assistants are coming to ArcGIS Enterprise 12.2 in beta later this year. The notebooks your team writes today are the ones those assistants will meet when they arrive, so writing them clearly now, with notes that say what each step does and why, pays off twice: once for the colleague who reads it next month, and once for the assistant that reads it later.</p>
+<p>Governance is the same as for every assistant in this series. AI features in ArcGIS are governed at the organisation level: an administrator opts in, and the assistants operate under human-in-the-loop design, with transparency cards that describe what each generative feature does. A notebook assistant that generates and fixes code works close to your data, so who enables it, and who reviews what it produces, belongs to the administrator, not to the moment.</p>
+<hr>
+<h2>A short test before you trust it</h2>
+<p>Before the assistant becomes part of your notebook workflow, run it through four checks on a real task. Each one has a verifiable answer, and if any of them has none, the assistant is not ready for that task yet.</p>
+<ol><li><strong>Can you read the generated code and say what each part does?</strong> If you cannot explain it, you cannot trust it, and you cannot fix it when it breaks.</li><li><strong>Can you run it on a copy of the data before it touches anything shared?</strong> The test run has to happen before the change is permanent, not after.</li><li><strong>Can you check the output against a result you already trust?</strong> A new result that nobody verifies is a guess with a run button.</li><li><strong>Do you know who enabled it and whether your organisation has opted in?</strong> A notebook assistant still runs under organisation-level governance, and that decision belongs to the administrator, not to the moment.</li></ol>
+<p>Answer those, run the assistant on one real notebook, and measure the result the way you would measure any tool: time saved, errors caught, and whether the output needed correcting. If the balance is positive, keep it in the workflow. If not, the feedback you send back is worth as much as the time you spent testing.</p>
+<p>The next article in this series looks at the ArcGIS Arcade assistant, the one that writes, fixes, and adapts expressions where you work, from Map Viewer to Field Maps to Experience Builder. Before that, the question is yours: open the notebook you inherited, the one nobody wants to change, and ask the assistant to explain the part you have been avoiding. Check its explanation against what the code actually does, and tell me what you found in the comments. I read every one.</p>
+</article>
+<section class="source-link"><h2>Read on LinkedIn</h2><p>This article also appears on LinkedIn: <a href="https://www.linkedin.com/pulse/python-help-lives-where-you-write-code-janaki-gattu-hbtnc/" target="_blank" rel="noopener">Python Help That Lives Where You Write the Code</a>.</p></section>
+<section class="related"><h2>Related articles</h2><ul><li><a href="../arcgis-arcade-assistant-without-syntax-headaches/">Arcade Without the Syntax Headaches</a></li><li><a href="../arcgis-survey123-assistant-from-a-sentence-to-a-survey/">From a Sentence to a Survey: What the Draft Gets Right</a></li><li><a href="../arcgis-translation-assistant-one-survey-many-languages/">One Survey, Many Languages, No Duplicate Forms</a></li><li><a href="../arcgis-business-analyst-assistant-ask-a-business-question/">Ask a Business Question, Get a Workflow</a></li></ul><p><a href="../">Browse all articles</a> · <a href="../../">Janaki Gattu home</a></p></section>
+</main>
+<footer>Janaki Gattu · Enterprise GIS Consultant and GIS Solutions Architect · Sacramento, California</footer>
+</body>
+</html>
