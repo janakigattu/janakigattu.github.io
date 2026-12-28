@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evals: How to Know Whether Your Agent Is Getting Better or Just Getting More Confident | Janaki Gattu</title>
+<meta name="description" content="AI evals by Janaki Gattu. A GIS team built an agent to answer public questions about zoning. It was a good brief.">
+<link rel="canonical" href="https://janakigattu.github.io/articles/evals-how-to-know-whether-your-agent-is-getting-better/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://janakigattu.github.io/articles/evals-how-to-know-whether-your-agent-is-getting-better/">
+<meta property="og:title" content="Evals: How to Know Whether Your Agent Is Getting Better or Just Getting More Confident">
+<meta property="og:description" content="AI evals by Janaki Gattu. A GIS team built an agent to answer public questions about zoning. It was a good brief.">
+<meta property="og:site_name" content="Janaki Gattu">
+<meta property="article:published_time" content="2026-12-03">
+<meta property="article:modified_time" content="2026-12-08">
+<meta property="article:author" content="https://www.linkedin.com/in/janaki-gis-enterprise">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Evals: How to Know Whether Your Agent Is Getting Better or Just Getting More Confident",
+  "description": "AI evals by Janaki Gattu. A GIS team built an agent to answer public questions about zoning. It was a good brief.",
+  "author": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "jobTitle": "Enterprise GIS Consultant and GIS Solutions Architect",
+    "url": "https://janakigattu.github.io/",
+    "sameAs": [
+      "https://www.linkedin.com/in/janaki-gis-enterprise"
+    ]
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "dateModified": "2026-12-08",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://janakigattu.github.io/articles/evals-how-to-know-whether-your-agent-is-getting-better/"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "about": [
+    {
+      "@type": "Thing",
+      "name": "AI evals"
+    },
+    {
+      "@type": "Thing",
+      "name": "agent evaluation"
+    },
+    {
+      "@type": "Thing",
+      "name": "agentic AI"
+    }
+  ],
+  "keywords": "AI evals, agent evaluation, agentic AI",
+  "inLanguage": "en",
+  "url": "https://janakigattu.github.io/articles/evals-how-to-know-whether-your-agent-is-getting-better/",
+  "datePublished": "2026-12-03",
+  "sameAs": "https://www.linkedin.com/pulse/evals-how-know-whether-your-agent-getting-better-just-janaki-gattu-cclvc/"
+}
+</script>
+<style>
+:root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#b8b8b8;--faint:#8a8a8a;--line:#2a2a2a;--accent:#4ade80;--amber:#fbbf24}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.navwrap{max-width:1120px;margin:auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{color:var(--text);font-weight:800;text-decoration:none}.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:22px}.navlinks a{color:var(--muted);text-decoration:none;font-size:.94rem}.navlinks a:hover{color:var(--text)}
+.wrap{max-width:860px;margin:auto;padding:56px 24px 80px}.wide{max-width:1120px}
+.kicker{color:var(--accent);font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem;margin:0 0 14px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 22px;background:linear-gradient(90deg,#4ade80,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.summary{font-size:1.18rem;line-height:1.65;color:#e5e5e5;border-left:3px solid var(--accent);padding-left:18px;margin:28px 0}
+.byline{color:var(--muted);font-weight:650;margin:18px 0 6px}.meta{color:var(--faint);margin:0 0 30px}
+.article-body{font-size:1.06rem}.article-body p{margin:0 0 1.25em;color:#e7e7e7}.article-body h2{font-size:1.65rem;line-height:1.25;margin:2em 0 .7em;color:var(--text)}.article-body h3{font-size:1.25rem;line-height:1.35;margin:1.7em 0 .6em;color:var(--amber)}
+.article-body ul,.article-body ol{margin:0 0 1.4em;padding-left:1.45em;color:#e7e7e7}.article-body li{margin:.45em 0}.article-body hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+.article-body blockquote{margin:2em 0;padding:4px 0 4px 22px;border-left:3px solid var(--amber);font-size:1.22rem;line-height:1.55;color:#fff}.article-body blockquote p{margin:0;color:#fff}
+.source-link,.related{border-top:1px solid var(--line);margin-top:48px;padding-top:28px}.related h2{font-size:1.45rem}.related ul{padding-left:1.2em}.related li{margin:.55em 0}
+.intro{font-size:1.15rem;color:#d4d4d4;max-width:820px}.group{margin-top:54px}.group h2{font-size:1.8rem;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column}.card:hover{border-color:#3f3f3f}.card .date{color:var(--amber);font-size:.8rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.card h3{font-size:1.12rem;line-height:1.35;margin:10px 0}.card h3 a{color:var(--text);text-decoration:none}.card h3 a:hover{color:var(--accent)}.card p{color:var(--muted);margin:0 0 16px}.card .read{margin-top:auto;font-weight:750;text-decoration:none}
+footer{border-top:1px solid var(--line);color:var(--faint);padding:28px 24px;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.grid{grid-template-columns:1fr}.navlinks a:not(:last-child){display:none}.wrap{padding-top:38px}}
+</style>
+</head>
+<body>
+<nav><div class="navwrap"><a class="logo" href="../../">Janaki Gattu<span>.</span></a><div class="navlinks"><a href="../../">Home</a><a href="../../articles/">Articles</a><a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a></div></div></nav>
+<main class="wrap">
+<p class="kicker"><a href="../">Articles</a> · Agentic AI in Practice</p>
+<h1>Evals: How to Know Whether Your Agent Is Getting Better or Just Getting More Confident</h1>
+<p class="summary">A GIS team built an agent to answer public questions about zoning. It was a good brief.</p>
+<p class="byline">By Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect based in Sacramento, California.</p>
+<p class="meta">Published <time datetime="2026-12-03">03 December 2026</time> · Agentic AI in Practice</p>
+<article class="article-body">
+<p>By Friday, a resident had asked whether he could build a fence on the easement behind his house. The agent answered confidently, cited a rule, and gave him a clear yes. The rule was real. It was also from the wrong jurisdiction, a neighbouring county whose ordinance the agent had read during training and remembered better than the local one. The resident built the fence. The neighbour complained. The planning desk spent two weeks untangling it, and the first question anyone asked in the review was the obvious one: how did this agent pass its tests?</p>
+<p>The answer was simple, and it is the answer in most eval failures. The tests never asked a question the team did not already know the answer to. The team wrote the questions, the team wrote the answers, and the team graded the results. The agent was tested on what it was already good at, by the people who wanted it to pass. A test like that does not measure the agent. It measures the team&#x27;s optimism. Evals are the eighth skill in this series because the harness from Article 1 sets the discipline of the run, the loop from Article 2 sets the rhythm, the context from Article 3 sets what the agent can see, the tools from Article 4 set what it can do, the memory from Article 5 sets what it believes, the orchestration from Article 6 sets how agents work together, and the guardrails from Article 7 set what it cannot do, but none of those tell you whether the agent is actually getting better. Only a test written by someone who wants it to fail can do that.</p>
+<hr>
+<h2>An eval is a question with the answer written down first</h2>
+<p>Most teams think they have evals because they tried the agent a few times and it looked good. Trying it a few times is not an eval. An eval is a set of questions, each with the right answer written down before the agent ever sees the question, and a score that says how many it got right. The order matters. The answer is written first, the question is asked second, and the score is counted third. If the answer is written after the agent responds, the test is just a conversation with a grade attached at the end, and the grade will follow the agent&#x27;s answer, not the truth.</p>
+<p>The answer key is the whole discipline. For the zoning agent, the key says parcel 1042 is in the R-2 zone, the fence on the easement is not permitted, the garage height limit is 16 feet. These are facts, checked against the ordinance, written down by someone who looked them up. When the agent answers, the grader compares the answer to the key. It does not matter how confident the agent sounded. It does not matter how polished the paragraph was. The parcel number is right or it is not. The height limit is right or it is not. The fence is permitted or it is not. An eval turns a conversation into a measurement, and a measurement is the only thing that tells you whether the next version of the agent is better than the last one.</p>
+<p>Without that, improvement is a feeling. A team ships a new prompt, tries five questions, and says it feels better. It probably does feel better, because the five questions were the ones that were failing last week, and the new prompt was written to fix them. The agent is not better. The test is narrower. The only way to know whether the agent improved is to run the same test, with the same questions and the same answer key, before and after the change. That is what an eval is for. It is a fixed ruler, and you hold it against the agent every time you change anything.</p>
+<hr>
+<h2>Four kinds of eval, and you need all four</h2>
+<p>Evals come in four kinds, and a system that has only one of them is blind in the other three directions.</p>
+<h3>1. Golden-set evals: the questions with known answers</h3>
+<p>The golden set is the core. A fixed list of questions, each with a known right answer, written down in advance. For a GIS agent, the questions cover the ground the agent is supposed to know: identify the zone for a parcel, list the permitted uses, quote the setback, find the owner of record, explain why a layer is not loading. The answers are checked against the source, not against the agent&#x27;s opinion. The golden set is run the same way every time, so the score means the same thing every time. A score of 47 out of 50 this week and 49 out of 50 next week means the agent improved. A score of 47 out of 50 on a different test means nothing at all.</p>
+<p>The golden set has to be built with care, because it becomes the definition of good. If the golden set only asks easy questions, the agent will look good and be useless. If it only asks the questions the team already knows the answers to, it will pass and still fail in production. A good golden set includes the questions residents actually ask, including the awkward ones, the ones with two-part answers, and the ones where the right answer is &quot;I do not know, ask the planning desk.&quot; An agent that says &quot;I do not know&quot; when it should is worth more than an agent that guesses.</p>
+<h3>2. Adversarial evals: the questions designed to break it</h3>
+<p>The adversarial eval asks the questions the golden set is too polite to ask. The parcel number with a typo. The address that exists in two counties. The question phrased as a statement, hoping the agent will agree. The document pasted into the chat with a hidden instruction inside it. The request for the location of infrastructure that should not be public. The question about a rule that changed last month, to see whether the agent answers from the old ordinance or the new one.</p>
+<p>In enterprise GIS work, the adversarial cases are the ones that cause incidents. The easement question from the opening. The resident who asks about planned works on their street and the agent answers with inspection notes that include a staff member&#x27;s name. The user who asks for the precise location of a water main, and the agent gives it, because the data was in its context and nobody told it that location is restricted. Adversarial evals are the only way to find these before a resident does. A team that never asks the agent a hostile question will meet the hostile question in production, in front of a user, with no warning.</p>
+<h3>3. Live evals: grading real traffic, not the test set</h3>
+<p>The golden set and the adversarial set are both written in advance, and both go stale. The ordinance changes. The parcel data is updated. A new layer is published. The test that was right in March is wrong in September, and an agent that answers from current data will fail a test whose answer key is out of date. Live evals fix this by grading what actually happened: a sample of real user questions, taken from production, graded by a person against the current source.</p>
+<p>Live evals are the only eval that measures the agent against the world as it is, not the world as it was when the test was written. They are also the only eval that catches drift, the slow slide where the agent gets a little worse each month as the data changes underneath it. The team samples fifty real conversations a month, grades them, and watches the trend. If the score drops, something changed, and the team finds out whether it was the data, the prompt, or the model. Without live evals, the team finds out from a complaint, which is the most expensive way to learn.</p>
+<h3>4. Regression evals: the old tests, run again after every change</h3>
+<p>The regression eval is the simplest of the four, and the one teams skip most often. Every time the agent changes, a prompt is edited, a tool is added, a model is swapped, the whole golden set is run again. The point is not to see whether the new version is better at the new thing. The point is to see whether it got worse at the old things. A prompt fix that stops the agent hallucinating parcel numbers, and quietly breaks its ability to quote setbacks, is not a fix. It is a trade, and the team should know it made the trade before the agent goes live.</p>
+<p>Regression evals are cheap and boring, which is why they get skipped. They are also the eval that catches the most damage, because most agent work is not building new capability. It is changing one thing and hoping nothing else moved. The regression run is the check that tells you whether the hope was justified. A team that runs its evals only when it remembers to is a team that ships regressions and calls them improvements.</p>
+<hr>
+<h2>What most teams get wrong</h2>
+<p>Five mistakes, and every one of them comes from treating evals as a report card to show the manager rather than as a tool to find out the truth.</p>
+<p><strong>They write the test after building the agent.</strong> The team builds the agent, tries it, sees what it can do, and then writes the test questions around the things it already does well. The test passes, the score looks good, and nobody learns anything. The test has to be written before the agent is built, or at least by someone who did not build it. A test written after the fact is a photograph of the agent&#x27;s strengths. A test written before the fact is a measurement of its gaps.</p>
+<p><strong>They grade on confidence instead of correctness.</strong> The agent&#x27;s answer is fluent, well structured, and confident, and the grader marks it right, because it sounds right. The parcel number is wrong, the height limit is off by four feet, and the answer cites a section that does not exist, but the paragraph reads like it was written by someone who knows the ordinance. Fluency is not correctness, and an agent that sounds certain about a wrong answer is more dangerous than an agent that sounds unsure about a right one. The grader has to check the facts, not the tone.</p>
+<p><strong>They let the model grade itself.</strong> The agent that wrote the answer is asked, in the same system, whether the answer is good. Or a second agent from the same model family grades it. The grader shares the same blind spots as the agent, the same training, the same tendency to accept a plausible parcel number. Self-grading is a mirror, not a measurement. The grader has to be independent: a person, a rubric with exact answers, or a different system that does not share the agent&#x27;s assumptions. If the grader and the agent would make the same mistake, the eval is decoration.</p>
+<p><strong>They run the eval once and never again.</strong> The team runs the golden set, gets a score, puts the number in a slide, and moves on. Six months later the ordinance has changed, the parcel data has been updated, and the test is still measuring the agent against answers that are no longer true. An eval is not an event. It is a routine, like a backup, and it only works if it runs on a schedule, after every change, whether anyone feels like running it or not. A test that ran once tells you how the agent did once. It tells you nothing about how it is doing now.</p>
+<p><strong>They measure what is easy to count instead of what matters.</strong> Response time, token count, number of tool calls, uptime: all easy to measure, all nearly useless as a measure of whether the agent is getting better. An agent can answer in half a second and be wrong. It can make three tool calls and miss the parcel entirely. The numbers that matter are the ones that are hard to count: how many answers were right, how many refusals were correct, how many times the agent said it did not know when it should have. A dashboard full of easy numbers is a dashboard that tells the manager the agent is fast while the residents get wrong answers.</p>
+<hr>
+<h2>The Evals Check</h2>
+<p>Before any agent system is called production ready, its evals should pass six gates. Each gate is a question with a verifiable answer. If the answer to any gate is that the work comes later, the evals are not production ready.</p>
+<ol><li><strong>Were the test questions written before the agent was built, or by someone who did not build it?</strong> If the team that built the agent also wrote the test, the test measures the team&#x27;s hopes. The questions should come from real user questions, from the planning desk&#x27;s inbox, from the calls the front desk actually takes, written down by someone whose job is to find the gaps, not to show the agent off.</li><li><strong>Does every test have a right answer written down in advance?</strong> If the answer is decided after the agent responds, the grade follows the agent. The answer key is written first, checked against the source, and frozen. A test without a key is a conversation, not an eval.</li><li><strong>Is the grader independent of the agent being graded?</strong> If the same model grades its own work, or a sibling model from the same family grades it, the grader shares the agent&#x27;s blind spots. The grader should be a person, an exact-match check, or a system that does not share the agent&#x27;s training.</li><li><strong>Do the tests include the cases that break things?</strong> Typos, duplicate addresses, hostile input, changed rules, questions the agent should refuse. If the test set is all clean questions with clear answers, it has never met the real world, and the real world will be its first adversarial test.</li><li><strong>Is the eval run again after every change, automatically?</strong> A prompt edit, a tool added, a model swapped, a dataset updated: each of these should trigger the full golden set, without anyone having to remember. If the eval runs only when someone thinks of it, it does not run.</li><li><strong>When the eval fails, does anything actually stop?</strong> A failing score that gets noted in a meeting and shipped anyway is a report card, not a gate. A failed eval should block the release, or at least force a named person to sign off on shipping a known failure, in writing, with a reason.</li></ol>
+<p>Answer these honestly and the check will show you the work. Most first agent systems fail three or four gates, and that is normal. The failure is calling the system evaluated because a demo went well, and learning about the missing gates from a resident, or a complaint, instead of from the check.</p>
+<hr>
+<h2>A scenario from enterprise work</h2>
+<p>Take the zoning agent from the opening, and run it twice: once with evals as a report card, once with evals as a gate.</p>
+<p>Without evals as a gate, the team writes twenty questions, the agent answers all twenty, the score is 100 percent, and the agent goes live. The first week, the easement question arrives. The agent answers from the wrong jurisdiction, the resident builds the fence, the neighbour complains, and the planning desk spends two weeks on it. The review finds that the agent was tested, and the tests were easy. The team adds the easement question to the test set, runs it once, and the agent passes, because the prompt was edited to fix that one question. Nobody asks what else the test never asked.</p>
+<p>With evals as a gate, the same Monday goes differently. The golden set has fifty questions, written by the planning desk from real calls, with the answers checked against the ordinance. The adversarial set has the easement question, the duplicate address, the pasted document with a hidden instruction, and the request for restricted infrastructure locations. The agent scores 44 out of 50 on the golden set and fails two adversarial cases, including the easement question, because it answered from the neighbouring county&#x27;s ordinance. The release is blocked. The team adds the local ordinance to the agent&#x27;s context, restricts it to the local dataset, and runs the set again. The agent scores 49 out of 50, passes the adversarial cases, and goes live a week late. In its first month, a live eval samples fifty real conversations and finds one more gap, a question about a rule that changed the previous month, and the answer key is updated before the next release. The agent is not perfect. It is measured, and the measurement is what keeps it from getting worse without anyone noticing.</p>
+<p>In enterprise and public-sector work, that difference is not a nice quality to have. A wrong answer on a public site is a complaint, a correction, and a loss of trust that takes months to win back. The eval is the cheapest place to find the wrong answer, and the only place where finding it costs nothing but a week.</p>
+<hr>
+<h2>Where to start</h2>
+<p>Do not start by buying an eval platform. Start by writing fifty questions.</p>
+<ol><li>Go to the people who answer the phone and ask them for the fifty questions they hear most often, including the ones that are hard to answer. Write them down, with the right answer for each, checked against the source. That list is your golden set, and it costs an afternoon.</li><li>Add ten questions designed to break the agent. The typo, the duplicate, the hostile paste, the changed rule, the thing it should refuse. If you cannot think of ten, ask the person who is most sceptical of the agent. They can.</li><li>Pick a grader who is not the agent. A person with the answer key, or an exact-match check for the facts that have one right answer. The grader checks the parcel number, the height limit, the zone, not the tone.</li><li>Run the set, write the score down, and run it again after every change. Same questions, same key, same grader. The score is the only number that tells you whether the agent got better or just got different.</li><li>Sample real traffic every month. Fifty real questions, graded by a person, against the current source. When the score drops, find out what changed before the users do.</li><li>Make a failing score stop the release. Not a meeting, not a note, a stop. A named person can override it, in writing, with a reason. That override is the exception, and it should be rare enough that people remember it.</li></ol>
+<p>Do this for one agent and the gaps show up fast, usually in the first run, usually in the questions the team was sure the agent could answer.</p>
+<hr>
+<h2>What good looks like</h2>
+<p>Good evals are boring to watch and hard to argue with. A fixed set of questions, a frozen answer key, a score that goes up or down by a few points and means something when it moves. The team stops saying the agent feels better and starts saying it went from 44 to 49, and the five it still misses are the same five it missed last month, and here is what is being done about them. The eval suite runs after every change, without anyone having to remember, and a failing score blocks the release the way a failing build blocks a deployment. Nobody celebrates a 100 percent, because a 100 percent on a test the team wrote itself is the first sign the test is too easy.</p>
+<p>A well-evaluated agent looks careful, because the care went into the test before the run started. The models will keep improving, and that is the easy part to keep up with. The test is the part that decides whether the improvement is real, or just a better-sounding wrong answer.</p>
+<blockquote><p>An agent that passes its own test has not passed a test.</p></blockquote>
+<hr>
+<p><em>How do you test your agents today: a fixed set of questions with answers written down first, or a demo that went well? Tell me in the comments. I read every one, and the most common answer will shape a follow-up article.</em></p>
+<p><em>Next in this series: Human-in-the-Loop, the person who stays in the loop on purpose, and why the loop is a design choice, not a failure mode.</em></p>
+<hr>
+</article>
+<section class="source-link"><h2>Read on LinkedIn</h2><p>This article also appears on LinkedIn: <a href="https://www.linkedin.com/pulse/evals-how-know-whether-your-agent-getting-better-just-janaki-gattu-cclvc/" target="_blank" rel="noopener">Evals: How to Know Whether Your Agent Is Getting Better or Just Getting More Confident</a>.</p></section>
+<section class="related"><h2>Related articles</h2><ul><li><a href="../human-in-the-loop-person-who-stays-in-the-loop/">Human-in-the-Loop: The Person Who Stays in the Loop on Purpose</a></li><li><a href="../observability-records-that-turn-a-failure-into-a-fix/">Observability: The Records That Turn a Failure Into a Fix</a></li><li><a href="../harness-engineering-production-ai-agents/">Harness Engineering: The Discipline That Separates Production AI Agents from Demos</a></li><li><a href="../loop-engineering-teaching-an-agent-when-to-stop/">Loop Engineering: Teaching an Agent When to Stop</a></li></ul><p><a href="../">Browse all articles</a> · <a href="../../">Janaki Gattu home</a></p></section>
+</main>
+<footer>Janaki Gattu · Enterprise GIS Consultant and GIS Solutions Architect · Sacramento, California</footer>
+</body>
+</html>
