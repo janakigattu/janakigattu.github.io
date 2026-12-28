@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcGIS Enterprise Migration: Start With Scope, Not the Tool | Janaki Gattu</title>
+<meta name="description" content="ArcGIS Enterprise migration by Janaki Gattu. How to plan a move that fits what you actually have, before you choose WebGISDR, Join Site, collaboration, scripting…">
+<link rel="canonical" href="https://janakigattu.github.io/articles/arcgis-enterprise-migration-start-with-scope-not-the-tool/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://janakigattu.github.io/articles/arcgis-enterprise-migration-start-with-scope-not-the-tool/">
+<meta property="og:title" content="ArcGIS Enterprise Migration: Start With Scope, Not the Tool">
+<meta property="og:description" content="ArcGIS Enterprise migration by Janaki Gattu. How to plan a move that fits what you actually have, before you choose WebGISDR, Join Site, collaboration, scripting…">
+<meta property="og:site_name" content="Janaki Gattu">
+<meta property="article:published_time" content="2026-11-24">
+<meta property="article:modified_time" content="2026-12-08">
+<meta property="article:author" content="https://www.linkedin.com/in/janaki-gis-enterprise">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "ArcGIS Enterprise Migration: Start With Scope, Not the Tool",
+  "description": "ArcGIS Enterprise migration by Janaki Gattu. How to plan a move that fits what you actually have, before you choose WebGISDR, Join Site, collaboration, scripting…",
+  "author": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "jobTitle": "Enterprise GIS Consultant and GIS Solutions Architect",
+    "url": "https://janakigattu.github.io/",
+    "sameAs": [
+      "https://www.linkedin.com/in/janaki-gis-enterprise"
+    ]
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "dateModified": "2026-12-08",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://janakigattu.github.io/articles/arcgis-enterprise-migration-start-with-scope-not-the-tool/"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "about": [
+    {
+      "@type": "Thing",
+      "name": "ArcGIS Enterprise migration"
+    },
+    {
+      "@type": "Thing",
+      "name": "WebGISDR"
+    },
+    {
+      "@type": "Thing",
+      "name": "enterprise GIS"
+    }
+  ],
+  "keywords": "ArcGIS Enterprise migration, WebGISDR, enterprise GIS",
+  "inLanguage": "en",
+  "url": "https://janakigattu.github.io/articles/arcgis-enterprise-migration-start-with-scope-not-the-tool/",
+  "datePublished": "2026-11-24",
+  "sameAs": "https://www.linkedin.com/pulse/arcgis-enterprise-migration-start-scope-tool-janaki-gattu-g8xnc/"
+}
+</script>
+<style>
+:root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#b8b8b8;--faint:#8a8a8a;--line:#2a2a2a;--accent:#4ade80;--amber:#fbbf24}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.navwrap{max-width:1120px;margin:auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{color:var(--text);font-weight:800;text-decoration:none}.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:22px}.navlinks a{color:var(--muted);text-decoration:none;font-size:.94rem}.navlinks a:hover{color:var(--text)}
+.wrap{max-width:860px;margin:auto;padding:56px 24px 80px}.wide{max-width:1120px}
+.kicker{color:var(--accent);font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem;margin:0 0 14px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 22px;background:linear-gradient(90deg,#4ade80,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.summary{font-size:1.18rem;line-height:1.65;color:#e5e5e5;border-left:3px solid var(--accent);padding-left:18px;margin:28px 0}
+.byline{color:var(--muted);font-weight:650;margin:18px 0 6px}.meta{color:var(--faint);margin:0 0 30px}
+.article-body{font-size:1.06rem}.article-body p{margin:0 0 1.25em;color:#e7e7e7}.article-body h2{font-size:1.65rem;line-height:1.25;margin:2em 0 .7em;color:var(--text)}.article-body h3{font-size:1.25rem;line-height:1.35;margin:1.7em 0 .6em;color:var(--amber)}
+.article-body ul,.article-body ol{margin:0 0 1.4em;padding-left:1.45em;color:#e7e7e7}.article-body li{margin:.45em 0}.article-body hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+.article-body blockquote{margin:2em 0;padding:4px 0 4px 22px;border-left:3px solid var(--amber);font-size:1.22rem;line-height:1.55;color:#fff}.article-body blockquote p{margin:0;color:#fff}
+.source-link,.related{border-top:1px solid var(--line);margin-top:48px;padding-top:28px}.related h2{font-size:1.45rem}.related ul{padding-left:1.2em}.related li{margin:.55em 0}
+.intro{font-size:1.15rem;color:#d4d4d4;max-width:820px}.group{margin-top:54px}.group h2{font-size:1.8rem;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column}.card:hover{border-color:#3f3f3f}.card .date{color:var(--amber);font-size:.8rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.card h3{font-size:1.12rem;line-height:1.35;margin:10px 0}.card h3 a{color:var(--text);text-decoration:none}.card h3 a:hover{color:var(--accent)}.card p{color:var(--muted);margin:0 0 16px}.card .read{margin-top:auto;font-weight:750;text-decoration:none}
+footer{border-top:1px solid var(--line);color:var(--faint);padding:28px 24px;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.grid{grid-template-columns:1fr}.navlinks a:not(:last-child){display:none}.wrap{padding-top:38px}}
+</style>
+</head>
+<body>
+<nav><div class="navwrap"><a class="logo" href="../../">Janaki Gattu<span>.</span></a><div class="navlinks"><a href="../../">Home</a><a href="../../articles/">Articles</a><a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a></div></div></nav>
+<main class="wrap">
+<p class="kicker"><a href="../">Articles</a> · Enterprise GIS</p>
+<h1>ArcGIS Enterprise Migration: Start With Scope, Not the Tool</h1>
+<p class="summary">How to plan a move that fits what you actually have, before you choose WebGISDR, Join Site, collaboration, scripting, or a rebuild.</p>
+<p class="byline">By Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect based in Sacramento, California.</p>
+<p class="meta">Published <time datetime="2026-11-24">24 November 2026</time> · Enterprise GIS</p>
+<article class="article-body">
+<p>Migration sounds like a single task. In an ArcGIS Enterprise deployment, it rarely is. The word can describe replacing the machines that host a whole system, promoting a handful of items from development to production, sharing content with another deployment, or changing the product or platform underneath the system. Those jobs look similar in a project plan. In practice, they carry different risks, need different preparation, and succeed with different tools.</p>
+<p>That is why experienced teams settle the scope before they argue about the method. If the scope is vague, the tool discussion will be vague as well, and the gaps tend to surface late, during testing, during cutover, or on the first morning when editors and viewers return to work that no longer behaves as it did before.</p>
+<p>This article follows a simple order: define the kind of move you are making, compare the main approaches by what they do well and where they are limited, and then work through the questions and scenarios that narrow the choice. Nothing here replaces testing in your own environment. It is a way to make that testing count.</p>
+<hr>
+<h2>Three kinds of migration work</h2>
+<p>Most migration requests fall into one of three groups. Naming the group early prevents a common error: applying a full-environment method to a content problem, or expecting a content method to carry users, groups, and configuration it was never designed to carry.</p>
+<h3>Moving a full environment</h3>
+<p>A full-environment move carries the deployment itself, content, users, groups, and configuration, to new infrastructure. Teams do this when hardware is refreshed, when a system moves from on-premises infrastructure to the cloud, when an operating system version changes, or when a parallel environment is built so an upgrade can proceed with less interruption. The defining feature is completeness. If an item, account, or setting is missed, it is missed for everyone.</p>
+<h3>Moving selected content</h3>
+<p>A content move is narrower. It promotes or shares specific items, groups, or workflows, for example, from development through testing and staging into production, or between two separate deployments that need to exchange the same maps and layers on a regular basis. Completeness matters here too, but it is completeness for the selected set: its data sources, sharing settings, and dependencies, not for the entire portal.</p>
+<h3>Changing product or platform</h3>
+<p>The third group changes what the system runs on or runs as. Moving between ArcGIS Online and ArcGIS Enterprise, or between Windows, Linux, and Kubernetes deployment options, belongs here. So does the related work of replacing retired application types with their modern equivalents, for instance, rebuilding an older app in ArcGIS Experience Builder. Treat that rebuilding as its own workstream. It involves design and testing decisions that a copy operation cannot make for you.</p>
+<hr>
+<h2>Choosing an approach: benefits and considerations</h2>
+<p>No single approach is best in general. Each one below is a good fit under specific conditions, and a poor fit outside them. Read the considerations as seriously as the benefits; in migration work, the limitation you notice early is usually the one that would have cost you the most time later.</p>
+<ul><li>WebGISDR: Best suited for: Full deployment to new infrastructure, same operating system and same version. Key consideration: DNS alias must match; Windows and Linux only.</li><li>Join Site: Best suited for: Replacing machines one at a time while the system stays available. Key consideration: Needs shared storage; old and new machines run side by side.</li><li>Group export and import: Best suited for: Selected hosted content between Enterprise portals. Key consideration: Hosted content only; some item types are not supported.</li><li>Distributed collaboration: Best suited for: Repeated sharing between deployments, or with ArcGIS Online. Key consideration: Setup takes time; item type and size limits still apply.</li><li>ArcGIS API for Python: Best suited for: Automated, repeatable content moves. Key consideration: Needs Python skills to build and maintain the scripts.</li><li>Rebuild: best suited for cleaning up a deployment or replacing retired items. Key consideration: Slowest option; depends on a complete inventory.</li></ul>
+<hr>
+<h2>WebGISDR</h2>
+<p>For a full deployment on the same operating system and at the same version, WebGISDR is often the first option to evaluate. It was designed for backup and recovery, and under the right conditions the same backup-and-restore workflow can carry a deployment to new machines in one coordinated process. Plan the network work early, because the name users connect to has to line up between the source and the target.</p>
+<h2>Join Site</h2>
+<p>The Join Site operation for Portal for ArcGIS and ArcGIS Server takes a different route to a similar destination. Instead of restoring a backup, you add a new machine to the existing site and remove the old one, step by step. Done carefully, the service stays available throughout. The preparation is the price: content locations need to be reachable from the new machine, both machines operate together for a period, and every manual step should be backed by a backup you have verified.</p>
+<h2>Group export and import</h2>
+<p>When only selected content needs to move, exporting a group and importing it elsewhere is straightforward and visible. An administrator can see what is in the package and where it lands. Its boundary is equally clear: referenced data that lives in a registered data store does not travel inside a hosted-content package, so check each item&#x27;s data source before you rely on this route.</p>
+<h2>Distributed collaboration</h2>
+<p>Distributed collaboration is built for sharing that will happen more than once. Once two deployments trust each other, selected content can be shared on a schedule rather than copied by hand each time. It handles both hosted content and content that references registered data, which makes it useful for promotion workflows. Allow time for the initial setup, and confirm that the item types you care about are supported.</p>
+<h2>Scripting</h2>
+<p>Scripting with the ArcGIS API for Python gives you the most control over a content move, including automation across deployment types. That control is valuable when the same move will be repeated and checked the same way each time. It is less valuable as a one-off if no one on the team will maintain the script afterwards. A migration script that only its author understands becomes its own support problem.</p>
+<h2>Rebuilding</h2>
+<p>Rebuilding deserves a fair hearing, not just a reluctant one. Starting fresh lets a team leave behind stale items, inactive accounts, and configuration that no one can explain. There is no carry-over limit because nothing is carried over automatically. The cost is honest and predictable: everything that is still needed has to be published, configured, shared, and tested again. That only works from a complete inventory. Without one, rebuilding is how useful work disappears quietly.</p>
+<hr>
+<h2>Questions to answer before you choose</h2>
+<p>Write the answers down. A migration plan that lives only in a meeting tends to change shape every time it is discussed, and each version quietly assumes a different scope.</p>
+<ul><li>Are you moving a full environment, or only selected content?</li><li>Is this a one-time project, or a workflow the team will repeat?</li><li>Are you moving between ArcGIS Online and ArcGIS Enterprise?</li><li>Are you changing deployment options: Windows, Linux, or Kubernetes?</li><li>What content types are involved, and is the content hosted or does it reference a registered data store?</li><li>How much downtime can the organisation accept, and when?</li><li>What skills are available on the team, including Python and infrastructure support?</li><li>Would rebuilding give you a cleaner result than carrying the current deployment forward?</li></ul>
+<p>Alongside those questions, build the inventory: every portal item, service, application, group, owner, data source, and scheduled dependency, with a note on what breaks if its address changes. The inventory feels like overhead at the start of a project. By cutover, it is the document everyone reaches for.</p>
+<hr>
+<h2>Example scenarios</h2>
+<h3>Same platform, new machines</h3>
+<p>A team running ArcGIS Enterprise on Windows needs newer Windows infrastructure at the same version. That is a full-environment move with the platform unchanged, so WebGISDR is the cleaner first candidate, with Join Site as the more manual alternative if the team needs the system to stay available machine by machine.</p>
+<h3>Regular promotion</h3>
+<p>A team promotes maps and layers from development to production every release, and the content includes both hosted items and layers that reference registered data. That repeated pattern points toward distributed collaboration, with unsupported items handled individually. Scripting may become attractive later, once the team has the capacity to own it.</p>
+<h3>Online to Enterprise</h3>
+<p>A team moving from ArcGIS Online to ArcGIS Enterprise, without Python capacity in-house, needs a deliberate scope: which users are added, with which licences and privileges; which content moves through collaboration; and which items, such as dashboards in older versions, will be rebuilt. For a single move, that measured combination is usually more realistic than building a scripting practice for one project.</p>
+<h3>Changing platform</h3>
+<p>A team changing from Windows to Linux should not expect a tool to carry the full deployment across as it stands. The practical shape of that work is a fresh installation on the new platform, users set up directly, some content moved through collaboration, and the remainder republished or rebuilt, while the existing deployment remains available for reference. It is also the natural moment to retire content and accounts that are no longer used, rather than recreating them out of habit.</p>
+<hr>
+<h2>A plan that holds up at cutover</h2>
+<p>A good migration plan does not need to be long. It needs to state the scope in terms a non-technical stakeholder can repeat back, name the approach and why it fits that scope, list what will not move automatically, and describe how the result will be tested, with real applications, real user groups, and real editing workflows, not only with an administrator account.</p>
+<p>Build the target, test against it, and keep a rollback route you have actually practised. If the switch does not hold, the team should already know what gets reverted, in what order, and who decides. When those pieces are in place, cutover becomes a controlled change instead of a discovery exercise, and the best outcome is an unremarkable one: people sign in on Monday and get on with their work.</p>
+<p>Start with scope. The tool choice, the timeline, and the test plan all get easier once that first decision is made clearly.</p>
+</article>
+<section class="source-link"><h2>Read on LinkedIn</h2><p>This article also appears on LinkedIn: <a href="https://www.linkedin.com/pulse/arcgis-enterprise-migration-start-scope-tool-janaki-gattu-g8xnc/" target="_blank" rel="noopener">ArcGIS Enterprise Migration: Start With Scope, Not the Tool</a>.</p></section>
+<section class="related"><h2>Related articles</h2><ul><li><a href="../arcgis-utility-network-modernise-the-model-before-you-migrate-the-data/">ArcGIS Utility Network: Modernise the Model Before You Migrate the Data</a></li><li><a href="../arcgis-monitor-find-the-problem-before-your-users-do/">ArcGIS Monitor: Find the Problem Before Your Users Do</a></li><li><a href="../arcgis-enterprise-health-check-five-areas/">The ArcGIS Enterprise Health Check: Five Areas, One Afternoon, Fewer Monday Mornings</a></li><li><a href="../arcgis-enterprise-governance-who-decides-what-gets-published/">ArcGIS Enterprise Governance: Who Decides What Gets Published, and Who Checks Afterwards</a></li></ul><p><a href="../">Browse all articles</a> · <a href="../../">Janaki Gattu home</a></p></section>
+</main>
+<footer>Janaki Gattu · Enterprise GIS Consultant and GIS Solutions Architect · Sacramento, California</footer>
+</body>
+</html>
