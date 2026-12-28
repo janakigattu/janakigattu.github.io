@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Context Engineering: What You Put in Front of the Model Matters More Than the Model | Janaki Gattu</title>
+<meta name="description" content="Context engineering by Janaki Gattu. A planner asks an agent to summarise the zoning changes. That is the whole request. No study area, no date range, no source…">
+<link rel="canonical" href="https://janakigattu.github.io/articles/context-engineering-what-you-put-in-front-of-the-model/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://janakigattu.github.io/articles/context-engineering-what-you-put-in-front-of-the-model/">
+<meta property="og:title" content="Context Engineering: What You Put in Front of the Model Matters More Than the Model">
+<meta property="og:description" content="Context engineering by Janaki Gattu. A planner asks an agent to summarise the zoning changes. That is the whole request. No study area, no date range, no source…">
+<meta property="og:site_name" content="Janaki Gattu">
+<meta property="article:published_time" content="2026-11-29">
+<meta property="article:modified_time" content="2026-12-08">
+<meta property="article:author" content="https://www.linkedin.com/in/janaki-gis-enterprise">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Context Engineering: What You Put in Front of the Model Matters More Than the Model",
+  "description": "Context engineering by Janaki Gattu. A planner asks an agent to summarise the zoning changes. That is the whole request. No study area, no date range, no source…",
+  "author": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "jobTitle": "Enterprise GIS Consultant and GIS Solutions Architect",
+    "url": "https://janakigattu.github.io/",
+    "sameAs": [
+      "https://www.linkedin.com/in/janaki-gis-enterprise"
+    ]
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "dateModified": "2026-12-08",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://janakigattu.github.io/articles/context-engineering-what-you-put-in-front-of-the-model/"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "about": [
+    {
+      "@type": "Thing",
+      "name": "context engineering"
+    },
+    {
+      "@type": "Thing",
+      "name": "AI agents"
+    },
+    {
+      "@type": "Thing",
+      "name": "agentic AI"
+    }
+  ],
+  "keywords": "context engineering, AI agents, agentic AI",
+  "inLanguage": "en",
+  "url": "https://janakigattu.github.io/articles/context-engineering-what-you-put-in-front-of-the-model/",
+  "datePublished": "2026-11-29",
+  "sameAs": "https://www.linkedin.com/pulse/context-engineering-what-you-put-front-model-matters-more-gattu-quyfc/"
+}
+</script>
+<style>
+:root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#b8b8b8;--faint:#8a8a8a;--line:#2a2a2a;--accent:#4ade80;--amber:#fbbf24}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.navwrap{max-width:1120px;margin:auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{color:var(--text);font-weight:800;text-decoration:none}.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:22px}.navlinks a{color:var(--muted);text-decoration:none;font-size:.94rem}.navlinks a:hover{color:var(--text)}
+.wrap{max-width:860px;margin:auto;padding:56px 24px 80px}.wide{max-width:1120px}
+.kicker{color:var(--accent);font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem;margin:0 0 14px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 22px;background:linear-gradient(90deg,#4ade80,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.summary{font-size:1.18rem;line-height:1.65;color:#e5e5e5;border-left:3px solid var(--accent);padding-left:18px;margin:28px 0}
+.byline{color:var(--muted);font-weight:650;margin:18px 0 6px}.meta{color:var(--faint);margin:0 0 30px}
+.article-body{font-size:1.06rem}.article-body p{margin:0 0 1.25em;color:#e7e7e7}.article-body h2{font-size:1.65rem;line-height:1.25;margin:2em 0 .7em;color:var(--text)}.article-body h3{font-size:1.25rem;line-height:1.35;margin:1.7em 0 .6em;color:var(--amber)}
+.article-body ul,.article-body ol{margin:0 0 1.4em;padding-left:1.45em;color:#e7e7e7}.article-body li{margin:.45em 0}.article-body hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+.article-body blockquote{margin:2em 0;padding:4px 0 4px 22px;border-left:3px solid var(--amber);font-size:1.22rem;line-height:1.55;color:#fff}.article-body blockquote p{margin:0;color:#fff}
+.source-link,.related{border-top:1px solid var(--line);margin-top:48px;padding-top:28px}.related h2{font-size:1.45rem}.related ul{padding-left:1.2em}.related li{margin:.55em 0}
+.intro{font-size:1.15rem;color:#d4d4d4;max-width:820px}.group{margin-top:54px}.group h2{font-size:1.8rem;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column}.card:hover{border-color:#3f3f3f}.card .date{color:var(--amber);font-size:.8rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.card h3{font-size:1.12rem;line-height:1.35;margin:10px 0}.card h3 a{color:var(--text);text-decoration:none}.card h3 a:hover{color:var(--accent)}.card p{color:var(--muted);margin:0 0 16px}.card .read{margin-top:auto;font-weight:750;text-decoration:none}
+footer{border-top:1px solid var(--line);color:var(--faint);padding:28px 24px;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.grid{grid-template-columns:1fr}.navlinks a:not(:last-child){display:none}.wrap{padding-top:38px}}
+</style>
+</head>
+<body>
+<nav><div class="navwrap"><a class="logo" href="../../">Janaki Gattu<span>.</span></a><div class="navlinks"><a href="../../">Home</a><a href="../../articles/">Articles</a><a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a></div></div></nav>
+<main class="wrap">
+<p class="kicker"><a href="../">Articles</a> · Agentic AI in Practice</p>
+<h1>Context Engineering: What You Put in Front of the Model Matters More Than the Model</h1>
+<p class="summary">A planner asks an agent to summarise the zoning changes. That is the whole request. No study area, no date range, no source named, no definition of what counts as a change. The agent goes looking. It finds a zoning layer, pulls the attributes, compares two vintages, and writes a clean, confident summary with a table ready for the meeting.</p>
+<p class="byline">By Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect based in Sacramento, California.</p>
+<p class="meta">Published <time datetime="2026-11-29">29 November 2026</time> · Agentic AI in Practice</p>
+<article class="article-body">
+<p>The summary is wrong in three ways at once. The layer is from the neighbouring county, because that was the first result the search returned. The vintages are a year apart, but the question meant the last quarter. And the table mixes adopted changes with proposed ones, because nothing told the agent the difference mattered. The planner finds out in the meeting, in front of the same people the summary was meant to impress.</p>
+<p>Nothing in that story is a model failure. The model did exactly what it was built to do. It worked with what it was given. The failure is that nobody designed what it was given. That is context engineering, and it is the third skill in this series because the harness from Article 1 and the loop from Article 2 both run on whatever the agent can see. If what it can see is wrong, the harness cannot save it and the loop will only repeat the error faster.</p>
+<p>Context is everything the model can see when it decides: the instructions, the data, the tools, the history of the conversation, and the examples you chose to include. The model never sees anything else. It cannot know what you meant to give it. It cannot ask for the document you forgot. It works with the context in front of it, and the quality of that context sets the ceiling on the quality of the answer. Choose a better model and you raise the ceiling a little. Design better context and you raise it a lot.</p>
+<hr>
+<h2>Context is the whole job</h2>
+<p>Most teams treat context as packing. They gather everything that might be relevant, put it in front of the model, and trust the model to sort it out. That trust is misplaced, and the reason is simple: a model does not know what matters. It weighs what is in front of it, and when everything is in front of it, nothing stands out. The important instruction carries the same weight as the boilerplate. The current table sits next to the superseded one. The one sentence that changes the answer is buried in the middle of a document the agent had no reason to read closely.</p>
+<p>Context engineering is the opposite of packing. It is the deliberate design of what goes in, in what order, in what form, and what stays out. It is curation, not collection. The person who designs the context is doing the thinking the model cannot do for itself: deciding what is relevant, what is current, what is authoritative, and what the agent should do when two sources disagree.</p>
+<p>Enterprise GIS practitioners already know this shape, because they have done it for years with people. Hand a new analyst a project folder with forty documents and no index, and you will get a slow, confused analyst. Hand the same analyst five documents, in order, with a one-page brief that says what the task is, which source is authoritative, and what done looks like, and you will get good work on the first day. An agent is the same. The folder is the context. The brief is the context. The difference is that the agent will never tell you the folder was a mess. It will just produce a confident answer from it.</p>
+<p>That is why context engineering deserves to be treated as a discipline, not as prompt writing. A prompt is one line in the context. Context engineering is the whole assembly: the instructions, the data, the tools, the history, and the rules for what happens when the pieces conflict.</p>
+<hr>
+<h2>The four things in front of the model</h2>
+<p>Strip the context down to its working parts and you find four ingredients. Each one is a design decision, and each one can be done well or badly.</p>
+<h3>1. Instructions</h3>
+<p>Instructions are the task, the role, and the rules. They say what the agent is being asked to do, what it is allowed to do, and what it must never do. Good instructions are specific in the ways that change the answer: the scope, the source to use, the format of the output, and the standard the output will be judged against. &quot;Summarise the zoning changes&quot; is not an instruction. &quot;Summarise adopted zoning changes in the study area between 1 October and 31 December, using the adopted zoning layer in the enterprise geodatabase, and list each change with its parcel number, old zone, new zone, and adoption date&quot; is an instruction. The difference between the two is the difference between a guess and an answer.</p>
+<p>Instructions also carry the constraints. Read-only or read-write. Which layers are in scope and which are not. What to do when a source is unavailable. The harness sets these limits at the system level, and the instructions restate them where the agent can see them. An instruction the agent cannot see is a rule that does not exist.</p>
+<h3>2. Data</h3>
+<p>Data is what the agent reasons over, and it is where most context fails. Three properties of the data matter more than its volume: it must be current, it must be labelled, and it must be the right data for the question.</p>
+<p>Current means the agent knows when the data was last updated, and whether that date is good enough for the task. A parcel layer from last year is not a parcel layer. It is a historical record, and treating it as current is how summaries go wrong. The context should carry the vintage of every source, in plain language, where the agent can see it.</p>
+<p>Labelled means the agent can tell sources apart. Two layers with similar names, one adopted and one proposed, are a trap if the context does not say which is which. A table without its source is an opinion with numbers attached. Every piece of data in the context should carry its provenance: where it came from, when it was published, and what it represents.</p>
+<p>Right for the question means the data matches the scope. The study area, the date range, the jurisdiction. An agent given the whole statewide dataset for a question about one neighbourhood will either drown in it or sample it badly. Give it the slice the question needs, and say so. The rest of the database is not context. It is noise the agent has to wade through.</p>
+<h3>3. Tools</h3>
+<p>Tools are how the agent reaches data it does not already have, and the context has to describe them honestly. A tool description is a promise: this tool returns this kind of result, from this source, with these limits. When the description is vague, the agent guesses at what the tool does, and the guess becomes part of the context. When two tools overlap, the agent has to choose between them, and the choice is a coin toss unless the context says which one is authoritative for the task.</p>
+<p>The discipline here is the same as in the harness article: fewer tools, each well defined, each with a clear purpose. But context engineering adds a second rule. The agent should know what each tool returns and what it does not return. A query tool that pages through results should say so, so the agent knows to keep paging until the service reports completion. A search tool that returns the most popular result rather than the most authoritative one should say so, so the agent knows to verify. Tool descriptions are context, and bad tool descriptions are bad context.</p>
+<h3>4. History</h3>
+<p>History is what the agent already knows from earlier in the conversation or the run: what was asked, what was established, what was decided. History is what lets a multi-step task hold together. It is also what quietly corrupts a run, because history accumulates. Every turn adds to it, and after twenty turns the context is full of earlier assumptions, discarded approaches, and answers that were later corrected but never removed.</p>
+<p>The design question for history is what to keep, what to summarise, and what to drop. Keep the decisions and the facts the task depends on. Summarise the working that led to them, so the reasoning is preserved without the bulk. Drop the dead ends. A context that carries every wrong turn the agent ever took is a context that teaches the agent to repeat them. In long-running agents, the most valuable context work is often subtraction: taking things out so the agent can see what still matters.</p>
+<hr>
+<h2>What most teams get wrong</h2>
+<p>Three mistakes show up again and again, and all three come from treating context as something the model handles on its own.</p>
+<p><strong>They put everything in, just in case.</strong> A long context looks like thoroughness. In practice it is dilution. Every irrelevant document, every superseded table, every boilerplate paragraph competes for the model&#x27;s attention, and the important parts get less of it. The model does not have a sense of what you meant to emphasise. It has the context you gave it. If the context is a warehouse, the answer will be assembled from whatever was nearest the door.</p>
+<p><strong>They let the data go stale.</strong> The context is built once, at the start of the project, and then nobody updates it. The layer changes, the schema changes, the authoritative source moves, and the context still points at the old one. The agent keeps answering from data that is no longer true, and because the answers still look confident and well formatted, nobody notices until the answers are used. Context has a maintenance cost. Budget for it, or the context will quietly become a record of how things used to be.</p>
+<p><strong>They never say what the agent does not have.</strong> The most dangerous context is one that looks complete but is not. The agent does not know a source is missing. It does not know the table it needs was never included. So it answers anyway, using what it has, and the gap is invisible. The fix is to state the gaps explicitly: what the context contains, what it deliberately excludes, and what the agent should do when the answer needs something that is not there. An agent that knows its own blind spots is more trustworthy than one that does not know it has any.</p>
+<blockquote><p>The model is only as good as what you put in front of it. Give it the wrong map and it will give you the wrong answer, confidently and on time.</p></blockquote>
+<hr>
+<h2>The Context Readiness Check</h2>
+<p>Before any agent goes to production, its context should pass six gates. Each gate is a question with a verifiable answer. If the answer to any gate is that the work comes later, the context is not production ready.</p>
+<ol><li><strong>Can you list everything the agent can see?</strong> Instructions, data sources, tool descriptions, history. If the list lives only in code, or nobody can produce it on request, the context is not governed.</li><li><strong>Is every source current, and does the agent know its vintage?</strong> Name the last update for each source in the context. If a source has no date the agent can see, the agent is reasoning over data of unknown age.</li><li><strong>Can the agent tell authoritative sources from the rest?</strong> When two sources disagree, the context should say which one wins. If it does not, the agent will pick, and the pick will be arbitrary.</li><li><strong>Does the instruction state the scope, the source, and what done looks like?</strong> A task without a scope is a guess. A task without a named source is a search. A task without success criteria is a loop with no finish line.</li><li><strong>Can you reproduce the context for a past run?</strong> If a user questions an answer from last Tuesday, can you show exactly what the agent saw? If the context is assembled on the fly and never recorded, the answer cannot be defended, debugged, or improved.</li><li><strong>Is there a rule for what stays out?</strong> Name what is deliberately excluded and why. A context with no exclusion rule grows until it is a warehouse, and a warehouse is where good answers go to get lost.</li></ol>
+<p>Run this check honestly and it will tell you where the work is. Most first agents fail two or three gates. That is normal. The failure is shipping anyway.</p>
+<hr>
+<h2>A scenario from enterprise work</h2>
+<p>Take a familiar task. A planner asks an agent which parcels in a study area changed zoning in the last quarter, and wants a short summary with a map-ready table.</p>
+<p>Without context engineering, the agent gets the request and a connection to the enterprise geodatabase. It searches for a zoning layer, finds three with similar names, and picks the one with the most records. It queries for changes, but the instruction never said which date field marks a change, so it uses the last edited date, which includes corrections and geometry fixes that are not zoning changes. It writes a confident summary over a table that mixes real changes with routine edits, from a layer nobody confirmed as the adopted one. Nobody notices until the planner spots a parcel that did not change.</p>
+<p>With context engineering, the same request goes differently. The instruction names the scope: the study area boundary, the quarter, the adopted zoning layer, and the adoption date field that defines a change. The data in the context is the slice the question needs, labelled with its vintage and its source, and the context states plainly that the proposed zoning layer is out of scope for this task. The tools are described honestly, including the fact that the query pages through results. The history carries the one decision that matters: adopted changes only, corrections excluded. The agent pages through the results, compares the adoption dates against the quarter, and produces a table where every row can be traced to a source the planner recognises.</p>
+<p>Same model. Same question. The difference is an answer built from context someone designed, instead of an answer assembled from whatever the agent found first. In public-sector and enterprise work, that is not a nice quality to have. An answer you cannot trace to its sources is an answer you cannot defend.</p>
+<hr>
+<h2>Where to start</h2>
+<p>Do not start by comparing models. Start by designing the context for one small, well-defined task with a verifiable outcome.</p>
+<ol><li>Write the instruction first, with the scope, the source, and the success criteria in it. If you cannot write it, the task is not ready for an agent.</li><li>List every source the agent will see, with its vintage and its provenance. Remove anything the task does not need. If a source is there just in case, take it out.</li><li>Name the authoritative source for the task, and say what the agent should do when sources disagree. Write it in the context, not in a document the agent never sees.</li><li>Describe each tool honestly: what it returns, what it does not return, and its limits. Test the descriptions by asking the agent what it thinks each tool does, and fix the ones it gets wrong.</li><li>Decide what history the agent keeps, and what it drops. Summarise the working, keep the decisions, and remove the dead ends before they accumulate.</li><li>Record the context for every run, so a past answer can be traced to exactly what the agent saw. If you cannot reproduce the context, you cannot defend the answer.</li></ol>
+<p>Work through that list for one task and you will learn more about production agents than any number of demos will teach you.</p>
+<hr>
+<h2>What good looks like</h2>
+<p>Good context is boring to look at. It is short, labelled, current, and explicit about its limits. The agent sees the task, the sources it needs and no more, the tools it may call with honest descriptions, and the history that matters. Nothing in it is there by accident. Nothing in it is stale. Nothing in it contradicts anything else without a rule that says which one wins.</p>
+<p>A well-designed context makes the agent look smarter than it is, because the thinking that matters was done before the run started, by a person who knew the data. That is the craft. The models will keep improving. That is the easy part to follow. The context is where the real leverage sits, because the context is what the model actually reasons over, and nobody else will design it for you.</p>
+<p>Next in this series is tool design: how an agent&#x27;s tools should be shaped, why fewer well-defined tools beat a large catalogue, and what makes a tool safe for an agent to call without a human watching.</p>
+<hr>
+<p><em>What is the one thing your agent sees that it should not, or the one thing it needs that it never gets? Name it in the comments. I read every one, and the most common answer will shape a follow-up article.</em></p>
+<p><em>Next in this series: Tool Design, shaping the tools an agent calls and keeping them safe to use.</em></p>
+<hr>
+</article>
+<section class="source-link"><h2>Read on LinkedIn</h2><p>This article also appears on LinkedIn: <a href="https://www.linkedin.com/pulse/context-engineering-what-you-put-front-model-matters-more-gattu-quyfc/" target="_blank" rel="noopener">Context Engineering: What You Put in Front of the Model Matters More Than the Model</a>.</p></section>
+<section class="related"><h2>Related articles</h2><ul><li><a href="../tool-design-agent-tools/">Tool Design: Your Agent Is Only as Good as the Tools You Hand It</a></li><li><a href="../memory-why-an-agent-that-never-forgets-is-a-liability/">Memory: Why an Agent That Never Forgets Is a Liability</a></li><li><a href="../orchestration-more-agents-more-coordination/">Orchestration: More Agents Means More Coordination, Not More Output</a></li><li><a href="../guardrails-limits-that-hold/">Guardrails: The Limits That Hold When the Agent Does Not</a></li></ul><p><a href="../">Browse all articles</a> · <a href="../../">Janaki Gattu home</a></p></section>
+</main>
+<footer>Janaki Gattu · Enterprise GIS Consultant and GIS Solutions Architect · Sacramento, California</footer>
+</body>
+</html>
