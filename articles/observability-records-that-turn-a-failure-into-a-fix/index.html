@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observability: The Records That Turn a Failure Into a Fix | Janaki Gattu</title>
+<meta name="description" content="Agent observability by Janaki Gattu. On a Monday morning at 8:12, a county GIS team opened its queue and found it empty. That was the problem.">
+<link rel="canonical" href="https://janakigattu.github.io/articles/observability-records-that-turn-a-failure-into-a-fix/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://janakigattu.github.io/articles/observability-records-that-turn-a-failure-into-a-fix/">
+<meta property="og:title" content="Observability: The Records That Turn a Failure Into a Fix">
+<meta property="og:description" content="Agent observability by Janaki Gattu. On a Monday morning at 8:12, a county GIS team opened its queue and found it empty. That was the problem.">
+<meta property="og:site_name" content="Janaki Gattu">
+<meta property="article:published_time" content="2026-12-06">
+<meta property="article:modified_time" content="2026-12-08">
+<meta property="article:author" content="https://www.linkedin.com/in/janaki-gis-enterprise">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Observability: The Records That Turn a Failure Into a Fix",
+  "description": "Agent observability by Janaki Gattu. On a Monday morning at 8:12, a county GIS team opened its queue and found it empty. That was the problem.",
+  "author": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "jobTitle": "Enterprise GIS Consultant and GIS Solutions Architect",
+    "url": "https://janakigattu.github.io/",
+    "sameAs": [
+      "https://www.linkedin.com/in/janaki-gis-enterprise"
+    ]
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "dateModified": "2026-12-08",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://janakigattu.github.io/articles/observability-records-that-turn-a-failure-into-a-fix/"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Janaki Gattu",
+    "url": "https://janakigattu.github.io/"
+  },
+  "about": [
+    {
+      "@type": "Thing",
+      "name": "agent observability"
+    },
+    {
+      "@type": "Thing",
+      "name": "AI tracing"
+    },
+    {
+      "@type": "Thing",
+      "name": "agentic AI"
+    }
+  ],
+  "keywords": "agent observability, AI tracing, agentic AI",
+  "inLanguage": "en",
+  "url": "https://janakigattu.github.io/articles/observability-records-that-turn-a-failure-into-a-fix/",
+  "datePublished": "2026-12-06",
+  "sameAs": "https://www.linkedin.com/pulse/observability-records-turn-failure-fix-janaki-gattu-drblc/"
+}
+</script>
+<style>
+:root{--bg:#0a0a0a;--bg2:#111;--card:#161616;--text:#f5f5f5;--muted:#b8b8b8;--faint:#8a8a8a;--line:#2a2a2a;--accent:#4ade80;--amber:#fbbf24}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.navwrap{max-width:1120px;margin:auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{color:var(--text);font-weight:800;text-decoration:none}.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:22px}.navlinks a{color:var(--muted);text-decoration:none;font-size:.94rem}.navlinks a:hover{color:var(--text)}
+.wrap{max-width:860px;margin:auto;padding:56px 24px 80px}.wide{max-width:1120px}
+.kicker{color:var(--accent);font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem;margin:0 0 14px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 22px;background:linear-gradient(90deg,#4ade80,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.summary{font-size:1.18rem;line-height:1.65;color:#e5e5e5;border-left:3px solid var(--accent);padding-left:18px;margin:28px 0}
+.byline{color:var(--muted);font-weight:650;margin:18px 0 6px}.meta{color:var(--faint);margin:0 0 30px}
+.article-body{font-size:1.06rem}.article-body p{margin:0 0 1.25em;color:#e7e7e7}.article-body h2{font-size:1.65rem;line-height:1.25;margin:2em 0 .7em;color:var(--text)}.article-body h3{font-size:1.25rem;line-height:1.35;margin:1.7em 0 .6em;color:var(--amber)}
+.article-body ul,.article-body ol{margin:0 0 1.4em;padding-left:1.45em;color:#e7e7e7}.article-body li{margin:.45em 0}.article-body hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+.article-body blockquote{margin:2em 0;padding:4px 0 4px 22px;border-left:3px solid var(--amber);font-size:1.22rem;line-height:1.55;color:#fff}.article-body blockquote p{margin:0;color:#fff}
+.source-link,.related{border-top:1px solid var(--line);margin-top:48px;padding-top:28px}.related h2{font-size:1.45rem}.related ul{padding-left:1.2em}.related li{margin:.55em 0}
+.intro{font-size:1.15rem;color:#d4d4d4;max-width:820px}.group{margin-top:54px}.group h2{font-size:1.8rem;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column}.card:hover{border-color:#3f3f3f}.card .date{color:var(--amber);font-size:.8rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.card h3{font-size:1.12rem;line-height:1.35;margin:10px 0}.card h3 a{color:var(--text);text-decoration:none}.card h3 a:hover{color:var(--accent)}.card p{color:var(--muted);margin:0 0 16px}.card .read{margin-top:auto;font-weight:750;text-decoration:none}
+footer{border-top:1px solid var(--line);color:var(--faint);padding:28px 24px;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.grid{grid-template-columns:1fr}.navlinks a:not(:last-child){display:none}.wrap{padding-top:38px}}
+</style>
+</head>
+<body>
+<nav><div class="navwrap"><a class="logo" href="../../">Janaki Gattu<span>.</span></a><div class="navlinks"><a href="../../">Home</a><a href="../../articles/">Articles</a><a href="https://www.linkedin.com/in/janaki-gis-enterprise" target="_blank" rel="noopener">LinkedIn</a></div></div></nav>
+<main class="wrap">
+<p class="kicker"><a href="../">Articles</a> · Agentic AI in Practice</p>
+<h1>Observability: The Records That Turn a Failure Into a Fix</h1>
+<p class="summary">On a Monday morning at 8:12, a county GIS team opened its queue and found it empty. That was the problem.</p>
+<p class="byline">By Janaki Gattu, Enterprise GIS Consultant and GIS Solutions Architect based in Sacramento, California.</p>
+<p class="meta">Published <time datetime="2026-12-06">06 December 2026</time> · Agentic AI in Practice</p>
+<article class="article-body">
+<p>Every night, an agent reconciled the new subdivision plats against the parcel fabric. It read the plats as they were recorded, checked each lot against the current parcels, and flagged the mismatches for the morning queue. The planners had come to trust the empty queue. An empty queue meant a clean night. A surveyor called at 8:20 to ask why a plat recorded on Friday had never appeared in the system. The team checked the agent. It had run. It had finished. The log said the run completed without errors. The queue was empty, the plat was missing, and nobody in the room could say what the agent had looked at, which version of the parcel layer it had read, or why it had skipped the plat entirely.</p>
+<p>They spent the rest of the day reconstructing the night from memory. Someone pulled the recording timestamp from the plat index. Someone else opened the parcel layer and checked its last edit date by hand. A third person re-ran the agent on the same plat to see what it would do the second time, which told them nothing about the first time, because the data had already changed underneath it. By late afternoon they had a likely answer: the agent had read a cached copy of the parcel layer from before the Friday edits, so the new lots matched nothing and the agent, finding no conflict, had quietly moved on. Likely. Nobody could prove it. The run was gone, and with it the only evidence of what had actually happened.</p>
+<p>The failure that morning was not the missed plat. A missed plat is a morning of rework. The failure was that a system running every night, touching the system of record, left no record of its own work that a person could read. The team had built nine kinds of discipline into that agent and skipped the tenth, and the tenth was the one that decided whether the other nine could be checked.</p>
+<p>That is what this article is about, and it is the last one in this series for a reason. The harness from Article 1 sets the discipline of the run. The loop from Article 2 sets the rhythm. The context from Article 3 sets what the agent can see. The tools from Article 4 set what it can do. The memory from Article 5 sets what it believes. The orchestration from Article 6 sets how agents work together. The guardrails from Article 7 set what it cannot do. The evals from Article 8 tell you whether it is getting better. The human in the loop from Article 9 puts a person in front of the decisions that carry consequences. Observability is the record that lets you judge all nine after the fact. Without it, every other skill is a promise you cannot verify.</p>
+<hr>
+<h2>The morning after is the real test</h2>
+<p>An agent is not judged in the moment it finishes. It is judged the morning after, when someone has to explain what it did.</p>
+<p>That someone might be you, called at 2 a.m. because a job failed and the dashboard is red. It might be your manager, asking why a batch of records changed on a Tuesday. It might be a resident, standing at a counter with a letter the agent sent and a question nobody in the office can answer. It might be an auditor, six months later, asking for the record of a decision the agent made in March. In every case the question is the same, and it is not a technical question. It is: show me what happened.</p>
+<p>Most agent systems cannot answer it. They can show you that a run happened, and sometimes that it finished. They can show you a chat transcript, or a log file full of timestamps, or a cost report for the month. None of those is the story of a run. A transcript shows you what the agent said, not what it saw. A log file shows you that events occurred, not why the agent chose one path over another. A cost report tells you the month was expensive, not which run spent the money. A team that has only those three things is not operating an agent. It is hosting one, and hoping.</p>
+<p>The morning after is the real test because it is the only test that cannot be faked in a demo. A demo shows the agent working. The morning after shows whether the team can stand behind the work. If the answer to &quot;show me what happened&quot; is a shrug and a re-run, the system is not ready, whatever the demo showed. And the fix is not more logging. It is a decision, made deliberately, about what a run must leave behind.</p>
+<hr>
+<h2>Four records every run should leave behind</h2>
+<p>Every run should leave four records. Not four log files, and not four dashboards. Four answers, written down in a form a person can read, tied to the run by one identifier, kept where the team can find them.</p>
+<h3>1. What the agent was asked</h3>
+<p>The request, as it arrived, not as the agent understood it. The exact instruction, the person or system that sent it, and the time it arrived. This matters because the most common cause of a wrong outcome is a wrong request, and the team cannot tell the difference between a bad request and a bad agent unless the request is on the record. The surveyor&#x27;s plat, the planner&#x27;s question, the batch job&#x27;s parameters: the run starts with what was asked, in the words it was asked in.</p>
+<h3>2. What the agent saw</h3>
+<p>The context the agent worked from, with the sources and the versions named. Which parcel layer, which edit date, which cached copy, which document, which search result. An agent that read a stale layer and an agent that read the current layer can produce the same output for entirely different reasons, and the team cannot tell them apart unless the record names the version. This is the record teams skip most often, because the context feels like plumbing, something the framework handles. It is not plumbing. It is the evidence. When the context is wrong, the agent&#x27;s reasoning can be perfect and the answer still wrong, and only the record of what it saw will show that.</p>
+<h3>3. What the agent did</h3>
+<p>The tool calls, in order, with the inputs and the outputs. Not a summary, and not a count. The sequence: which tool, called with what, returning what, at what time. This is the part of the record that turns a failure into a fix, because a failure almost always lives in one step, not in the whole run. The agent called the parcel service with the old lot number. The agent skipped the validation step because the previous step returned an empty list. The agent wrote to the staging table and never promoted the change. Each of those is a single line in a good record, and each one is invisible without it.</p>
+<h3>4. What the agent decided, and why</h3>
+<p>The choice at each fork, and the reason in plain language. The agent had two candidate parcels and picked one. The agent treated a missing value as zero instead of asking. The agent stopped after three attempts instead of five. The reason does not have to be elegant. It has to be readable by the person who will stand behind the decision. A record that shows the choice but not the reason leaves the team guessing at the agent&#x27;s judgment, which is the same as having no record at all.</p>
+<p>Cost and duration ride along with these four, not instead of them. How long the run took, how many tool calls it made, what it cost: useful, and worth keeping, but a cost report is not a record of what happened. A team that knows the run cost eleven dollars and took nine minutes still cannot say why the plat is missing.</p>
+<p>The test for these four records is a simple one. Hand them to a colleague who was not in the room, and ask them to explain the run. If they can, the record is good. If they have to ask you what the agent saw, the record is missing its most important part.</p>
+<hr>
+<h2>The 2 a.m. test</h2>
+<p>There is a faster way to judge an observability setup, and it takes twenty minutes. It is the 2 a.m. test, and it works like this.</p>
+<p>It is 2 a.m. A job has failed. The person on call is not the person who built the agent. They have the run identifier, a phone, and twenty minutes before the failure starts costing the team real money: a batch that has to finish before the morning, a service that has to be back before the public counter opens, a file that has to be in place before the field crews leave. Ask whether that person, with those twenty minutes, can answer four questions. Which run failed, and what was it asked to do. Which step failed, and what did that step receive. What did the agent see that made it choose that step. And what is the safe thing to do now: retry, roll back, or stop and wait for morning.</p>
+<p>A team with the four records answers in five minutes. They find the run, read the step, see the stale layer or the wrong lot number, and make the call. A team without them spends the twenty minutes reading log files, re-running the job to see what happens, and calling the person who built the agent, who is asleep. The failure is the same in both cases. The difference is whether the team can respond to it, or can only watch it.</p>
+<p>Run the test on paper before the failure arrives. Pick a run from last week, hand its identifier to a colleague, and time them. If they cannot answer the four questions in twenty minutes, the observability is not there yet, whatever the dashboards show. Dashboards are good at showing that something is wrong. They are bad at showing what happened, and what happened is the question the person at 2 a.m. actually needs answered.</p>
+<p>There is a second part to the test, and it matters just as much. After the failure is fixed, can the team write down what went wrong in a way that prevents the next one. A failure with a record becomes a fix: the cache is shortened, the validation step is made mandatory, the stale layer is flagged. A failure without a record becomes a story the team tells each other, and then a failure that happens again, because nobody could prove what caused it the first time. The record is what turns an incident into an improvement. Without it, the team pays for the same failure twice.</p>
+<hr>
+<h2>Five ways the record goes missing</h2>
+<p>Observability does not usually fail because nobody tried. It fails in five quiet ways, and each one looks reasonable until the morning after.</p>
+<p><strong>They log the answer but not the question.</strong> The output is saved, the request is not. The team can see what the agent produced, but not what it was asked to produce, so they cannot tell a wrong answer from a right answer to a wrong question. This is the most common gap, and the easiest to fix: keep the request with the run, in the words it arrived in.</p>
+<p><strong>They keep the reasoning in the agent&#x27;s head.</strong> The model thought through the problem, weighed two parcels, and picked one, but the reasoning never left the model. The record shows the choice and hides the thinking. When the choice turns out wrong, the team cannot see whether the agent reasoned badly or reasoned well from bad data, and the fix they choose is a guess. The reasoning does not have to be published in full. The fork and the reason for it have to be on the record.</p>
+<p><strong>They log everything, which is the same as logging nothing.</strong> Every event, every token, every heartbeat, in one undifferentiated stream. The record exists, technically, and nobody can read it, because finding the run means searching a haystack the team built themselves. Volume is not observability. A record you cannot find in twenty minutes at 2 a.m. is a record you do not have. The fix is structure, not volume: one identifier per run, the four records attached to it, and everything else kept out of the way.</p>
+<p><strong>They keep the record for less time than the question takes to arrive.</strong> The logs roll over after thirty days. The complaint arrives in month three. The audit asks about March in September. The team did everything right for the first month, and the record is gone before anyone needed it. Retention is part of observability, and the right retention period is set by the slowest question, not the cheapest storage. If a decision can be questioned six months later, the record has to live six months.</p>
+<p><strong>They keep a record nobody can read.</strong> The trace is a wall of identifiers, hashes, and internal names, written for the developer who built the system and no one else. The person on call at 2 a.m. cannot tell which identifier is the parcel and which is the job. A record that only its author can read is a diary, not a control. The test is the colleague who was not in the room. If they cannot explain the run from the record, the record needs names, not just identifiers, and the names have to be the ones the team actually uses.</p>
+<p>None of these five is a technology problem. Each one is a decision the team has not made yet: what to keep, in what form, for how long, and for whom. Make those decisions deliberately, and the record appears. Leave them to defaults, and the record goes missing in one of these five ways, usually all five at once.</p>
+<hr>
+<h2>The Morning-After Check</h2>
+<p>Before an agent system is called production ready, its observability should pass five questions. Each one has a verifiable answer, and the answer is either yes, with evidence, or not yet.</p>
+<ol><li><strong>Can you name the run?</strong> One identifier, one request, one start time. If the team cannot point to the run that produced a given output, there is nothing to observe. Find an output from last week and trace it back to its run. If the trace takes more than a few minutes, the naming is not there.</li><li><strong>Can you replay the decision?</strong> The request, the context with versions, the tool calls in order, the choice at each fork. If the team can reconstruct what the agent saw and did, the record is complete. If the reconstruction needs a re-run, the record is a guess, and the re-run will see different data.</li><li><strong>Can you find the fork?</strong> The step where the run went wrong, and what the agent chose there instead. A record that shows the whole run but hides the decision point is a transcript, not an explanation. The fork is the line the fix will be written on.</li><li><strong>Can you show the cost?</strong> Time, tool calls, and money, per run, not just per month. Cost is how the team spots the run that looped, the agent that called a tool forty times for a one-call job, the batch that quietly doubled its bill. A monthly total hides all of that. A per-run cost shows it.</li><li><strong>Can you keep the record long enough?</strong> Longer than the slowest question: the complaint, the audit, the manager asking about March in September. If the retention period was set by storage cost, it was set by the wrong question. Set it by the longest time a decision in your organisation can be questioned, and keep the record that long.</li></ol>
+<p>Answer these honestly and the check will show you the work. Most first agent systems fail three of the five, and that is normal. The failure is calling the system observable because a dashboard exists, and learning about the missing records from a surveyor at 8:20 on a Monday, instead of from the check.</p>
+<hr>
+<h2>Start with one run, not a platform</h2>
+<p>Do not start by buying an observability platform. Start with one run.</p>
+<p>Pick the agent that touches the system of record, the one whose mistakes cost the most to fix. For one week, write the four records by hand if you have to: the request, what the agent saw, what it did, the choice at each fork. A shared document is fine. A spreadsheet is fine. The form does not matter yet. What matters is learning what the record needs to contain, and how long it takes to read, before you automate anything.</p>
+<p>Then make the record a gate. The harness from Article 1 has a readiness check, and the record belongs in it: a run that leaves no record does not ship, the same way a run with no guardrails does not ship. Once the record is a gate, it stops being documentation and becomes part of the system, which is the only way it survives the first busy week.</p>
+<p>Then review one run a week as a team. Not the failures only. A normal run, picked at random, read aloud, explained by someone who did not build it. The review is where the team learns what the record is missing, and where the record earns its keep: the week the review catches a stale layer before the surveyor does is the week the team stops seeing observability as overhead.</p>
+<p>Then, and only then, automate. The team now knows what the record contains, how long to keep it, and who reads it. The platform, when it arrives, has a specification written from practice, not from a sales page. A team that buys the platform first gets a dashboard and no record. A team that writes the record first gets a record, and the dashboard becomes the easy part.</p>
+<p>Do this for one agent and the gaps show up fast, usually in the first week, usually in the record nobody thought to keep.</p>
+<hr>
+<h2>Closing the series: ten skills, one discipline</h2>
+<p>This is the tenth article, and the series ends here, so it is worth saying plainly what the ten add up to.</p>
+<p>The harness is the discipline of the run. The loop is the rhythm that keeps an agent from running forever. Context is what the agent is allowed to see. Tools are what it is allowed to do. Memory is what it is allowed to believe. Orchestration is how agents work together without tripping over each other. Guardrails are what the agent cannot do, even when asked. Evals are how you know whether the agent is getting better or just getting more confident. The human in the loop is the person who stays in front of the decisions that carry consequences. And observability is the record that lets you judge all nine after the fact.</p>
+<p>None of the ten is a feature you buy. Together they are a discipline, and the discipline is the product. An agent built with all ten is slower to ship, and faster to trust. It is the agent a team can stand behind on a Monday morning, when the queue is empty and the plat is missing, because the team can open the record and say what happened, fix it, and keep going. An agent built without them is faster to demo, and it stays fast right up until the morning it fails in a way nobody can explain.</p>
+<p>The models will keep improving, and that is the easy part to keep up with. The discipline is the part that decides whether the improvement is safe to run in a system people depend on. That has been the argument of this series from the first article, and this last one is where the argument lands: build the record, keep the record, read the record, and the rest of the discipline becomes checkable instead of hopeful.</p>
+<blockquote><p>An agent you cannot watch is an agent you cannot trust, and trust is the only thing that lets it run while you sleep.</p></blockquote>
+<hr>
+<p><em>Which of the four records is thinnest in your systems today: the request, what the agent saw, what it did, or why it decided? Tell me in the comments. I read every one. This closes the Agentic AI in Practice series, ten articles, one discipline. Next, I turn the same lens on ArcGIS Monitor, the observability layer for Enterprise GIS.</em></p>
+<p><em>Thank you for reading the series. If one article changed how your team runs agents, I would like to hear which one, and why.</em></p>
+<hr>
+</article>
+<section class="source-link"><h2>Read on LinkedIn</h2><p>This article also appears on LinkedIn: <a href="https://www.linkedin.com/pulse/observability-records-turn-failure-fix-janaki-gattu-drblc/" target="_blank" rel="noopener">Observability: The Records That Turn a Failure Into a Fix</a>.</p></section>
+<section class="related"><h2>Related articles</h2><ul><li><a href="../harness-engineering-production-ai-agents/">Harness Engineering: The Discipline That Separates Production AI Agents from Demos</a></li><li><a href="../loop-engineering-teaching-an-agent-when-to-stop/">Loop Engineering: Teaching an Agent When to Stop</a></li><li><a href="../context-engineering-what-you-put-in-front-of-the-model/">Context Engineering: What You Put in Front of the Model Matters More Than the Model</a></li><li><a href="../tool-design-agent-tools/">Tool Design: Your Agent Is Only as Good as the Tools You Hand It</a></li></ul><p><a href="../">Browse all articles</a> · <a href="../../">Janaki Gattu home</a></p></section>
+</main>
+<footer>Janaki Gattu · Enterprise GIS Consultant and GIS Solutions Architect · Sacramento, California</footer>
+</body>
+</html>
